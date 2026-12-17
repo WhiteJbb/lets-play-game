@@ -12,7 +12,7 @@ export default defineConfig({
   },
   webServer: {
     command: "npm start",
-    env: { PORT: "4317", HOST: "127.0.0.1" },
+    env: { PORT: "4317", HOST: "127.0.0.1", DB_PATH: ":memory:" },
     url: "http://127.0.0.1:4317/health",
   },
 });

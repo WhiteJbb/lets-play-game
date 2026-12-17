@@ -62,7 +62,7 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
     await scores.first().click();
   }
   for (const p of pages)
-    await expect(p.locator(".winner")).toContainText("승리");
+    await expect(p.locator(".winner")).toContainText(/승리|무승부/);
   await btn(a, "한 판 더").click();
   await expect(a.locator(".winner")).toHaveCount(0);
   await expect(b.locator(".fieldTop")).toContainText("1 / 12");

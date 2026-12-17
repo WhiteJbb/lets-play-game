@@ -1,0 +1,96 @@
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+test("mobile signup, a mixed account and guest match, private XP, logout and login", async ({
+  browser,
+  page: guest,
+}, info) => {
+  const user = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const username = "u_" + Date.now().toString(36);
+  const password = "one local test passphrase";
+  const errors: string[] = [];
+  for (const p of [user, guest])
+    p.on("pageerror", (e) => errors.push(e.message));
+  const profile = user.getByRole("dialog");
+  try {
+    await user.goto("/");
+    await button(user, "로그인").click();
+    await button(user, "회원가입").click();
+    await profile.getByLabel("아이디").fill(username);
+    await profile.getByLabel("비밀번호").fill(password);
+    await button(user, "가입하고 시작하기").click();
+    await expect(
+      profile.getByRole("heading", { name: "내 전적" }),
+    ).toBeVisible();
+    await expect(profile.getByText("0 XP", { exact: true })).toBeVisible();
+    expect(
+      await user.evaluate(() => document.cookie.includes("hanpan.sid")),
+    ).toBe(false);
+    await button(user, "계정 창 닫기").click();
+
+    await user.getByRole("button", { name: "오목 2인" }).click();
+    await user.getByLabel("닉네임").fill("민트");
+    await button(user, "방 만들고 초대하기").click();
+    await expect(user.locator(".roomTitle")).toBeVisible();
+    await guest.goto(user.url());
+    await guest.getByLabel("닉네임").fill("망고");
+    await button(guest, "입장하기").click();
+    await expect(guest.locator(".roomTitle")).toBeVisible();
+    await user.reload();
+    await expect(user.locator(".roomTitle")).toBeVisible();
+
+    // A disconnect may transfer the host role; the new host starts.
+    const formerHost = button(user, "게임 시작");
+    const roomHost = (await formerHost.isVisible()) ? user : guest;
+    await button(roomHost, "게임 시작").click();
+    await expect(user.locator(".grid button")).toHaveCount(225);
+    for (const [a, b] of [
+      [1, 1],
+      [2, 2],
+      [3, 4],
+      [4, 5],
+    ]) {
+      await button(user, `${a}열 1행`).click();
+      await button(guest, `${b}열 3행`).click();
+    }
+    await button(user, "5열 1행").click();
+    await expect(user.locator(".winner")).toContainText("민트 승리!");
+    await expect(user.locator(".matchRecord")).toHaveText(
+      "전적 저장 · 승 · +12 XP",
+    );
+    await expect(guest.locator(".matchRecord")).toHaveCount(0);
+    await expect(guest.getByText("@" + username)).toHaveCount(0);
+
+    await button(user, "내 전적").click();
+    await expect(profile.getByText("12 XP", { exact: true })).toBeVisible();
+    await expect(profile.getByText("1승 0무 0패")).toBeVisible();
+    await expect(button(user, "로그아웃")).toBeDisabled();
+    expect(
+      await user.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await user.screenshot({ path: info.outputPath("profile-mobile.png") });
+    await button(user, "계정 창 닫기").click();
+    await button(user, "나가기").click();
+    await button(user, "내 전적").click();
+    await button(user, "로그아웃").click();
+    await expect(
+      profile.getByRole("heading", { name: "한판 계정" }),
+    ).toBeVisible();
+    await profile.getByLabel("아이디").fill(username);
+    await profile.getByLabel("비밀번호").fill(password);
+    await button(user, "계정으로 로그인").click();
+    await expect(profile.getByText("12 XP", { exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await user.close();
+  }
+});

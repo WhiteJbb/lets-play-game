@@ -1,3 +1,5 @@
+import type { Outcome } from "./account.ts";
+
 export const catalog = {
   yacht: {
     name: "요트 다이스",
@@ -32,7 +34,7 @@ export const catalog = {
     rules: [
       "한 판 한 핸드. 칩 40개에서 앤티 1개씩 내고, 각자 비공개 2장과 공개 1장으로 시작해요. 첫 공개 카드가 가장 낮은 사람이 1칩을 추가로 내요.",
       "4~6번째 카드는 공개, 마지막은 비공개. 이후에는 공개 조합이 가장 높은 사람이 먼저 행동해요. 동률은 자리순. 상대가 올리면 콜하거나 폴드할 수 있어요.",
-      "한 거리에서 베팅·레이즈는 합쳐 최대 2회, 증액은 3~4번째에 1칩, 이후 2칩. 7장 중 최강 5장으로 승부해요. 동점은 팟을 나누고 남은 칩은 자리순. 칩은 이번 판 점수일 뿐이에요.",
+      "한 거리에서 베팅·레이즈는 합쳐 최대 2회, 증액은 3~4번째에 1칩, 이후 2칩. 7장 중 최강 5장으로 승부해요. 동점은 팟을 나누고 전적은 무승부, 남은 칩은 자리순. 칩은 이번 판 점수일 뿐이에요.",
     ],
   },
   blackjack: {
@@ -173,6 +175,7 @@ export type Snapshot = {
   players: { name: string; online: boolean }[];
   table?: Table;
   notice?: string;
+  record?: { outcome: Outcome; saved: boolean };
 };
 export type Request = {
   kind:
@@ -194,11 +197,17 @@ export type Request = {
   rev?: number;
   seat?: number;
 };
-export type Reply = { error?: string; token?: string; code?: string };
+export type Reply = {
+  error?: string;
+  reauth?: boolean;
+  token?: string;
+  code?: string;
+};
 export interface Up {
   request: (req: Request, ack: (reply: Reply) => void) => void;
 }
 export interface Down {
   state: (snapshot: Snapshot) => void;
   gone: (reason: string) => void;
+  reauth: (reason: string) => void;
 }

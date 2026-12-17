@@ -3,4 +3,13 @@ services:
     build: .
     ports:
       - "${PORT:-3000}:3000"
+    environment:
+      DB_PATH: /app/data/hanpan.sqlite
+      TRUST_PROXY: "${TRUST_PROXY:-}"
+      ALLOW_INSECURE_LAN_LOGIN: "${ALLOW_INSECURE_LAN_LOGIN:-0}"
+    volumes:
+      - hanpan-data:/app/data
     restart: unless-stopped
+
+volumes:
+  hanpan-data:

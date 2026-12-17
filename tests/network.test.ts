@@ -10,7 +10,7 @@ test(
   "room codes, private snapshots, replay/turn guards, reconnect and cleanup",
   { timeout: 10000 },
   async () => {
-    const { server, stop } = createApp(500);
+    const { server, stop } = createApp({ grace: 500, dbPath: ":memory:" });
     server.listen(0, "127.0.0.1");
     await once(server, "listening");
     const addr = server.address();

@@ -1545,3 +1545,178 @@ tfoot th {
     scroll-behavior: auto !important;
   }
 }
+
+.accountButton {
+  flex: none;
+  color: #fffef8;
+  background: var(--green);
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.accountButton:hover {
+  background: #236b58;
+}
+.accountDialog {
+  width: min(560px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 4vw, 24px);
+}
+.accountDialog::backdrop {
+  background: #102821a6;
+}
+.accountHead,
+.profileLists li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.accountHead {
+  margin-bottom: 13px;
+}
+.accountHead small {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+}
+.accountClose {
+  width: 44px;
+  height: 44px;
+  padding: 8px;
+}
+.accountHint,
+.accountHead p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.accountDialog .tabs,
+.accountDialog form .primary,
+.accountDialog .error {
+  margin-top: 13px;
+}
+.accountDialog label {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.accountDialog input {
+  width: 100%;
+}
+.tierCard {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 14px;
+  align-items: center;
+  background: #124c3f;
+  color: var(--paper);
+  padding: 15px 17px;
+  border-radius: 15px;
+}
+.tierCard h3 {
+  color: var(--gold);
+  font-size: 24px;
+}
+.tierLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tierCard progress,
+.tierCard > p {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: var(--gold);
+}
+.tierCard p,
+.profileLists p,
+.tierRules li,
+.profileLists li small {
+  font-size: 13px;
+}
+.profileTotals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 12px 0;
+}
+.profileTotals div {
+  background: #f2f2df;
+  border-radius: 11px;
+  padding: 10px 4px;
+  text-align: center;
+}
+.profileTotals strong,
+.profileTotals span,
+.profileLists li small {
+  display: block;
+}
+.profileTotals strong {
+  font-size: 19px;
+}
+.profileTotals span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.profileLists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.profileLists h3 {
+  font-size: 15px;
+}
+.profileLists ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.profileLists li {
+  font-size: 13px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.profileLists li b {
+  flex: none;
+}
+.profileLists li small {
+  color: var(--muted);
+}
+.profileLists .outcome-win {
+  color: #087153;
+}
+.profileLists .outcome-loss {
+  color: #9a442e;
+}
+.tierRules {
+  margin-top: 12px;
+}
+.tierRules ul {
+  margin-bottom: 0;
+  padding-left: 24px;
+}
+.accountLogout {
+  margin-top: 12px;
+}
+.accountLogout:disabled {
+  opacity: 0.6;
+}
+.matchRecord {
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 700;
+}
+@media (max-width: 420px) {
+  .accountButton {
+    padding-inline: 9px;
+  }
+  .profileLists {
+    grid-template-columns: 1fr;
+  }
+}

@@ -98,8 +98,7 @@ export class Stud extends Game {
         (this.chips[w] +=
           Math.floor(pot / won.length) + (i < pot % won.length ? 1 : 0)),
     );
-    this.result =
-      won.map((i) => this.names[i]).join(" · ") + " 승리! " + pot + "칩";
+    this.winners(won, " " + pot + "칩");
   }
   after() {
     this.pending.delete(this.turn);

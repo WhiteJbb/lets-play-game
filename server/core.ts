@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import type { Outcome } from "../shared/account.ts";
 import type { Table, Stat } from "../shared/games.ts";
 
 export type Action = { key: string; label: string; run: () => void };
@@ -19,19 +20,43 @@ export const deck = (sets = 1) => shuffled(seq(52 * sets).map((c) => c % 52));
 export const die = () => randomInt(1, 7);
 export const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 export const val = (c: number) => (c % 13 || 13) + 1;
-export function best(names: string[], points: number[], low = false) {
-  const target = low ? Math.min(...points) : Math.max(...points);
-  return names.filter((_, i) => points[i] === target).join(" · ") + " 승리!";
-}
 // Legal moves and the public representation of those moves come from one list.
 // Internal game state, callbacks and opponent hands are never serialized.
 export abstract class Game {
   names: string[];
   turn = 0;
   result?: string;
+  outcomes?: readonly Outcome[];
   note = "";
   constructor(names: string[]) {
     this.names = names;
+  }
+  conclude(outcomes: Outcome[], message: string) {
+    this.outcomes = outcomes;
+    this.result = message;
+  }
+  winners(seats: number[], suffix = "") {
+    const outcomes = this.names.map((_, i): Outcome =>
+      !seats.length
+        ? "draw"
+        : !seats.includes(i)
+          ? "loss"
+          : seats.length === 1
+            ? "win"
+            : "draw",
+    );
+    const names = seats.map((i) => this.names[i]).join(" · ");
+    const text =
+      seats.length > 1
+        ? names + " 공동 1위 · 무승부!"
+        : seats.length === 1
+          ? names + " 승리!"
+          : "무승부!";
+    this.conclude(outcomes, text + suffix);
+  }
+  best(points: number[], low = false) {
+    const target = low ? Math.min(...points) : Math.max(...points);
+    this.winners(seq(this.n).filter((i) => points[i] === target));
   }
   get n() {
     return this.names.length;

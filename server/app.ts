@@ -1,14 +1,52 @@
 import { createServer } from "node:http";
 import express from "express";
+import { accounts } from "./accounts.ts";
+import { openDatabase } from "./database.ts";
 import { rooms } from "./rooms.ts";
 
-export function createApp(grace?: number) {
+export function createApp(
+  options: {
+    grace?: number;
+    dbPath?: string;
+    trustProxy?: string;
+    allowInsecure?: boolean;
+  } = {},
+) {
   const app = express();
   app.disable("x-powered-by");
+  const trustProxy = options.trustProxy ?? process.env.TRUST_PROXY;
+  if (trustProxy) app.set("trust proxy", trustProxy);
   app.get("/health", (_req, res) => res.json({ ok: true }));
   const server = createServer(app);
-  const { stop } = rooms(server, grace);
-  return { app, server, stop };
+  const db = openDatabase(
+    options.dbPath ?? process.env.DB_PATH ?? "./data/hanpan.sqlite",
+  );
+  const auth = accounts(
+    app,
+    db,
+    options.allowInsecure ?? process.env.ALLOW_INSECURE_LAN_LOGIN === "1",
+  );
+  const { stop } = rooms(server, {
+    grace: options.grace,
+    auth,
+    record: db.record,
+  });
+  const maintenance = setInterval(() => {
+    try {
+      auth.sweep();
+    } catch {
+      console.error("한판: 세션 정리 실패");
+    }
+  }, 60_000).unref();
+  return {
+    app,
+    server,
+    stop: async () => {
+      clearInterval(maintenance);
+      await stop();
+      db.close();
+    },
+  };
 }
 export function listen(server: ReturnType<typeof createApp>["server"]) {
   const port = Number(process.env.PORT || 3000);

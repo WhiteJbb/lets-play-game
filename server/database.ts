@@ -1,0 +1,164 @@
+import { closeSync, mkdirSync, openSync } from "node:fs";
+import { dirname } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import type { Counts, Outcome, Profile } from "../shared/account.ts";
+import type { Id } from "../shared/games.ts";
+
+const revisions = [
+  `
+  CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  ) STRICT;
+
+  CREATE TABLE sessions (
+    key TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX sessions_expiry ON sessions(expires_at);
+
+  CREATE TABLE matches (
+    id TEXT PRIMARY KEY,
+    game TEXT NOT NULL,
+    ended_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE results (
+    match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    outcome TEXT NOT NULL CHECK(outcome IN ('win', 'draw', 'loss')),
+    PRIMARY KEY(match_id, user_id)
+  ) STRICT;
+  CREATE INDEX results_user ON results(user_id, match_id, outcome);
+`,
+];
+
+export type MatchRecord = {
+  id: string;
+  game: Id;
+  endedAt: number;
+  players: { userId: number; outcome: Outcome }[];
+};
+export type User = { id: number; username: string };
+
+export function openDatabase(path: string) {
+  if (path !== ":memory:") {
+    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    closeSync(openSync(path, "a", 0o600));
+  }
+  const db = new DatabaseSync(path, { timeout: 2000 });
+  function transaction<T>(run: () => T): T {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const value = run();
+      db.exec("COMMIT");
+      return value;
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  try {
+    db.exec(
+      "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL;",
+    );
+    transaction(() => {
+      const ver = db.prepare("PRAGMA user_version").get()!
+        .user_version as number;
+      if (ver > revisions.length)
+        throw new Error("지원하지 않는 최신 DB 버전입니다.");
+      for (let i = ver; i < revisions.length; i++) {
+        db.exec(revisions[i]);
+        db.exec("PRAGMA user_version = " + (i + 1));
+      }
+    });
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+
+  const create = db.prepare(
+    "INSERT INTO users(username, password, created_at) VALUES (?, ?, ?) ON CONFLICT(username) DO NOTHING RETURNING id, username",
+  );
+  const find = db.prepare(
+    "SELECT id, username, password FROM users WHERE username = ?",
+  );
+  const sessionUser = db.prepare(`
+    SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.key = ? AND s.expires_at > ?
+  `);
+  const deleteSession = db.prepare("DELETE FROM sessions WHERE key = ?");
+  const insertSession = db.prepare("INSERT INTO sessions VALUES (?, ?, ?)");
+  const sweepSessions = db.prepare(
+    "DELETE FROM sessions WHERE expires_at <= ?",
+  );
+  const addMatch = db.prepare(
+    "INSERT INTO matches VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING",
+  );
+  const addResult = db.prepare("INSERT INTO results VALUES (?, ?, ?)");
+  const counts = db.prepare(`
+    SELECT m.game, r.outcome, COUNT(*) AS count
+    FROM results r JOIN matches m ON m.id = r.match_id
+    WHERE r.user_id = ? GROUP BY m.game, r.outcome
+  `);
+  const history = db.prepare(`
+    SELECT m.game, r.outcome, m.ended_at AS endedAt
+    FROM results r JOIN matches m ON m.id = r.match_id
+    WHERE r.user_id = ? ORDER BY m.ended_at DESC, m.id DESC LIMIT 12
+  `);
+  const empty = (): Counts => ({ win: 0, draw: 0, loss: 0 });
+
+  return {
+    createUser: (username: string, password: string) =>
+      create.get(username, password, Date.now()) as User | undefined,
+    findUser: (username: string) =>
+      find.get(username) as (User & { password: string }) | undefined,
+    getSession: (key: string | undefined) =>
+      key ? (sessionUser.get(key, Date.now()) as User | undefined) : undefined,
+    rotateSession(
+      key: string,
+      id: number,
+      expiresAt: number,
+      oldKey: string | undefined,
+    ) {
+      transaction(() => {
+        if (oldKey) deleteSession.run(oldKey);
+        insertSession.run(key, id, expiresAt);
+      });
+    },
+    removeSession: (key: string | undefined) => {
+      if (key) deleteSession.run(key);
+    },
+    clearExpired: () => sweepSessions.run(Date.now()),
+    record(match: MatchRecord) {
+      if (!match.players.length) return;
+      transaction(() => {
+        if (!addMatch.run(match.id, match.game, match.endedAt).changes) return;
+        for (const p of match.players)
+          addResult.run(match.id, p.userId, p.outcome);
+      });
+    },
+    profile(user: User): Profile {
+      const stats = empty();
+      const byGame: Profile["byGame"] = {};
+      for (const row of counts.all(user.id)) {
+        const game = row.game as Id,
+          outcome = row.outcome as Outcome,
+          n = row.count as number;
+        (byGame[game] ??= empty())[outcome] = n;
+        stats[outcome] += n;
+      }
+      return {
+        username: user.username,
+        stats,
+        byGame,
+        recent: history.all(user.id) as Profile["recent"],
+      };
+    },
+    close: () => db.close(),
+  };
+}
+
+export type Database = ReturnType<typeof openDatabase>;

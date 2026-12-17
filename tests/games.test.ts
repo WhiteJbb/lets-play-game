@@ -5,6 +5,8 @@ import { start } from "../server/engine.ts";
 import { scores, Yacht, Liar } from "../server/dice.ts";
 import { Stud, rank, seven } from "../server/stud.ts";
 import { Shed, total, Blackjack } from "../server/cards.ts";
+import { Gomoku } from "../server/boards.ts";
+import { outcomes } from "../shared/account.ts";
 import { seq, sum } from "../server/core.ts";
 
 const players = ["민트", "망고"];
@@ -27,6 +29,8 @@ for (const id of ids) {
         assert(g.act(g.turn, m.key));
       }
       assert(g.result, id + " did not finish");
+      assert.equal(g.outcomes?.length, count);
+      assert(g.outcomes?.every((outcome) => outcomes.includes(outcome)));
       assert.equal(g.view(g.turn).moves.length, 0);
       if (g instanceof Stud) assert.equal(sum(g.chips), 40 * count);
     }
@@ -92,4 +96,46 @@ test("liar dice: no revealed cups until challenge; first bidder loses if wrong",
   g.act(1, "doubt");
   assert.equal(g.cups[0].length, 1);
   assert.deepEqual(g.view(1).stats[0].dice, [1, 1]);
+});
+
+test("standings record only joint leaders as draws", () => {
+  const game = new Yacht(["A", "B", "C"]);
+  game.best([99, 99, 77]);
+  assert.deepEqual(game.outcomes, ["draw", "draw", "loss"]);
+});
+test("stud: two tied hands split pot and both draw, folded hand loses", () => {
+  const game = new Stud(["A", "B", "C"]);
+  game.hands = [
+    [0, 14, 28, 42, 4, 22, 37],
+    [13, 27, 41, 3, 17, 35, 50],
+    [6, 20, 34, 48, 10, 25, 39],
+  ];
+  game.folded = [false, false, true];
+  game.finish();
+  assert.deepEqual(game.outcomes, ["draw", "draw", "loss"]);
+  assert.equal(sum(game.chips), 120);
+});
+test("blackjack outcomes compare to the dealer, not one another", () => {
+  const game = new Blackjack(["A", "B", "C", "D", "E"]);
+  game.dealer = [9, 19]; // 17
+  game.hands = [
+    [9, 19],
+    [0, 9],
+    [9, 22, 30],
+    [9, 5],
+    [9, 8],
+  ];
+  game.turn = game.n;
+  game.advance();
+  assert.deepEqual(game.outcomes, ["draw", "win", "loss", "loss", "win"]);
+});
+test("gomoku draws on a filled board without five in a line", () => {
+  const game = new Gomoku(players);
+  game.grid = seq(225).map((i) =>
+    ((i % 15) + 2 * Math.floor(i / 15)) % 4 < 2 ? 1 : 2,
+  );
+  game.turn = game.grid[112] - 1;
+  game.grid[112] = 0;
+  assert(game.act(game.turn, "put:112"));
+  assert.deepEqual(game.outcomes, ["draw", "draw"]);
 });

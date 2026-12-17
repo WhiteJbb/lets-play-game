@@ -1,4 +1,4 @@
-import { action, Game, seq, shuffled, best, sum } from "./core.ts";
+import { action, Game, seq, shuffled, sum } from "./core.ts";
 import type { Tile } from "../shared/games.ts";
 
 export class Gomoku extends Game {
@@ -38,11 +38,11 @@ export class Gomoku extends Game {
                   }
                 }
                 if (count >= 5) {
-                  this.result = this.names[this.turn] + " 승리!";
+                  this.winners([this.turn]);
                   return;
                 }
               }
-              if (this.grid.every(Boolean)) this.result = "무승부!";
+              if (this.grid.every(Boolean)) this.winners([]);
               this.turn = 1 - this.turn;
             }),
           ],
@@ -89,7 +89,7 @@ export class Domino extends Game {
               a +
               "·" +
               b;
-            if (!hand.length) this.result = this.names[this.turn] + " 승리!";
+            if (!hand.length) this.winners([this.turn]);
             this.next();
           },
         );
@@ -110,8 +110,7 @@ export class Domino extends Game {
       action("pass", "패스", () => {
         this.passes++;
         if (this.passes === this.n)
-          this.result = best(
-            this.names,
+          this.best(
             this.hands.map((h) => sum(h.flat())),
             true,
           );

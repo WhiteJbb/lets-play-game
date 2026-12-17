@@ -1,4 +1,4 @@
-import { action, Game, best, die, seq, sum } from "./core.ts";
+import { action, Game, die, seq, sum } from "./core.ts";
 
 const rows = [
   "1의 합",
@@ -69,8 +69,7 @@ export class Yacht extends Game {
               this.kept = [];
               this.dice = [];
               this.turn = (this.turn + 1) % this.n;
-              if (!this.sheet[this.turn].includes(null))
-                this.result = best(this.names, this.totals);
+              if (!this.sheet[this.turn].includes(null)) this.best(this.totals);
             }),
           );
       });
@@ -133,7 +132,7 @@ export class Liar extends Game {
           this.cups[loser].pop();
           this.turn = this.cups[loser].length ? loser : this.next(loser);
           if (this.cups.filter((c) => c.length).length === 1)
-            this.result = this.names[this.turn] + " 승리!";
+            this.winners([this.turn]);
           this.bid = undefined;
         }),
       );

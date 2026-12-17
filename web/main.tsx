@@ -18,6 +18,8 @@ import {
   RotateCcw,
   Trophy,
 } from "lucide-react";
+import { outcomeLabels, rewards } from "../shared/account.ts";
+import { AccountButton, AccountDialog, useAccount } from "./account.tsx";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { Cover, HeroArt, Pips } from "./art.tsx";
@@ -46,14 +48,22 @@ function Rules({ game }: { game: Id }) {
     </details>
   );
 }
-function Home({ send, locked }: { send: Send; locked: boolean }) {
+function Home({
+  send,
+  locked,
+  username,
+}: {
+  send: Send;
+  locked: boolean;
+  username?: string;
+}) {
   const [id, set] = useState<Id>("yacht");
   const [kind, filter] = useState("전체");
   const [joining, join] = useState(
     !!new URLSearchParams(location.search).get("room"),
   );
   const [name, nick] = useState(localStorage.getItem("hanpan.name") ?? "");
-  const [code, edit] = useState(invite ?? "");
+  const [code, edit] = useState(invite() ?? "");
   const g = catalog[id];
   function submit() {
     if (name.trim()) localStorage.setItem("hanpan.name", name.trim());
@@ -187,6 +197,11 @@ function Home({ send, locked }: { send: Send; locked: boolean }) {
                 />
               </label>
             )}
+            <p className="accountHint">
+              {username
+                ? "이 계정에 전적이 저장돼요."
+                : "게스트 플레이 · 전적은 저장되지 않아요."}
+            </p>
             <button className="primary wide" disabled={locked}>
               {joining ? "입장하기" : "방 만들고 초대하기"}
               <ArrowRight size={19} />
@@ -351,6 +366,13 @@ function Room({
         <div className="winner">
           <Trophy size={25} />
           <strong>{t.result}</strong>
+          {s.record && (
+            <span className="matchRecord" role="status">
+              {s.record.saved
+                ? `전적 저장 · ${outcomeLabels[s.record.outcome]} · +${rewards[s.record.outcome]} XP`
+                : "전적 저장을 재시도하고 있어요."}
+            </span>
+          )}
           {next}
           {mine && (
             <button className="light" disabled={locked} onClick={cancel}>
@@ -424,6 +446,14 @@ function Room({
 function App() {
   const { state, online, busy, error, request } = useSession();
   const locked = !online || busy;
+  const account = useAccount();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const profile = account.data?.profile;
+  const saved = state?.record?.saved;
+  const refresh = account.refresh;
+  useEffect(() => {
+    if (saved) void refresh();
+  }, [saved, refresh]);
   return (
     <div className="frame">
       <header>
@@ -442,7 +472,26 @@ function App() {
             테이블 게임 10종
           </span>
         )}
+        {(!state || profile) && (
+          <AccountButton
+            active={!!profile}
+            open={() => {
+              setAccountOpen(true);
+              void refresh();
+            }}
+          />
+        )}
       </header>
+      {accountOpen && (
+        <AccountDialog
+          account={account}
+          inRoom={!!state}
+          close={() => {
+            setAccountOpen(false);
+            account.clearError();
+          }}
+        />
+      )}
       {error && (
         <div className="error" role="alert">
           {error}
@@ -456,11 +505,11 @@ function App() {
       {state ? (
         <Room s={state} send={request} locked={locked} />
       ) : (
-        <Home send={request} locked={locked} />
+        <Home send={request} locked={locked} username={profile?.username} />
       )}
       <footer>
-        한판 <span>✦</span> 친구끼리 즐기는 테이블 게임 · 모든 점수는 한 판이
-        끝나면 초기화돼요.
+        한판 <span>✦</span> 친구끼리 즐기는 테이블 게임 · 게임 칩과 점수는 한
+        판이 끝나면 초기화돼요.
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
-import { action, best, deck, Game, shuffled, sum, val } from "./core.ts";
+import { action, deck, Game, shuffled, sum, val } from "./core.ts";
+import type { Outcome } from "../shared/account.ts";
 import { suits, cardName } from "../shared/games.ts";
 
 export class Shed extends Game {
@@ -60,7 +61,7 @@ export class Shed extends Game {
             cardName(c) +
             (hand.length === 1 ? " · 한 장 남음!" : "");
           if (!hand.length) {
-            this.result = this.names[this.turn] + " 승리!";
+            this.winners([this.turn]);
             return;
           }
           if (r === wild) {
@@ -107,8 +108,7 @@ export class Shed extends Game {
             this.attack = 0;
             this.passes = n ? 0 : this.passes + 1;
             if (this.passes >= this.n)
-              this.result = best(
-                this.names,
+              this.best(
                 this.hands.map((h) => h.length),
                 true,
               );
@@ -160,7 +160,7 @@ export class Sevens extends Game {
           this.lanes[Math.floor(c / 13)].push(c);
           this.lanes[Math.floor(c / 13)].sort((a, b) => a - b);
           this.note = this.names[this.turn] + " · " + cardName(c);
-          if (!hand.length) this.result = this.names[this.turn] + " 승리!";
+          if (!hand.length) this.winners([this.turn]);
           this.turn = (this.turn + 1) % this.n;
         }),
       );
@@ -240,7 +240,7 @@ export class Hearts extends Game {
               this.points = this.points.map((n) => (n ? 0 : 26));
               this.note += " · 독점 역전!";
             }
-            this.result = best(this.names, this.points, true);
+            this.best(this.points, true);
           }
         }
       }),
@@ -270,7 +270,7 @@ export class Blackjack extends Game {
   stock = deck(6);
   dealer = this.stock.splice(0, 2);
   hands = this.names.map(() => this.stock.splice(0, 2));
-  outcomes: string[] = [];
+  verdicts: string[] = [];
   constructor(names: string[]) {
     super(names);
     this.advance();
@@ -283,14 +283,25 @@ export class Blackjack extends Game {
     }
     while (total(this.dealer) < 17) this.dealer.push(this.stock.pop()!);
     const d = total(this.dealer);
-    this.outcomes = this.hands.map((h) => {
+    const outcomes = this.hands.map((h): Outcome => {
       const score = total(h);
-      if (score > 21) return "버스트";
-      if (natural(this.dealer)) return natural(h) ? "무승부" : "패";
-      if (natural(h)) return "블랙잭 승!";
-      return d > 21 || score > d ? "승" : score === d ? "무승부" : "패";
+      if (score > 21) return "loss";
+      if (natural(this.dealer)) return natural(h) ? "draw" : "loss";
+      if (natural(h) || d > 21 || score > d) return "win";
+      return score === d ? "draw" : "loss";
     });
-    this.result = "딜러 " + d + "점 · 승부 종료";
+    this.verdicts = outcomes.map((o, i) =>
+      o === "win"
+        ? natural(this.hands[i])
+          ? "블랙잭 승!"
+          : "승"
+        : o === "draw"
+          ? "무승부"
+          : total(this.hands[i]) > 21
+            ? "버스트"
+            : "패",
+    );
+    this.conclude(outcomes, "딜러 " + d + "점 · 승부 종료");
     this.turn = 0;
   }
   legal() {
@@ -308,14 +319,14 @@ export class Blackjack extends Game {
   display(me: number) {
     return {
       headline: this.result
-        ? "내 결과 · " + this.outcomes[me]
+        ? "내 결과 · " + this.verdicts[me]
         : "딜러 공개 카드",
       center: this.result ? this.dealer : [this.dealer[0], -1],
       hand: this.hands[me],
       stats: this.stats((i) => ({
         value:
           i === me || this.result
-            ? total(this.hands[i]) + "점 " + (this.outcomes[i] ?? "")
+            ? total(this.hands[i]) + "점 " + (this.verdicts[i] ?? "")
             : this.hands[i].length + "장",
       })),
     };

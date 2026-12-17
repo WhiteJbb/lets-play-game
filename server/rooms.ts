@@ -1,16 +1,20 @@
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
 import { start } from "./engine.ts";
 import type { Game } from "./core.ts";
+import type { Accounts } from "./accounts.ts";
+import type { Database, MatchRecord, User } from "./database.ts";
 
 interface Player {
   name: string;
   token: string;
   socket?: string;
   left?: number;
+  userId?: number;
+  sessionKey?: string;
 }
 interface Room {
   code: string;
@@ -20,6 +24,7 @@ interface Room {
   players: Player[];
   board?: Game;
   notice?: string;
+  match?: { id: string; users: (number | undefined)[]; saved: boolean };
 }
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const mint = () =>
@@ -28,26 +33,62 @@ const mint = () =>
   );
 const fail = (error: string) => ({ error });
 
-export function rooms(server: Http, grace = 120000) {
+export function rooms(
+  server: Http,
+  {
+    auth,
+    record,
+    grace = 120000,
+  }: {
+    auth: Accounts;
+    record: Database["record"];
+    grace?: number;
+  },
+) {
   const io = new Server<Up, Down>(server, {
     maxHttpBufferSize: 4096,
     perMessageDeflate: false,
     allowRequest: (req, cb) => {
       const origin = req.headers.origin;
-      try {
-        cb(null, !origin || new URL(origin).host === req.headers.host);
-      } catch {
-        cb(null, false);
-      }
+      cb(null, !origin || origin === auth.origin(req));
     },
   });
   const list = new Map<string, Room>();
+  const pending = new Map<string, { record: MatchRecord; room: Room }>();
+  const persist = (result: MatchRecord) => {
+    try {
+      record(result);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const finish = (r: Room) => {
+    const scores = r.board?.outcomes,
+      match = r.match;
+    if (!scores || !match || match.saved || pending.has(match.id)) return;
+    const completed: MatchRecord = {
+      id: match.id,
+      game: r.game,
+      endedAt: Date.now(),
+      players: match.users.flatMap((userId, i) =>
+        userId === undefined ? [] : [{ userId, outcome: scores[i] }],
+      ),
+    };
+    if (!completed.players.length) return;
+    match.saved = persist(completed);
+    if (!match.saved) {
+      console.error("한판: 전적 저장 실패, 재시도 예정");
+      pending.set(match.id, { record: completed, room: r });
+    }
+  };
   const send = (r: Room) => {
     const players = r.players.map((p) => ({
       name: p.name,
       online: !!p.socket,
     }));
     r.players.forEach((p, me) => {
+      const outcome = r.board?.outcomes?.[me];
       if (p.socket)
         io.sockets.sockets.get(p.socket)?.emit("state", {
           code: r.code,
@@ -58,6 +99,10 @@ export function rooms(server: Http, grace = 120000) {
           players,
           table: r.board?.view(me),
           notice: r.notice,
+          record:
+            r.match?.users[me] !== undefined && outcome
+              ? { outcome, saved: r.match.saved }
+              : undefined,
         });
     });
   };
@@ -76,22 +121,58 @@ export function rooms(server: Http, grace = 120000) {
       " 님이 나갔어요." +
       (r.board && !r.board.result ? " 진행 중인 판이 종료됐어요." : "");
     r.board = undefined;
+    r.match = undefined;
     transfer(r);
     r.rev++;
     send(r);
   };
+  const revoke = (r: Room, p: Player) => {
+    if (!p.socket) return;
+    io.sockets.sockets
+      .get(p.socket)
+      ?.emit("reauth", "로그인이 만료되었어요. 다시 로그인하고 복귀해 주세요.");
+    p.socket = undefined;
+    p.left = Date.now();
+    transfer(r);
+    send(r);
+  };
+  const unsubscribe = auth.onRevoke((key) => {
+    for (const r of list.values())
+      for (const p of r.players) if (key === p.sessionKey) revoke(r, p);
+  });
+  let retryAt = 0;
   const sweep = setInterval(
     () => {
+      const time = Date.now();
       for (const r of list.values())
         for (const p of r.players) {
-          if (!p.socket && p.left !== undefined && Date.now() - p.left >= grace)
+          if (p.socket && p.sessionKey) {
+            try {
+              if (!auth.getUser(p.sessionKey)) revoke(r, p);
+            } catch {
+              // Leave seats in place if the session store is temporarily unavailable.
+            }
+          }
+          if (!p.socket && p.left !== undefined && time - p.left >= grace)
             drop(r, p);
         }
+      if (time >= retryAt) {
+        retryAt = time + 5000;
+        for (const [id, item] of pending) {
+          if (!persist(item.record)) break;
+          pending.delete(id);
+          if (item.room.match?.id === id) {
+            item.room.match.saved = true;
+            send(item.room);
+          }
+        }
+      }
     },
     Math.min(5000, grace),
   ).unref();
   io.on("connection", (socket) => {
     let seat: { r: Room; p: Player } | undefined;
+    const key = auth.sessionKey(socket.request);
     const enter = (r: Room, p: Player) => {
       if (p.socket && p.socket !== socket.id) {
         const old = io.sockets.sockets.get(p.socket);
@@ -99,6 +180,7 @@ export function rooms(server: Http, grace = 120000) {
       }
       seat = { r, p };
       p.socket = socket.id;
+      p.sessionKey = p.userId === undefined ? undefined : key;
       p.left = undefined;
       transfer(r);
       send(r);
@@ -108,13 +190,26 @@ export function rooms(server: Http, grace = 120000) {
       if (!m || typeof m.kind !== "string")
         return fail("요청을 확인해 주세요.");
       if (seat && seat.p.socket !== socket.id) seat = undefined;
+      let user: User | undefined;
+      if (!seat || seat.p.userId !== undefined) user = auth.getUser(key);
+      if (seat?.p.userId !== undefined && seat.p.userId !== user?.id) {
+        revoke(seat.r, seat.p);
+        seat = undefined;
+        return fail("다시 로그인해 주세요.");
+      }
       if (!seat) {
         if (m.kind === "resume") {
           const r = list.get(m.code ?? ""),
             p = r?.players.find((p) => p.token === m.token);
-          return r && p
-            ? enter(r, p)
-            : fail("복귀할 자리가 없어요. 방에 다시 입장해 주세요.");
+          if (!r || !p)
+            return fail("복귀할 자리가 없어요. 방에 다시 입장해 주세요.");
+          if (p.userId !== undefined && p.userId !== user?.id)
+            return {
+              error:
+                "이 자리에 입장했던 계정으로 다시 로그인하면 복귀할 수 있어요.",
+              reauth: true,
+            };
+          return enter(r, p);
         }
         if (m.kind !== "create" && m.kind !== "join")
           return fail("먼저 입장해 주세요.");
@@ -122,7 +217,11 @@ export function rooms(server: Http, grace = 120000) {
           typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
         if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}]/u.test(name))
           return fail("닉네임은 1~10자로 입력해 주세요.");
-        const p: Player = { name, token: randomBytes(24).toString("hex") };
+        const p: Player = {
+          name,
+          token: randomBytes(24).toString("hex"),
+          userId: user?.id,
+        };
         if (m.kind === "create") {
           if (!m.game || !ids.includes(m.game))
             return fail("게임을 선택해 주세요.");
@@ -139,6 +238,10 @@ export function rooms(server: Http, grace = 120000) {
           return fail("게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.");
         if (r.players.some((t) => t.name === name))
           return fail("이미 사용 중인 닉네임이에요.");
+        if (user && r.players.some((t) => t.userId === user.id))
+          return fail(
+            "이 계정으로 이미 입장했어요. 원래 탭에서 복귀해 주세요.",
+          );
         if (r.players.length >= catalog[r.game].max)
           return fail("방이 꽉 찼어요.");
         r.players.push(p);
@@ -187,11 +290,24 @@ export function rooms(server: Http, grace = 120000) {
               r.players.some((p) => !p.socket)
             )
               return fail("친구가 더 필요하거나 연결을 기다리는 중이에요.");
+            const users = r.players.map((p) => p.userId);
+            if (users.some((id) => id !== undefined) && pending.size >= 100)
+              return fail(
+                "전적 저장을 기다리고 있어요. 잠시 후 다시 시도해 주세요.",
+              );
+            if (
+              r.players.some((p) => p.sessionKey && !auth.getUser(p.sessionKey))
+            )
+              return fail(
+                "로그인이 만료된 친구가 있어요. 다시 접속하면 시작해 주세요.",
+              );
             r.board = start[r.game](r.players.map((p) => p.name));
+            r.match = { id: randomUUID(), users, saved: false };
             break;
           }
           case "cancel":
             r.board = undefined;
+            r.match = undefined;
             break;
           case "remove": {
             const missing =
@@ -209,6 +325,7 @@ export function rooms(server: Http, grace = 120000) {
       }
       r.notice = undefined;
       r.rev++;
+      finish(r);
       send(r);
       return {};
     };
@@ -224,7 +341,14 @@ export function rooms(server: Http, grace = 120000) {
         return;
       }
       budget--;
-      ack(handle(m));
+      let reply: Reply;
+      try {
+        reply = handle(m);
+      } catch {
+        console.error("한판: 방 요청 처리 실패");
+        reply = fail("서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+      }
+      ack(reply);
     });
     socket.on("disconnect", () => {
       if (!seat || seat.p.socket !== socket.id) return;
@@ -239,6 +363,7 @@ export function rooms(server: Http, grace = 120000) {
     io,
     stop: async () => {
       clearInterval(sweep);
+      unsubscribe();
       await io.close();
     },
   };
