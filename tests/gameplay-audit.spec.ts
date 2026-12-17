@@ -131,9 +131,11 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     for (let i = 0; i < 2 && !(await p.locator(".winner").count()); i++) {
       await actor(p);
       await measure();
-      const rev = await p.locator(".roomStage").getAttribute("data-revision");
+      const rev = await p
+        .locator("main[data-revision]")
+        .getAttribute("data-revision");
       await button(p, "그만 받기").click();
-      await expect(p.locator(".roomStage")).not.toHaveAttribute(
+      await expect(p.locator("main[data-revision]")).not.toHaveAttribute(
         "data-revision",
         rev!,
       );

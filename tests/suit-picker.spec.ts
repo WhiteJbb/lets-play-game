@@ -154,7 +154,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await b.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
     await expect(suit(b, "다이아몬드")).toBeVisible();
     await suit(b, "다이아몬드").tap();
-    await expect(a.locator(".fieldTop")).toContainText("♦ 무늬");
+    await expect(a.locator(".fieldTop")).toContainText("현재 무늬 ♦");
     await expect(suit(a, "♦6")).toBeEnabled();
     await suit(a, "♦6").click();
     await expect(a.locator(".winner")).toContainText("민트 승리");
