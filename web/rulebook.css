@@ -1,87 +1,214 @@
-.ruleReader {
-  width: min(600px, calc(100vw - 22px));
-  max-height: min(88dvh, 760px);
+/* The rulebook is one printed folio held by the same dark shell as the lobby. */
+dialog.ruleReader {
+  --rule-paper: #f3ead7;
+  --rule-print: #2e3028;
+  --rule-muted: #555b4c;
+  --rule-green: #264a3b;
+  --rule-fold: #e4d8bd;
+  --rule-edge: #cbbca2;
+  --rule-alert: #743e31;
+  width: min(862px, calc(100vw - 24px));
+  max-height: min(90dvh, 790px);
   margin: auto;
   padding: 0;
   overflow: hidden;
+  border-radius: 6px;
 }
 .rulePaper {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  max-height: min(88dvh, 760px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  max-height: min(calc(90dvh - 2px), 788px);
+  min-width: 0;
 }
 .ruleTitle {
-  gap: 12px;
-  align-items: start;
+  display: flex;
+  gap: 14px;
+  align-items: center;
   justify-content: space-between;
-  padding: 13px 19px 11px;
+  padding: 11px 18px 10px;
   border-bottom: 1px solid var(--sheet-divider);
+  box-shadow: inset 4px 0 #b59b69;
 }
 .ruleTitle > div {
   min-width: 0;
 }
-.ruleTitle p,
-.ruleCategory {
-  color: var(--sheet-muted);
-  font-size: 12px;
-}
-.ruleTitle p {
-  margin-bottom: 4px;
-}
 .ruleTitle h2 {
+  margin: 0;
   font-family: var(--type-print, "Noto Serif CJK KR", serif);
-  font-size: clamp(23px, 4vw, 31px);
+  font-size: clamp(23px, 3.2vw, 31px);
+  line-height: 1.14;
 }
 .ruleCategory {
   display: block;
-  margin-top: 3px;
+  margin-top: 5px;
+  color: var(--sheet-muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+.ruleContents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  padding: 4px 16px;
+  border-bottom: 1px solid #9d8b6b;
+  background: var(--sheet-inset);
+}
+.ruleContents button {
+  color: var(--sheet-accent);
+  min-width: 62px;
+  min-height: 35px;
+  border-radius: 3px;
+  padding: 4px 10px;
+  text-underline-offset: 4px;
+  font-size: 12px;
+}
+.ruleContents button[data-chapter="overview"] {
+  color: #f0ddac;
+  font-weight: 700;
+}
+.ruleContents button:is(:hover, :focus-visible) {
+  background: var(--sheet-raised);
+  text-decoration: underline;
 }
 .ruleBody {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 13px 19px 15px;
+  padding: 15px clamp(14px, 3vw, 27px) 23px;
+  color: var(--rule-print);
+  background: var(--rule-paper);
   font-size: 14px;
-  scrollbar-color: #869388 var(--sheet);
+  color-scheme: light;
+  scrollbar-color: #887d66 var(--rule-paper);
 }
 .ruleBody:focus-visible {
+  outline: 2px solid var(--rule-green) !important;
   outline-offset: -3px !important;
 }
 .ruleBody :is(p, li) {
+  margin: 0;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  line-height: 1.65;
-}
-.ruleBody .ruleObjective {
-  padding: 8px 10px;
-  border-left: 2px solid var(--sheet-accent);
-  border-radius: 3px;
-  background: var(--sheet-raised);
-}
-.ruleObjective strong {
-  font-size: 12px;
-  color: var(--sheet-accent);
-}
-.ruleSection {
-  padding-top: 14px;
+  line-height: 1.58;
 }
 .ruleBody h3 {
-  font-size: 15px;
-  color: var(--sheet-ink);
+  margin: 0;
+  color: var(--rule-green);
+  font-size: 16px;
+  line-height: 1.34;
 }
-.ruleSection ul {
-  margin: 4px 0 0;
-  padding-left: 19px;
+.ruleBody [data-rule-section]:focus-visible {
+  outline: 2px solid var(--rule-green);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.ruleQuick {
+  margin: 0 0 15px;
+}
+.ruleQuick > h3 {
+  margin: 0 0 7px;
+  font-family: var(--type-print, "Noto Serif CJK KR", serif);
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.ruleQuickGrid {
+  display: grid;
+  grid-template-columns: 0.98fr 1.3fr 1fr;
+  border: 1px solid var(--rule-edge);
+  border-top: 2px solid #426554;
+  background: #faf3e6;
+}
+.ruleQuickGroup {
+  min-width: 0;
+  padding: 11px 12px 12px;
+}
+.ruleQuickGroup + .ruleQuickGroup {
+  border-inline-start: 1px solid var(--rule-edge);
+}
+.ruleQuickGroup > strong {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  width: fit-content;
+  margin-bottom: 6px;
+  color: var(--rule-green);
+  font-size: 12px;
+  line-height: 1.16;
+}
+.ruleQuickGroup > strong svg {
+  flex: 0 0 auto;
+}
+.ruleQuickGroup[data-rule-memo="goal"] > p {
+  font-weight: 700;
+  font-size: 15px;
+}
+.ruleQuickGroup[data-rule-memo="exception"] > strong {
+  color: var(--rule-alert);
+}
+.ruleQuickGroup > ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ruleQuickGroup > ol li {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: 15px 1fr;
+  gap: 6px;
+}
+.ruleQuickGroup > ol li + li {
+  margin-top: 3px;
+}
+.ruleQuickGroup > ol b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  min-height: 15px;
+  width: 15px;
+  color: var(--rule-green);
+  background: #e2e9dc;
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ruleReference > :is(.ruleObjective, .ruleSection, .ruleExample) {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: clamp(108px, 18%, 148px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 13px 9px;
+  border-top: 1px solid var(--rule-edge);
+}
+.ruleBody .ruleObjective {
+  color: var(--rule-muted);
+}
+.ruleObjective > strong {
+  color: var(--rule-green);
+  font-size: 13px;
+}
+.ruleSection :is(ul, ol) {
+  margin: 0;
+  padding-inline-start: 18px;
 }
 .ruleSection li::marker {
-  color: var(--sheet-muted);
+  color: var(--rule-green);
+  font-weight: 700;
+  font-size: 0.9em;
 }
 .ruleSection li + li {
-  margin-top: 5px;
+  margin-top: 7px;
 }
-.ruleExample {
-  border-top: 1px solid var(--sheet-divider);
-  padding: 12px 0 0;
-  margin-top: 13px;
+.ruleReference :is(li, p) strong {
+  color: var(--rule-green);
+}
+.ruleReference > .ruleExample {
+  margin-top: 3px;
+  padding-inline-start: 12px;
+  border: 1px solid var(--rule-edge);
+  border-inline-start: 3px solid #a57858;
+  background: #ede0c8;
+}
+.ruleExample h3 {
+  color: var(--rule-alert);
 }
 .ruleFooter {
   display: flex;
@@ -89,57 +216,73 @@
   gap: 6px 9px;
   justify-content: space-between;
   align-items: center;
-  border-top: 1px solid var(--sheet-divider);
-  text-align: left;
-  padding: 8px 13px;
+  border-top: 1px solid #9d8b6b;
+  text-align: start;
+  padding: 7px 13px;
   background: var(--sheet-inset);
   color: var(--sheet-muted);
   font-size: 11px;
 }
-@media (max-width: 430px) {
-  .ruleTitle {
-    padding: 9px 12px;
-  }
-  .ruleBody {
-    padding: 10px 12px 12px;
-  }
-  .ruleFooter {
-    padding-inline: 10px;
-  }
-}
-
-.rulePaper:has(.ruleContents) {
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-}
-.ruleContents {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 6px;
-  padding: 3px 15px;
-  border-bottom: 1px solid var(--sheet-divider);
-}
-.ruleContents button {
-  color: var(--sheet-accent);
-  min-height: 36px;
-  border-radius: 4px;
-  padding: 4px 7px;
-  text-underline-offset: 4px;
-  font-size: 12px;
-}
-.ruleContents button:hover {
-  background: var(--sheet-raised);
-  text-decoration: underline;
-}
-[data-rule-section]:focus {
-  outline: none;
-}
-@media (max-width: 340px) {
-  .ruleContents {
-    padding-inline: 10px;
-    gap: 2px;
-  }
-}
-
 .ruleFooter > .sheetAction:only-child {
   margin-inline-start: auto;
+}
+.ruleBody .nightGuide > .ruleSection {
+  padding: 11px 0;
+  border-top: 1px solid var(--rule-edge);
+}
+.ruleBody .nightGuide > .ruleSection h3 {
+  margin-bottom: 5px;
+}
+.ruleBody .nightGuide > .ruleSection p + :is(p, ul),
+.ruleBody .nightGuide > .ruleSection ul + p {
+  margin-top: 6px;
+}
+@media (max-width: 650px) {
+  .ruleReference > :is(.ruleObjective, .ruleSection, .ruleExample) {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    padding-block: 10px;
+  }
+}
+@media (max-width: 560px) {
+  .ruleQuickGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ruleQuickGroup {
+    padding: 8px 10px;
+  }
+  .ruleQuickGroup + .ruleQuickGroup {
+    border-inline-start: 0;
+    border-top: 1px solid var(--rule-edge);
+  }
+}
+@media (max-width: 430px) {
+  dialog.ruleReader {
+    width: calc(100vw - 14px);
+    max-width: calc(100vw - 14px);
+    max-height: 94dvh;
+  }
+  .rulePaper {
+    max-height: calc(94dvh - 2px);
+  }
+  .ruleTitle {
+    padding: 7px 11px;
+  }
+  .ruleContents {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 4px 8px;
+  }
+  .ruleContents button {
+    min-width: 0;
+    min-height: 37px;
+    padding-inline: 4px;
+  }
+  .ruleBody {
+    padding: 11px 10px 14px;
+    font-size: 13px;
+  }
+  .ruleFooter {
+    padding-inline: 9px;
+  }
 }

@@ -641,3 +641,42 @@
     outline-color: Highlight;
   }
 }
+
+.roomStage .play[data-game="one"] .cardCourt .shedScene .suitRouting {
+  align-items: center;
+  flex-wrap: nowrap;
+  column-gap: 8px;
+  min-height: 25px;
+}
+.roomStage .play[data-game="one"] .cardCourt .shedScene .suitRouting > strong {
+  margin: 0;
+  line-height: 1.25;
+}
+.roomStage .play[data-game="one"] .cardCourt .selfTag + .hand {
+  margin-block-start: 7px;
+}
+.roomStage .play[data-game="one"] .cardCourt .selfTag {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  max-width: min(100%, 270px);
+}
+.roomStage .play[data-game="one"] .cardCourt .selfTag > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.roomStage .play[data-game="one"] .cardCourt .selfTag .mySeatLabel {
+  margin: 0;
+}
+.roomStage .play[data-game="one"] .cardCourt .selfTag > span,
+.roomStage .play[data-game="one"] .cardCourt .selfTag > small,
+.roomStage .play[data-game="one"] .cardCourt .selfTag .mySeatLabel {
+  flex-shrink: 0;
+}
+.roomStage .play[data-game="one"] .cardCourt .oneSelfName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

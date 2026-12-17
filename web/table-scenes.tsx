@@ -361,12 +361,19 @@ export function ShedScene({
         <div className="suitAtDiscard">{suitChoice}</div>
       ) : (
         <div className="suitRouting">
+          {!eights && !row.choosing && (
+            <div aria-hidden="true">
+              <span data-on="true" data-suit={row.suit}>
+                {suits[row.suit]}
+              </span>
+            </div>
+          )}
           <strong>
             {row.choosing
               ? `${s.players[t.turn].name} 님이 다음 무늬를 고르고 있어요.`
               : "현재 무늬 · " + suitNames[row.suit]}
           </strong>
-          {!row.choosing && (
+          {eights && !row.choosing && (
             <div aria-hidden="true">
               {suits.map((symbol, i) => (
                 <span key={symbol} data-on={i === row.suit} data-suit={i}>

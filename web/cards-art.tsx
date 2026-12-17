@@ -132,11 +132,12 @@ function Joker({ c }: { c: number }) {
       data-joker={color ? "color" : "mono"}
     >
       <i className="cardFace cardPrintCanvas" aria-hidden="true">
-        {indexAt(color ? "COLOR" : "MONO")}
-        {indexAt(color ? "COLOR" : "MONO", true)}
+        <b className="jokerIndex">JOKER</b>
+        <b className="jokerIndex" data-bottom>
+          JOKER
+        </b>
         <i className="jokerInk">
           <img src={joker} alt="" draggable={false} decoding="async" />
-          <b>JOKER</b>
         </i>
       </i>
     </span>

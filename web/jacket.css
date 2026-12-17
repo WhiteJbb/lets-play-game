@@ -382,7 +382,8 @@
   letter-spacing: -0.06em;
 }
 .gameJacket[data-game="world-trip"] .jacketPhoto {
-  object-position: center 57%;
+  /* Keep the gold tower's spire and the aircraft in the wide print window. */
+  object-position: center 36%;
 }
 .gameJacket[data-game="journey"] {
   --jacket: #234e48;
@@ -392,5 +393,6 @@
   font-size: clamp(14px, 12.6cqw, 40px);
 }
 .gameJacket[data-game="journey"] .jacketPhoto {
-  object-position: center 58%;
+  /* Both wood cars and the stone bridge stay in the landscape crop. */
+  object-position: center 73%;
 }

@@ -30,7 +30,9 @@ export function Rules({
   const initiator = useRef<HTMLButtonElement>(null);
   function close() {
     setOpen(false);
-    window.requestAnimationFrame(() => initiator.current?.focus());
+    window.requestAnimationFrame(() =>
+      initiator.current?.focus({ preventScroll: true }),
+    );
   }
   const name = (legacyMarket ? "골목 상권" : catalog[game].name) + " 게임 방법";
   return (
