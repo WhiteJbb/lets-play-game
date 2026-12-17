@@ -71,7 +71,9 @@
     inset 0 3px 6px #1a110b,
     0 1px 0 #c593625d;
 }
-.yachtKeepBay[data-occupied="true"] {
+.diceCourt:not([data-dice-renderer="webgl"])
+  .yachtKeepBay[data-occupied="true"],
+.diceCourt[data-dice-renderer="webgl"] .yachtKeepBay[data-arrived] {
   background: radial-gradient(ellipse at 50% 80%, #4c4b33, #34291f 72%);
   border-bottom-color: #805d3e;
 }
@@ -156,6 +158,20 @@
 .yachtStation .dice.yachtPlayTray .yachtDieControl:focus-visible {
   outline: 2px solid #ffe4a9;
   outline-offset: 1px;
+}
+/* Keep interactions and accessibility state immediate, but don't draw a
+   destination outline before the single mesh physically arrives there. */
+.yachtStation
+  .dice.yachtPlayTray[data-dice-renderer="webgl"]
+  .yachtDieControl:is(
+    [data-die-location="keep"]:not([data-visual-location="keep"]),
+    [data-die-location="roll"]:not([data-visual-location="roll"])
+  ) {
+  outline-color: transparent;
+  box-shadow: none;
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl {
+  -webkit-tap-highlight-color: transparent;
 }
 .yachtStation .dice.yachtPlayTray .yachtDieControl .diceToken {
   width: var(--tray-die);

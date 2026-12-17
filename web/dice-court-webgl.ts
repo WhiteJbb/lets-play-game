@@ -243,9 +243,9 @@ export function createDiceRenderer(
       shadow,
       point: new Vector3(),
       parking: new Vector3(),
-      hasBay: false,
-      pendingFrom: undefined as { kept: boolean; at: number } | undefined,
-      fromKeep: false,
+      bay: undefined as HTMLElement | undefined,
+      control: undefined as HTMLElement | undefined,
+      slideOrigin: 0,
       sliding: 0,
       unit: 1,
       pose: new Quaternion(),
@@ -298,7 +298,12 @@ export function createDiceRenderer(
           '[data-die-home="keep"][data-die-index="' + item.index + '"]',
         )
         ?.getBoundingClientRect();
-      item.hasBay = !!keepHome;
+      item.bay =
+        root.querySelector<HTMLElement>('[data-bay="' + item.index + '"]') ??
+        undefined;
+      item.control =
+        slots[item.index]?.closest<HTMLElement>(".yachtDieControl") ??
+        undefined;
       item.unit = Math.min(1.28, d.width / cell);
       project(rollHome ?? d, item.point);
       if (keepHome) project(keepHome, item.parking);
@@ -320,6 +325,9 @@ export function createDiceRenderer(
       const value = frame.values[d.index] ?? 0;
       d.mesh.visible = d.shadow.visible = value > 0;
       if (!value) {
+        d.bay?.removeAttribute("data-arrived");
+        if (d.control?.hasAttribute("data-visual-location"))
+          d.control.removeAttribute("data-visual-location");
         top.push(0);
         continue;
       }
@@ -332,6 +340,17 @@ export function createDiceRenderer(
         ? Math.min(1, Math.max(0, (now - d.sliding) / 240))
         : 1;
       const movingBay = transfer < 1;
+      const parked = !!d.bay && saved.has(d.index);
+      const parkSide = Number(parked);
+      const blend = movingBay
+        ? d.slideOrigin + (parkSide - d.slideOrigin) * smooth(transfer)
+        : parkSide;
+      const location = movingBay ? "travel" : parked ? "keep" : "roll";
+      if (d.bay?.hasAttribute("data-arrived") !== (parked && !movingBay)) {
+        d.bay?.toggleAttribute("data-arrived", parked && !movingBay);
+      }
+      if (d.control && d.control.dataset.visualLocation !== location)
+        d.control.dataset.visualLocation = location;
       if (movingBay) sliding.push(d.index);
       moving ||= rolling || movingBay;
       const wind = (1 - smooth(t)) * Math.PI * 2;
@@ -355,15 +374,14 @@ export function createDiceRenderer(
         d.mesh.quaternion.premultiply(
           spinX.setFromAxisAngle(
             xAxis,
-            wind *
-              (1.08 + d.index * 0.015 + (soloThrow && d.hasBay ? 0.31 : 0)),
+            wind * (1.08 + d.index * 0.015 + (soloThrow && d.bay ? 0.31 : 0)),
           ),
         );
       } else if (movingBay) {
         d.mesh.quaternion.premultiply(
           spinX.setFromAxisAngle(
             xAxis,
-            Math.sin(Math.PI * transfer) * (d.fromKeep ? -0.23 : 0.23),
+            Math.sin(Math.PI * transfer) * (parked ? 0.23 : -0.23),
           ),
         );
       }
@@ -385,25 +403,21 @@ export function createDiceRenderer(
       // The loose dice move in distinct lanes. A single die takes the space
       // opened by its parked neighbours and crosses the felt on a wider arc.
       const sweep =
-        rolling && soloThrow && d.hasBay
+        rolling && soloThrow && d.bay
           ? (throwOrigin - d.point.x) * (1 - smooth(t))
-          : rolling && d.hasBay
+          : rolling && d.bay
             ? Math.sin(t * Math.PI) * d.spins * 0.13
             : 0;
       const skid =
-        rolling && d.hasBay
+        rolling && d.bay
           ? -0.69 * (1 - smooth(t)) +
             Math.sin(t * Math.PI) * (soloThrow ? 0.57 : 0.32)
           : -0.2 * (1 - t);
-      const parked = d.hasBay && saved.has(d.index);
-      const dest = parked ? d.parking : d.point;
-      const source = d.fromKeep ? d.parking : d.point;
-      const travel = smooth(transfer);
       d.mesh.scale.setScalar(d.unit);
       d.mesh.position.set(
-        dest.x + (source.x - dest.x) * (1 - travel) + drift + sweep,
+        d.point.x + (d.parking.x - d.point.x) * blend + drift + sweep,
         (support + hop) * d.unit,
-        dest.z + (source.z - dest.z) * (1 - travel) + skid,
+        d.point.z + (d.parking.z - d.point.z) * blend + skid,
       );
       d.shadow.position.set(
         d.mesh.position.x + 0.06,
@@ -463,20 +477,23 @@ export function createDiceRenderer(
         if (!value) {
           item.started = 0;
           item.sliding = 0;
-          item.pendingFrom = undefined;
           continue;
         }
-        if (frame.values.length && wasKept !== nowKept)
-          item.pendingFrom = { kept: wasKept, at: now };
-        if (liveShift && item.pendingFrom && now - item.pendingFrom.at < 150) {
-          item.fromKeep = item.pendingFrom.kept;
-          item.sliding = now;
-          item.pendingFrom = undefined;
+        if (wasKept !== nowKept) {
+          if (liveShift && frame.values[item.index] && item.bay) {
+            const progress = item.sliding
+              ? Math.min(1, Math.max(0, (now - item.sliding) / 240))
+              : 1;
+            // Rapid unkeep resumes from the visible position, not the far bay.
+            item.slideOrigin =
+              item.slideOrigin +
+              (Number(wasKept) - item.slideOrigin) * smooth(progress);
+            item.sliding = now;
+          } else {
+            item.sliding = 0;
+          }
         }
-        if (liveRoll) {
-          item.sliding = 0;
-          item.pendingFrom = undefined;
-        }
+        if (liveRoll && !nowKept) item.sliding = 0;
         if (
           dieChanged ||
           !frame.values.length ||

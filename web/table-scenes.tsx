@@ -8,6 +8,7 @@ import { DiceCourt, DiceFace } from "./dice-court.tsx";
 import { YachtTray } from "./yacht-tray.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
+import type { LiveSnapshot } from "./session.ts";
 import "./physical-boards.css";
 import "./handcrafted-tables.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -68,7 +69,13 @@ function TurnPegs({ count }: { count: number }) {
   );
 }
 
-export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
+export function YachtScene({
+  t,
+  s,
+  cue,
+  move,
+  locked,
+}: Props & Actions & { s: LiveSnapshot }) {
   const yacht = t.yacht!;
   const mine = t.turn === s.me && !t.result;
   const dice = t.dice?.length ? t.dice : [0, 0, 0, 0, 0];
@@ -79,7 +86,16 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
         <strong>굴림판</strong>
         {!t.result && <TurnPegs count={yacht.rolls} />}
       </div>
-      <YachtTray dice={dice} table={t} cue={cue} locked={locked} move={move} />
+      <YachtTray
+        dice={dice}
+        table={t}
+        cue={cue}
+        // A keep and its motion token must commit together. The global cue
+        // is emitted one effect later and would let Three paint the destination early.
+        shift={!s.silent && t.cue.kind === "keep" ? s.rev : undefined}
+        locked={locked}
+        move={move}
+      />
       {!t.result && mine && (
         <p className="yachtHint">
           {!t.dice?.length

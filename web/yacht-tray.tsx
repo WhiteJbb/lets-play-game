@@ -11,12 +11,14 @@ export function YachtTray({
   dice,
   table,
   cue,
+  shift,
   locked,
   move,
 }: {
   dice: number[];
   table: Table;
   cue?: ActiveCue;
+  shift?: number;
   locked: boolean;
   move: (key: string) => void;
 }) {
@@ -35,7 +37,7 @@ export function YachtTray({
         values={dice}
         kept={kept}
         roll={cue?.kind === "roll" ? cue.id : undefined}
-        shift={cue?.kind === "keep" ? cue.id : undefined}
+        shift={shift}
       >
         <div className="yachtRollWell" aria-hidden="true">
           <span className="trayPress">No. 5</span>
