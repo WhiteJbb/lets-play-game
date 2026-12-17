@@ -108,6 +108,7 @@ export class Liar extends Game {
   cups = this.names.map(() => seq(5).map(die));
   bid?: { qty: number; face: number; by: number };
   reveal?: number[][];
+  challenge?: { qty: number; face: number; actual: number; loser: number };
   get count() {
     return sum(this.cups.map((x) => x.length));
   }
@@ -123,6 +124,7 @@ export class Liar extends Game {
       return [
         action("again", "다음 굴림", () => {
           this.reveal = undefined;
+          this.challenge = undefined;
           this.cups = this.cups.map((c) => c.map(die));
           this.note = "";
         }),
@@ -145,6 +147,7 @@ export class Liar extends Game {
             this.names[loser] +
             " 주사위 −1";
           this.reveal = this.cups.map((c) => [...c]);
+          this.challenge = { qty: b.qty, face: b.face, actual: real, loser };
           this.cups[loser].pop();
           this.turn = this.cups[loser].length ? loser : this.next(loser);
           if (this.cups.filter((c) => c.length).length === 1)
@@ -178,6 +181,7 @@ export class Liar extends Game {
         hidden: this.cups[i].length,
       })),
       liarBid: b ? { ...b } : undefined,
+      liarReveal: this.challenge && { ...this.challenge },
       dice: this.reveal?.[me] ?? this.cups[me],
       count: this.count,
     };

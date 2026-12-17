@@ -247,6 +247,7 @@ export type Table = {
     upper: { subtotal: number; bonus: number }[];
   };
   grid?: number[];
+  winningLine?: number[];
   last?: number;
   chain?: Tile[];
   tiles?: Tile[];
@@ -268,6 +269,7 @@ export type Table = {
     seats: number[];
     collector?: number;
   };
+  liarReveal?: { qty: number; face: number; actual: number; loser: number };
   liarBid?: { qty: number; face: number; by: number };
 };
 export type Snapshot = {
