@@ -12,7 +12,7 @@ import { cardName, ranks, suits } from "../shared/games.ts";
 import type { Id, Snapshot, Table } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
 import { Card } from "./cards-art.tsx";
-import { DiceFace } from "./depth-dice.tsx";
+import { DiceCourt, DiceFace } from "./dice-court.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { useState, type KeyboardEvent } from "react";
@@ -91,7 +91,12 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
         <TurnPegs count={yacht.rolls} />
       </div>
       <div className="diceRack">
-        <div className="dice">
+        <DiceCourt
+          className="dice"
+          values={dice}
+          kept={t.kept}
+          roll={cue?.kind === "roll" ? cue.id : undefined}
+        >
           {dice.map((n, i) => {
             const kept = t.kept?.includes(i);
             return (
@@ -110,19 +115,7 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
                 disabled={locked || !t.moves.some((m) => m.key === "keep:" + i)}
                 onClick={() => move("keep:" + i)}
               >
-                {n ? (
-                  <DiceFace
-                    key={kept ? "kept" : motion(cue, "roll")}
-                    value={n}
-                    kept={!!kept}
-                    ordinal={i}
-                    rolling={cue?.kind === "roll"}
-                  />
-                ) : (
-                  <span className="die empty">
-                    <i aria-hidden="true" />
-                  </span>
-                )}
+                <DiceFace value={n} kept={!!kept} ordinal={i} />
                 <small>
                   {kept ? <LockKeyhole size={11} aria-hidden="true" /> : null}
                   {kept ? "킵" : i + 1}
@@ -130,7 +123,7 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
               </button>
             );
           })}
-        </div>
+        </DiceCourt>
       </div>
       <p>
         {t.result
@@ -243,23 +236,23 @@ export function LiarScene({ t, s, cue }: Props) {
           <Cup count={t.dice?.length ?? 0} />
           <div>
             <strong>내 컵만 열려 있어요</strong>
-            <div className="liarDice">
+            <DiceCourt
+              className="liarDice"
+              values={t.dice ?? []}
+              roll={cue?.kind === "roll" ? cue.id : undefined}
+            >
               {t.dice?.map((n, i) => (
                 <span
                   className="liarSingleDie"
-                  key={i + ":" + n + ":" + motion(cue, "roll")}
+                  key={i}
                   role="img"
                   aria-label={n + " 눈"}
                 >
-                  <DiceFace
-                    value={n}
-                    ordinal={i}
-                    rolling={cue?.kind === "roll"}
-                  />
+                  <DiceFace value={n} ordinal={i} />
                 </span>
               ))}
               {!t.dice?.length && <small>이번 판에서 탈락했어요.</small>}
-            </div>
+            </DiceCourt>
           </div>
         </div>
       )}

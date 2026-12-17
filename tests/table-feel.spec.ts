@@ -106,20 +106,11 @@ test("table feedback sounds only on opt-in, rolls animate, reduced motion and pe
   await btn(page, "주사위 굴리기").click();
   await expect(page.locator(".felt")).toHaveAttribute("data-cue", "roll");
   await expect.poll(tracks).toBeGreaterThan(0);
-  expect(
-    await page
-      .locator(".dice .diceCube")
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-  ).toBe("dice-spin");
+  await expect(page.locator(".dice [data-result-face]")).toHaveCount(5);
   await page.screenshot({ path: info.outputPath("desktop-yacht.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(
-    await page
-      .locator(".dice .diceCube")
-      .first()
-      .evaluate((el) => getComputedStyle(el).animationName),
-  ).toBe("none");
+  await expect(page.locator(".diceCourt canvas")).toHaveCount(0);
+  await expect(page.locator(".dice .flatDie").first()).toBeVisible();
   await btn(page, "효과음 끄기").click();
   const heard = await tracks();
   await btn(page, "다시 굴리기").click();
@@ -145,9 +136,11 @@ test("lobby first paint defers room, account dialog and effects; hashed asset ca
     page.getByRole("heading", { name: /TABLE No\. 5/i }),
   ).toBeVisible();
   await expect(page.getByText("서버 연결됨")).toBeVisible();
-  expect(assets.every((url) => !/\/(?:room|account|sound)-/.test(url))).toBe(
-    true,
-  );
+  expect(
+    assets.every(
+      (url) => !/\/(?:room|account|sound|dice-court-webgl|three)-/.test(url),
+    ),
+  ).toBe(true);
   expect(assets.some((url) => /\/esm-/.test(url))).toBe(true);
   const asset = await request.get(
     assets.find((url) => /\/index-.*\.js/.test(url))!,

@@ -1,0 +1,424 @@
+import {
+  ACESFilmicToneMapping,
+  CanvasTexture,
+  DirectionalLight,
+  HemisphereLight,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
+  Quaternion,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+export type Frame = {
+  values: readonly number[];
+  kept: readonly number[];
+  roll?: number;
+  observedAt: number;
+};
+export type DiceRenderer = {
+  paint: (state: Frame) => void;
+  dispose: () => void;
+};
+
+const smooth = (n: number) => n * n * (3 - 2 * n);
+const up = new Vector3(0, 1, 0);
+const xAxis = new Vector3(1, 0, 0);
+const zAxis = new Vector3(0, 0, 1);
+const radius = 0.145;
+// The geometry's material group order is +X, -X, +Y, -Y, +Z, -Z.
+const sides = [
+  { number: 3, normal: xAxis },
+  { number: 4, normal: new Vector3(-1, 0, 0) },
+  { number: 2, normal: up },
+  { number: 5, normal: new Vector3(0, -1, 0) },
+  { number: 1, normal: zAxis },
+  { number: 6, normal: new Vector3(0, 0, -1) },
+];
+const marks = [
+  [],
+  [4],
+  [0, 8],
+  [0, 4, 8],
+  [0, 2, 6, 8],
+  [0, 2, 4, 6, 8],
+  [0, 2, 3, 5, 6, 8],
+];
+
+export function restingPose(number: number, yaw: number) {
+  const face = sides.find((f) => f.number === number);
+  return new Quaternion()
+    .setFromAxisAngle(up, yaw)
+    .multiply(new Quaternion().setFromUnitVectors(face?.normal ?? up, up));
+}
+
+export function topFace(pose: Quaternion) {
+  let strongest = -Infinity,
+    number = 0;
+  for (const face of sides) {
+    const y = face.normal.clone().applyQuaternion(pose).y;
+    if (y > strongest) {
+      strongest = y;
+      number = face.number;
+    }
+  }
+  return number;
+}
+
+function textureCanvas(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Texture rendering unavailable");
+  return { canvas, context };
+}
+
+function diceAsset() {
+  const tile = 176,
+    bleed = 4;
+  const width = tile * 3,
+    height = tile * 2;
+  const tint = textureCanvas(width, height),
+    relief = textureCanvas(width, height);
+  // One continuous finish across all six faces. Only the drilled wells have color variation.
+  tint.context.fillStyle = "#ede0c4";
+  tint.context.fillRect(0, 0, width, height);
+  relief.context.fillStyle = "#a8a8a8";
+  relief.context.fillRect(0, 0, width, height);
+
+  for (const [face, { number }] of sides.entries()) {
+    for (const mark of marks[number]) {
+      const cx = (face % 3) * tile + tile * (0.5 + ((mark % 3) - 1) * 0.245);
+      const cy =
+        Math.floor(face / 3) * tile +
+        tile * (0.5 + (Math.floor(mark / 3) - 1) * 0.245);
+      const r = tile * (number === 1 ? 0.094 : 0.083);
+      const well = tint.context.createRadialGradient(
+        cx + 1,
+        cy + 1,
+        0,
+        cx,
+        cy,
+        r,
+      );
+      well.addColorStop(0, "#24211c");
+      well.addColorStop(0.66, "#2d2820");
+      well.addColorStop(0.85, "#6e5c43");
+      well.addColorStop(0.96, "#baaa8c");
+      well.addColorStop(1, "#ede0c4");
+      tint.context.fillStyle = well;
+      tint.context.fillRect(cx - r, cy - r, r * 2, r * 2);
+      const pit = relief.context.createRadialGradient(cx, cy, 0, cx, cy, r);
+      pit.addColorStop(0, "#2a2a2a");
+      pit.addColorStop(0.63, "#3c3c3c");
+      pit.addColorStop(0.9, "#919191");
+      pit.addColorStop(1, "#a8a8a8");
+      relief.context.fillStyle = pit;
+      relief.context.fillRect(cx - r, cy - r, r * 2, r * 2);
+    }
+  }
+
+  const geometry = new RoundedBoxGeometry(1, 1, 1, 5, radius);
+  const uv = geometry.getAttribute("uv");
+  for (const group of geometry.groups) {
+    const face = group.materialIndex ?? 0;
+    const col = (face % 3) * tile,
+      row = Math.floor(face / 3) * tile;
+    for (let i = group.start; i < group.start + group.count; i++) {
+      uv.setXY(
+        i,
+        (col + bleed + uv.getX(i) * (tile - 2 * bleed)) / width,
+        1 - (row + bleed + (1 - uv.getY(i)) * (tile - 2 * bleed)) / height,
+      );
+    }
+  }
+  geometry.clearGroups();
+  const map = new CanvasTexture(tint.canvas);
+  map.colorSpace = SRGBColorSpace;
+  const bumpMap = new CanvasTexture(relief.canvas);
+  const material = new MeshStandardMaterial({
+    map,
+    bumpMap,
+    bumpScale: 0.035,
+    roughness: 0.45,
+    metalness: 0,
+  });
+  return { geometry, material, map, bumpMap };
+}
+
+function contactTexture() {
+  const { context, canvas } = textureCanvas(64, 64);
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, "rgba(3,9,6,.94)");
+  gradient.addColorStop(0.25, "rgba(3,9,6,.85)");
+  gradient.addColorStop(0.52, "rgba(3,9,6,.50)");
+  gradient.addColorStop(0.79, "rgba(3,9,6,.16)");
+  gradient.addColorStop(1, "rgba(3,9,6,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  return map;
+}
+
+export function createDiceRenderer(
+  root: HTMLElement,
+  canvas: HTMLCanvasElement,
+  onFailure: () => void,
+): DiceRenderer {
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: true,
+    powerPreference: "low-power",
+    failIfMajorPerformanceCaveat: true,
+  });
+  if (!context) throw new Error("WebGL 2 unavailable");
+
+  const renderer = new WebGLRenderer({
+    canvas,
+    context,
+    alpha: true,
+    antialias: true,
+  });
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.05, 50);
+  camera.position.set(0, 8.2, 5.0);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  const ray = camera.getWorldDirection(new Vector3());
+  const ambient = new HemisphereLight(0xfff2df, 0x89969a, 1.7);
+  const key = new DirectionalLight(0xffeeda, 2.3);
+  const fill = new DirectionalLight(0xc7dbe7, 0.52);
+  key.position.set(-3.7, 7.1, 4.8);
+  fill.position.set(4, 2.5, -2.8);
+  scene.add(ambient, key, fill);
+  const asset = diceAsset(),
+    contact = contactTexture();
+  const shadowPlane = new PlaneGeometry(1, 1);
+  let frame: Frame = { values: [], kept: [], observedAt: 0 },
+    lastRoll: number | undefined,
+    raf = 0,
+    closed = false,
+    width = 0,
+    height = 0;
+  const saved = new Set<number>();
+  const orientation = new Matrix4(),
+    spinX = new Quaternion(),
+    spinZ = new Quaternion();
+  const axes = [-0.19, 0.36, -0.4, 0.59, -0.15];
+  const dice = Array.from({ length: 5 }, (_, i) => {
+    const mesh = new Mesh(asset.geometry, asset.material);
+    const shadow = new Mesh(
+      shadowPlane,
+      new MeshBasicMaterial({
+        map: contact,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.68,
+      }),
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.renderOrder = -1;
+    mesh.visible = shadow.visible = false;
+    scene.add(shadow, mesh);
+    return {
+      index: i,
+      mesh,
+      shadow,
+      point: new Vector3(),
+      unit: 1,
+      pose: new Quaternion(),
+      started: 0,
+      spins: 0,
+      duration: 440 + i * 22,
+    };
+  });
+
+  // Prepare both materials when the tray enters view, not in the first roll's frame.
+  // Visibility is restored synchronously, so this never displays a placeholder die.
+  dice[0].mesh.visible = dice[0].shadow.visible = true;
+  void renderer.compileAsync(scene, camera).catch(() => {});
+  dice[0].mesh.visible = dice[0].shadow.visible = false;
+
+  function observe() {
+    const a = canvas.getBoundingClientRect();
+    const slots = [...root.querySelectorAll<HTMLElement>("[data-die-slot]")];
+    const cell = slots[0]?.getBoundingClientRect().width;
+    if (!cell || !a.width || !a.height) return false;
+    const pxPerUnit = Math.max(12, cell * 0.77);
+    if (width !== a.width || height !== a.height) {
+      width = a.width;
+      height = a.height;
+      renderer.setSize(width, height, false);
+    }
+    camera.left = -a.width / (2 * pxPerUnit);
+    camera.right = -camera.left;
+    camera.top = a.height / (2 * pxPerUnit);
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    for (const item of dice) {
+      const d = slots[item.index]?.getBoundingClientRect();
+      if (!d) continue;
+      item.unit = Math.min(1.28, d.width / cell);
+      const x = (d.left + d.width / 2 - a.left) / a.width;
+      const y = (d.top + d.height * 0.45 - a.top) / a.height;
+      item.point.set(x * 2 - 1, 1 - y * 2, 0).unproject(camera);
+      item.point.addScaledVector(ray, (0.5 - item.point.y) / ray.y);
+    }
+    return true;
+  }
+
+  function draw(now: number) {
+    if (closed || document.visibilityState === "hidden" || !width || !height)
+      return;
+    raf = 0;
+    let moving = false;
+    const top: number[] = [];
+    const spinning: number[] = [];
+    for (const d of dice) {
+      const value = frame.values[d.index] ?? 0;
+      d.mesh.visible = d.shadow.visible = value > 0;
+      if (!value) {
+        top.push(0);
+        continue;
+      }
+      const t = d.started
+        ? Math.min(1, Math.max(0, (now - d.started) / d.duration))
+        : 1;
+      const rolling = t < 1;
+      if (rolling) spinning.push(d.index);
+      moving ||= rolling;
+      const wind = (1 - smooth(t)) * Math.PI * 2;
+      const hop = rolling
+        ? Math.sin(Math.PI * Math.min(1, t / 0.67)) * 0.78 +
+          (t > 0.67 ? Math.sin((Math.PI * (t - 0.67)) / 0.33) * 0.15 : 0)
+        : 0;
+      d.mesh.quaternion.copy(d.pose);
+      if (rolling) {
+        d.mesh.quaternion.premultiply(
+          spinZ.setFromAxisAngle(zAxis, wind * d.spins * 0.68),
+        );
+        d.mesh.quaternion.premultiply(
+          spinX.setFromAxisAngle(xAxis, wind * (1.08 + d.index * 0.015)),
+        );
+      }
+      const m = orientation.makeRotationFromQuaternion(
+        d.mesh.quaternion,
+      ).elements;
+      // A rounded cube is a small box plus a radius sphere: this is its floor-contact height.
+      const support =
+        radius +
+        (0.5 - radius) * (Math.abs(m[1]) + Math.abs(m[5]) + Math.abs(m[9]));
+      const drift = rolling
+        ? Math.sin(Math.PI * t) * d.spins * 0.16 + (1 - t) * 0.12
+        : 0;
+      d.mesh.scale.setScalar(d.unit);
+      d.mesh.position.set(
+        d.point.x + drift,
+        (support + hop) * d.unit,
+        d.point.z - 0.2 * (1 - t),
+      );
+      d.shadow.position.set(
+        d.mesh.position.x + 0.06,
+        0.012,
+        d.mesh.position.z + 0.08,
+      );
+      d.shadow.scale.set(
+        d.unit * (1.63 + hop * 0.67),
+        d.unit * (1.42 + hop * 0.5),
+        1,
+      );
+      d.shadow.material.opacity = (saved.has(d.index) ? 0.75 : 0.7) - 0.3 * hop;
+      top.push(topFace(d.mesh.quaternion));
+    }
+    renderer.render(scene, camera);
+    canvas.dataset.topFaces = top.join(",");
+    canvas.dataset.spinning = spinning.join(",");
+    if (moving) raf = requestAnimationFrame(draw);
+  }
+  function layout() {
+    if (closed || !observe()) return;
+    cancelAnimationFrame(raf);
+    draw(performance.now());
+  }
+  const observer =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(layout)
+      : undefined;
+  observer?.observe(root);
+  window.addEventListener("resize", layout);
+  document.addEventListener("visibilitychange", layout);
+  const lost = (event: Event) => {
+    event.preventDefault();
+    onFailure();
+  };
+  canvas.addEventListener("webglcontextlost", lost);
+
+  return {
+    paint(next) {
+      if (closed) return;
+      const now = performance.now();
+      const changed = next.roll !== undefined && next.roll !== lastRoll;
+      const liveRoll = changed && now - next.observedAt < 360;
+      saved.clear();
+      for (const i of next.kept) saved.add(i);
+      for (const item of dice) {
+        const value = next.values[item.index];
+        const dieChanged = value !== frame.values[item.index];
+        if (!value) {
+          item.started = 0;
+          continue;
+        }
+        if (
+          dieChanged ||
+          !frame.values.length ||
+          (liveRoll && !saved.has(item.index))
+        ) {
+          const seed = ((((next.roll ?? 0) + item.index * 11) % 7) - 3) * 0.039;
+          item.pose.copy(restingPose(value, axes[item.index] + seed));
+        }
+        if (next.kept.includes(item.index) || (!liveRoll && dieChanged))
+          item.started = 0;
+        else if (liveRoll) {
+          item.spins = item.index % 2 ? -1 : 1;
+          item.started = now + item.index * 14;
+        }
+      }
+      frame = next;
+      lastRoll = next.roll;
+      layout();
+    },
+    dispose() {
+      if (closed) return;
+      closed = true;
+      cancelAnimationFrame(raf);
+      observer?.disconnect();
+      window.removeEventListener("resize", layout);
+      document.removeEventListener("visibilitychange", layout);
+      canvas.removeEventListener("webglcontextlost", lost);
+      for (const { shadow } of dice) shadow.material.dispose();
+      contact.dispose();
+      shadowPlane.dispose();
+      asset.geometry.dispose();
+      asset.material.dispose();
+      asset.map.dispose();
+      asset.bumpMap.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}

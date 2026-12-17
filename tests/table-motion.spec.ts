@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 const solo = "http://127.0.0.1:4318/debug";
@@ -11,62 +11,100 @@ const start = async (p: Page, game: string) => {
   await expect(p.locator(".play")).toHaveAttribute("data-game", game);
 };
 
-test("real 3D dice land on their authoritative faces; kept dice do not tumble", async ({
-  page,
-}, info) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto(solo);
-  await start(page, "yacht");
-  await expect(page.locator(".diceCube")).toHaveCount(0);
-  await btn(page, "주사위 굴리기").click();
-  await expect(page.locator(".diceCube")).toHaveCount(5);
-  await expect(page.locator(".diceCube").first()).toHaveCSS(
-    "animation-name",
-    "dice-spin",
-  );
-  await expect(page.locator(".diceFace")).toHaveCount(30);
-  const settle = async () =>
-    page.locator(".depthDie").evaluateAll((nodes) =>
-      nodes
-        .map((node) => {
-          const cube = node.querySelector(".diceCube")!;
-          const cubeMatrix = new DOMMatrixReadOnly(
-            getComputedStyle(cube).transform,
-          );
-          const all = [...cube.querySelectorAll(".diceFace")].map((face) => {
-            const combined = cubeMatrix.multiply(
-              new DOMMatrixReadOnly(getComputedStyle(face).transform),
-            );
-            return {
-              n: Number((face as HTMLElement).dataset.dieFace),
-              front: combined.m33,
-            };
-          });
-          all.sort((a, b) => b.front - a.front);
-          return {
-            expected: Number((node as HTMLElement).dataset.resultFace),
-            front: all[0].n,
-          };
-        })
-        .every((die) => die.front === die.expected),
+test("one rounded WebGL scene reaches all six authoritative top faces and keeps held dice stationary", async ({}, info) => {
+  const renderer = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader",
+    ],
+  });
+  try {
+    const page = await renderer.newPage({
+      viewport: { width: 1280, height: 1050 },
+      reducedMotion: "no-preference",
+    });
+    await page.addInitScript(() => {
+      // Run the actual renderer on the isolated Chromium software driver in CI.
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        kind: string,
+        options?: object,
+      ) {
+        return Reflect.apply(original, this, [
+          kind,
+          kind === "webgl2"
+            ? { ...options, failIfMajorPerformanceCaveat: false }
+            : options,
+        ]);
+      } as typeof original;
+      let next = 0;
+      const realValues = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = function (array) {
+        // Yacht's isolated dev engine requests one Uint32 only.
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = next++ % 6;
+          return array;
+        }
+        return realValues(array);
+      };
+    });
+    await page.goto(solo);
+    await start(page, "yacht");
+    await page.locator(".yachtStation").scrollIntoViewIfNeeded();
+    const court = page.locator(".diceCourt");
+    await expect(court).toHaveAttribute("data-dice-renderer", "webgl");
+    const canvas = court.locator("canvas");
+    await expect(canvas).toHaveCount(1);
+    await expect(canvas).toHaveAttribute("data-spinning", "");
+    await expect(canvas).toHaveAttribute("data-top-faces", "0,0,0,0,0");
+
+    await btn(page, "주사위 굴리기").click();
+    await expect(canvas).toHaveAttribute("data-spinning", /0,1,2,3,4/);
+    await expect(canvas).toHaveAttribute("data-spinning", "");
+    await expect(canvas).toHaveAttribute("data-top-faces", "1,2,3,4,5");
+    await expect(court.locator("[data-die-slot]").first()).toHaveAttribute(
+      "data-result-face",
+      "1",
     );
-  await expect.poll(settle).toBe(true);
-  const first = page.locator(".dice .depthDie").first();
-  const old = await first.getAttribute("data-result-face");
-  await page.locator(".dice button").first().click();
-  await btn(page, "다시 굴리기").click();
-  await expect(first).toHaveAttribute("data-result-face", old!);
-  await expect(first).toHaveAttribute("data-rolling", "false");
-  await expect(page.locator(".dice .depthDie[data-rolling=true]")).toHaveCount(
-    4,
-  );
-  await expect.poll(settle).toBe(true);
-  await page
-    .locator(".yachtStation")
-    .screenshot({ path: info.outputPath("settled-3d-yacht.png") });
+
+    await page.locator(".dice button").first().click();
+    await expect(page.locator(".dice button").first()).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await btn(page, "다시 굴리기").click();
+    await expect(canvas).toHaveAttribute("data-spinning", /^(1,2,3,4)$/);
+    await expect(canvas).toHaveAttribute("data-spinning", "");
+    await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");
+    await page
+      .locator(".yachtStation")
+      .screenshot({ path: info.outputPath("continuous-webgl-yacht.png") });
+
+    await page
+      .getByRole("group", { name: "조작할 좌석" })
+      .getByRole("button", { name: "망고" })
+      .click();
+    await expect(canvas).toHaveAttribute("data-spinning", "");
+    await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");
+
+    await canvas.evaluate((el) =>
+      el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
+    );
+    await expect(court).toHaveAttribute("data-dice-renderer", "flat");
+    await expect(court.locator("canvas")).toHaveCount(0);
+    await expect(
+      court.locator("[data-result-face='6'] .flatDie circle"),
+    ).toHaveCount(6);
+    await expect(court.locator(".flatDie").first()).toBeVisible();
+  } finally {
+    await renderer.close();
+  }
 });
 
-test("320px mobile dice honor both unsupported capability and reduced motion", async ({
+test("mobile without WebGL and reduced-motion clients use clean flat pips and can keep", async ({
   browser,
 }, info) => {
   const phone = await browser.newPage({
@@ -76,27 +114,35 @@ test("320px mobile dice honor both unsupported capability and reduced motion", a
     reducedMotion: "no-preference",
   });
   await phone.addInitScript(() => {
-    const original = CSS.supports;
-    CSS.supports = (property: string, value?: string) =>
-      property === "transform-style"
-        ? false
-        : value === undefined
-          ? original(property)
-          : original(property, value);
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      kind: string,
+      options?: object,
+    ) {
+      return kind === "webgl2"
+        ? null
+        : Reflect.apply(original, this, [kind, options]);
+    } as typeof original;
   });
   await phone.goto(solo);
   await start(phone, "yacht");
   await btn(phone, "주사위 굴리기").tap();
-  await expect(phone.locator(".depthDie[data-depth=false]")).toHaveCount(5);
-  await expect(phone.locator(".diceCube")).toHaveCount(0);
-  await expect(phone.locator(".flatDie").first()).toBeVisible();
+  const court = phone.locator(".diceCourt");
+  await expect(court).toHaveAttribute("data-dice-renderer", "flat");
+  await expect(court.locator(".flatDie")).toHaveCount(5);
+  await expect(court.locator(".flatDie").first()).toBeVisible();
+  await phone.locator(".dice button").first().tap();
+  await expect(phone.locator(".dice button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await phone.emulateMedia({ reducedMotion: "reduce" });
-  await expect(phone.locator(".depthDie").first()).toHaveCSS(
+  await expect(court.locator("canvas")).toHaveCount(0);
+  await expect(court.locator(".diceToken").first()).toHaveCSS(
     "animation-name",
     "none",
   );
-  await expect(phone.locator(".flatDie").first()).toBeVisible();
-  await expect(phone.locator(".dice .depthDie")).toHaveCount(5);
   expect(
     await phone.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -104,6 +150,25 @@ test("320px mobile dice honor both unsupported capability and reduced motion", a
     .locator(".yachtStation")
     .screenshot({ path: info.outputPath("flat-mobile-yacht.png") });
   await phone.close();
+
+  for (const mode of ["reduce", "low-memory"] as const) {
+    const fallback = await browser.newPage({
+      reducedMotion: mode === "reduce" ? "reduce" : "no-preference",
+    });
+    if (mode === "low-memory")
+      await fallback.addInitScript(() =>
+        Object.defineProperty(navigator, "deviceMemory", { value: 2 }),
+      );
+    const files: string[] = [];
+    fallback.on("request", (r) => files.push(r.url()));
+    await fallback.goto(solo);
+    await start(fallback, "yacht");
+    await btn(fallback, "주사위 굴리기").click();
+    await expect(fallback.locator(".diceCourt canvas")).toHaveCount(0);
+    await expect(fallback.locator(".flatDie").first()).toBeVisible();
+    expect(files.some((url) => url.includes("dice-court-webgl"))).toBe(false);
+    await fallback.close();
+  }
 });
 
 type Trace = { kind?: string; frame: string; length: number; get: string };
