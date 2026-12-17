@@ -7,7 +7,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { cardName, ranks, suits } from "../shared/games.ts";
-import type { Id, Snapshot, Table } from "../shared/games.ts";
+import type { Id, Snapshot, Table, Tile } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
 import { Card } from "./cards-art.tsx";
 import { DiceCourt, DiceFace } from "./dice-court.tsx";
@@ -15,6 +15,7 @@ import { YachtTray } from "./yacht-tray.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import "./physical-boards.css";
+import "./handcrafted-tables.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 
@@ -23,16 +24,16 @@ export const tableLabels: Record<Id, string> = {
   one: "무늬 맞추기 · 순서와 공격",
   stud: "공개 패와 모인 칩",
   blackjack: "공용 딜러 · 목표 21",
-  liar: "선언 · 비공개 주사위",
-  gomoku: "15줄 목판",
+  liar: "컵 아래 숨은 주사위",
+  gomoku: "흑과 백, 다섯 돌 잇기",
   hearts: "트릭과 벌점",
   sevens: "무늬별 숫자 줄",
   eights: "8로 무늬 바꾸기",
-  domino: "같은 눈으로 이어 놓기",
+  domino: "양끝의 눈 맞추기",
   yut: "윷가락과 말판",
   oldmaid: "짝을 찾는 카드 테이블",
-  chess: "64칸의 체크판",
-  janggi: "두 궁성의 대국판",
+  chess: "백과 흑의 대국",
+  janggi: "초와 한의 대국",
 };
 
 export const resultLabels: Record<Id, string> = {
@@ -41,11 +42,11 @@ export const resultLabels: Record<Id, string> = {
   stud: "마지막 스트리트",
   blackjack: "딜러와의 승부",
   liar: "마지막 컵",
-  gomoku: "최종 기보",
+  gomoku: "마지막 돌",
   hearts: "최종 벌점",
   sevens: "남은 카드",
   eights: "최종 손패",
-  domino: "잔여 눈 합산",
+  domino: "남은 눈",
   yut: "말판 결과",
   oldmaid: "마지막 손패",
   chess: "대국 결과",
@@ -166,22 +167,34 @@ export function LiarScene({ t, s, cue }: Props) {
         <div>
           <span>
             {revealed
-              ? "컵을 열었습니다"
+              ? "도전 결과"
               : bid
-                ? s.players[bid.by].name + "의 선언"
-                : "첫 선언 대기"}
+                ? `${s.players[bid.by].name} 님의 선언`
+                : "첫 선언"}
           </span>
           {bid ? (
             <strong>
-              <Pips num={bid.face} /> 최소 {bid.qty}개
+              <Pips num={bid.face} />{" "}
+              <span className="bidSpoken">
+                {bid.face}
+                {[1, 3, 6].includes(bid.face) ? "이" : "가"} {bid.qty}개 이상
+              </span>
             </strong>
           ) : (
             <strong>
-              {revealed ? "모두의 주사위 공개" : "선언할 눈과 개수를 골라요"}
+              {revealed
+                ? "컵을 모두 열었어요"
+                : s.me === t.turn
+                  ? "눈과 개수를 골라 선언하세요"
+                  : "아직 선언이 없어요"}
             </strong>
           )}
         </div>
-        {!tally && <small>전체 {t.count}개 남음</small>}
+        {!tally && (
+          <small className="diceTotal">
+            <b>{t.count}</b> 전체 주사위
+          </small>
+        )}
       </div>
       {revealed ? (
         <div className="liarEvidence">
@@ -205,21 +218,22 @@ export function LiarScene({ t, s, cue }: Props) {
               <b>
                 {tally.actual >= tally.qty
                   ? "선언이 맞았어요"
-                  : "허세를 잡았어요"}
+                  : "선언보다 적어요"}
               </b>
             </div>
           )}
-          <div className="reveals">
+          <div className="reveals" key={motion(cue, "reveal")}>
             {t.stats.map((p, i) => (
               <div
                 key={i}
                 className="liarEvidenceRow"
                 data-lost={tally?.loser === i}
+                style={{ "--row": i } as import("react").CSSProperties}
               >
                 <strong>
                   {p.name}
                   {i === s.me && " (나)"}
-                  {tally?.loser === i && <small>주사위 −1</small>}
+                  {tally?.loser === i && <small>주사위 1개를 잃었어요</small>}
                 </strong>
                 <span>
                   {p.dice?.map((n, j) => (
@@ -232,7 +246,7 @@ export function LiarScene({ t, s, cue }: Props) {
                       <Pips num={n} />
                     </span>
                   ))}
-                  {!p.dice?.length && <small>남은 눈 없음</small>}
+                  {!p.dice?.length && <small>남은 주사위가 없어요</small>}
                 </span>
               </div>
             ))}
@@ -240,9 +254,12 @@ export function LiarScene({ t, s, cue }: Props) {
         </div>
       ) : (
         <div className="liarMyCup">
-          <Cup count={t.dice?.length ?? 0} />
-          <div>
-            <strong>내 컵만 열려 있어요</strong>
+          <div className="liarCoaster" aria-hidden="true">
+            <Cup count={t.dice?.length ?? 0} />
+          </div>
+          <div className="liarCupOpen">
+            <strong>내 주사위</strong>
+            {!!t.dice?.length && <small>나만 볼 수 있어요</small>}
             <DiceCourt
               className="liarDice"
               values={t.dice ?? []}
@@ -560,6 +577,13 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const mine = t.turn === s.me && !t.result;
   const run = t.winningLine;
   const [cursor, focusAt] = useState(112);
+  const [precise, setPrecise] = useState(false);
+  const [preview, aimAt] = useState<number>();
+  const aim =
+    mine && !locked && preview !== undefined && !grid[preview]
+      ? preview
+      : undefined;
+  const coord = (i: number) => `${(i % 15) + 1}열 ${Math.floor(i / 15) + 1}행`;
   const tabIndex =
     mine && !locked ? (grid[cursor] === 0 ? cursor : grid.indexOf(0)) : -1;
   function navigate(event: KeyboardEvent<HTMLButtonElement>, i: number) {
@@ -585,17 +609,26 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
     <section className="gomokuScene" aria-label="오목판">
       <div className="gomokuKey">
         <span>
-          <i className="dark" aria-hidden="true" /> 흑 · {s.players[0].name}
+          <i className="dark" aria-hidden="true" /> {s.players[0].name}
         </span>
-        <strong>{moves ? moves + "수" : "첫 수"}</strong>
+        <strong>
+          {run
+            ? `돌 ${run.length}개를 이었어요`
+            : t.result
+              ? `${moves}수 · 대국 끝`
+              : moves
+                ? `${moves + 1}번째 수`
+                : "첫 수"}
+        </strong>
         <span>
-          <i className="white" aria-hidden="true" /> 백 · {s.players[1].name}
+          <i className="white" aria-hidden="true" /> {s.players[1].name}
         </span>
       </div>
       <div
         className="grid woodGrid"
         data-stone={mine ? (t.turn === 0 ? "black" : "white") : undefined}
         data-line={!!run || undefined}
+        data-aim={aim !== undefined || undefined}
         role="group"
         aria-label="돌을 둘 위치 · 방향키로 이동"
       >
@@ -612,6 +645,13 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
             }).join(" ")}
             vectorEffect="non-scaling-stroke"
           />
+          {aim !== undefined && (
+            <path
+              className="aimRails"
+              vectorEffect="non-scaling-stroke"
+              d={`M.5,${Math.floor(aim / 15) + 0.5}h14M${(aim % 15) + 0.5},.5v14`}
+            />
+          )}
           {run && (
             <polyline
               className="winningRail"
@@ -628,23 +668,39 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
           const stone = n === 1 ? "흑돌" : "백돌";
           return (
             <button
-              aria-label={
-                column + 1 + "열 " + (row + 1) + "행" + (n ? " · " + stone : "")
-              }
+              aria-label={coord(i) + (n ? " · " + stone : "")}
               key={i}
               data-star={
                 i === 112 ||
                 ((column === 3 || column === 11) && (row === 3 || row === 11))
               }
               data-hit={t.last === i}
+              data-preview={aim === i || undefined}
               data-winning={run?.includes(i) || undefined}
               data-point={i}
               tabIndex={i === tabIndex ? 0 : -1}
               onFocus={() => focusAt(i)}
               onKeyDown={(event) => navigate(event, i)}
               disabled={locked || !mine || n !== 0}
-              onClick={() => move("put:" + i)}
+              onClick={(event) => {
+                if (precise && event.detail !== 0 && aim !== i) {
+                  aimAt(i);
+                  return;
+                }
+                aimAt(undefined);
+                move("put:" + i);
+              }}
             >
+              {row === 0 && (
+                <small className="stoneFile" aria-hidden="true">
+                  {column + 1}
+                </small>
+              )}
+              {column === 0 && (
+                <small className="stoneRank" aria-hidden="true">
+                  {row + 1}
+                </small>
+              )}
               {n > 0 ? (
                 <MovingPiece
                   kind={
@@ -658,10 +714,33 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
                     }
                   />
                 </MovingPiece>
+              ) : aim === i ? (
+                <i className="stonePreview" aria-hidden="true" />
               ) : null}
             </button>
           );
         })}
+      </div>
+      <div className="gomokuFoot">
+        <span aria-live="polite">
+          {aim !== undefined
+            ? `${coord(aim)} · 한 번 더 누르면 둬요`
+            : t.last !== undefined
+              ? `마지막 돌 · ${coord(t.last)}`
+              : "교차점에 돌을 놓으세요"}
+        </span>
+        {!t.result && (
+          <button
+            type="button"
+            aria-pressed={precise}
+            onClick={() => {
+              aimAt(undefined);
+              setPrecise((on) => !on);
+            }}
+          >
+            두 번 눌러 두기
+          </button>
+        )}
       </div>
     </section>
   );
@@ -675,11 +754,17 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
     possible.filter((m) => m.key.startsWith("tile:" + i + ":"));
   const pickEnd = choices(selected);
   const track = useRef<HTMLDivElement>(null);
+  const lastEnd = t.cue.kind === "place" ? t.cue.side : undefined;
   useLayoutEffect(() => {
     const rail = track.current;
-    if (rail && cue?.kind === "place")
-      rail.scrollLeft = cue.side === "left" ? 0 : rail.scrollWidth;
-  }, [cue]);
+    if (!rail || !lastEnd) return;
+    const focusEnd = () => {
+      rail.scrollLeft = lastEnd === "left" ? 0 : rail.scrollWidth;
+    };
+    focusEnd();
+    const frame = requestAnimationFrame(focusEnd);
+    return () => cancelAnimationFrame(frame);
+  }, [lastEnd, chain.length]);
   function end(side: "left" | "right", value: number | undefined) {
     const m = pickEnd.find((x) => x.key.endsWith(":" + side));
     const name = side === "left" ? "왼쪽" : "오른쪽";
@@ -689,6 +774,16 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
         <b>{value ?? "–"}</b>
       </>
     );
+    const tile = selected !== undefined ? t.tiles?.[selected] : undefined;
+    const preview: Tile | undefined =
+      tile &&
+      (side === "left"
+        ? tile[1] === value
+          ? tile
+          : [tile[1], tile[0]]
+        : tile[0] === value
+          ? tile
+          : [tile[1], tile[0]]);
     return m ? (
       <button
         type="button"
@@ -697,8 +792,12 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
         disabled={locked}
         onClick={() => move(m.key)}
       >
-        <span>{name}에 놓기</span>
-        {face}
+        <span>{name} 끝에 붙이기</span>
+        {preview && (
+          <span className="dominoGhost" aria-hidden="true">
+            <Bone tile={preview} />
+          </span>
+        )}
       </button>
     ) : (
       <div>
@@ -716,17 +815,16 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
         {end("left", chain[0]?.[0])}
         <strong>
           {pickEnd.length
-            ? "이어 놓을 끝 선택"
+            ? "고른 패를 붙일 쪽을 선택하세요"
             : chain.length
-              ? chain.length + "개 연결됨"
-              : "첫 패를 놓으세요"}
+              ? `놓인 패 ${chain.length}개`
+              : "아무 패로 시작할 수 있어요"}
         </strong>
         {end("right", chain.at(-1)?.[1])}
       </div>
       <div
         className="chain dominoTrack"
         ref={track}
-        key={motion(cue, "place")}
         tabIndex={chain.length >= 5 ? 0 : undefined}
         aria-label="이어 놓은 패 · 가로로 볼 수 있어요"
       >
@@ -761,10 +859,12 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
         )}
       </div>
       <div className="boneRail" data-motion-square="dominoHand">
-        <ScenePlaque>
+        <div className="dominoRackHeader">
           <strong>내 패 {t.tiles?.length ?? 0}개</strong>
-          <small>더미 {t.count}개</small>
-        </ScenePlaque>
+          <span className="dominoStock">
+            <i aria-hidden="true" /> 더미 {t.count}개
+          </span>
+        </div>
         <div className="bones">
           {t.tiles?.map((tile, i) => {
             const m = choices(i);

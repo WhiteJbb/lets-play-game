@@ -4,24 +4,11 @@ import {
   spaceName,
   team,
   yutLabels,
+  yutRoutes,
 } from "../shared/classics.ts";
 
-// 1–20 counter-clockwise from the lower right; 21–25 ↙ and 26,27,23,28,29 ↘.
-// A shortcut can only be entered at the START of a move. Crossing 23 keeps
-// the diagonal's direction, but starting there takes the exit diagonal.
-const paths = [
-  [...seq(21), DONE],
-  [5, 21, 22, 23, 24, 25, 15, 16, 17, 18, 19, 20, DONE],
-  [10, 26, 27, 23, 28, 29, 20, DONE],
-];
 export function destinations(from: number, steps: number) {
-  const routes =
-    from === 23
-      ? [paths[2]]
-      : from <= 20
-        ? paths.filter((p, i) => !i || p[0] === from)
-        : paths.slice(1).filter((p) => p.includes(from));
-  return routes.map((p) => p[p.indexOf(from) + steps] ?? DONE);
+  return yutRoutes(from, steps).map((route) => route.at(-1) ?? DONE);
 }
 export class Yut extends Game {
   positions = [
@@ -92,11 +79,11 @@ export class Yut extends Game {
       yutLabels[steps] +
       " → " +
       spaceName(to) +
-      (capture ? " · 잡기!" : stack ? " · 업기!" : "");
+      (capture ? " · 상대 말을 잡았어요" : stack ? " · 말을 업었어요" : "");
     if (this.positions[side].every((x) => x === DONE)) {
       this.conclude(
         this.names.map((_, i) => (i % 2 === side ? "win" : "loss")),
-        team(side) + " 네 말 완주 · 승리!",
+        team(side) + "이 말 네 개를 모두 완주시켰어요!",
       );
       return;
     }

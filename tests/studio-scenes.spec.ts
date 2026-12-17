@@ -56,7 +56,7 @@ test("ten deliberately different scenes at desktop and portrait size, with real 
         );
       } else if (id === "liar") {
         await button(page, "선언").click();
-        await expect(page.locator(".bidSlate")).toContainText("최소 1개");
+        await expect(page.locator(".bidSlate")).toContainText("1이 1개 이상");
         await switchSeat(page);
         await button(page, "도전!").click();
         await expect(page.locator(".reveals")).toBeVisible();

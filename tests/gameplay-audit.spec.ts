@@ -109,7 +109,7 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     await face.selectOption("bid:3:4");
     await measure();
     await button(p, "선언").click();
-    await expect(p.locator(".bidSlate")).toContainText("최소 3개");
+    await expect(p.locator(".bidSlate")).toContainText("4가 3개 이상");
     await actor(p);
     await measure();
     await button(p, "도전!").click();
