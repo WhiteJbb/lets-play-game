@@ -2,17 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { catalog, type Id } from "../shared/games.ts";
 import { Cover } from "./art.tsx";
 import "./jacket.css";
-import yachtCover from "./media/editions/cover-yacht.webp";
-import cardCover from "./media/editions/cover-cards.webp";
-import yutCover from "./media/editions/cover-yut.webp";
-import chessCover from "./media/editions/cover-chess.webp";
-
-const photos: Partial<Record<Id, string>> = {
-  yacht: yachtCover,
-  one: cardCover,
-  yut: yutCover,
-  chess: chessCover,
-};
+// Eager URL imports put names in the JS manifest; images themselves are
+// requested only after each specific jacket enters the visible rail or modal.
+const photoFiles = import.meta.glob<string>("./media/editions/cover-*.webp", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
 
 const editions: Record<string, [string, string]> = {
   yacht: ["YACHT", "DICE"],
@@ -41,7 +37,15 @@ export function Jacket({
   const ref = useRef<HTMLDivElement>(null);
   const [visible, showPhoto] = useState(false);
   const [loaded, photoLoaded] = useState(false);
-  const photo = photos[game];
+  const photoName =
+    game === "one"
+      ? "cards"
+      : game === "oldmaid"
+        ? "old-maid"
+        : game === "domino"
+          ? "dominoes"
+          : game;
+  const photo = photoFiles[`./media/editions/cover-${photoName}.webp`];
   useEffect(() => {
     const box = ref.current;
     if (!box || !photo || !allowPhoto || visible) return;
@@ -49,7 +53,11 @@ export function Jacket({
     // it is scrolled outside of the actual collection rail.
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        if (
+          entries.some(
+            (entry) => entry.isIntersecting && entry.intersectionRatio >= 0.15,
+          )
+        ) {
           showPhoto(true);
           observer.disconnect();
         }

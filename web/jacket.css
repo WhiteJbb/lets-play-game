@@ -1,5 +1,5 @@
-/* The lineup shares a binding size, not a cover template. Printed motifs and
-   the games' actual objects are layered as inline vectors, not downloaded art. */
+/* The printed binding and title are authored UI. Original still lifes enter
+   only after their own shelf slot is visible; vectors cover the loading state. */
 .gameJacket {
   --jacket: #325846;
   --foil: #f2dcaa;
@@ -336,6 +336,29 @@
 }
 .gameJacket[data-game="yut"] .jacketPhoto {
   object-position: center 64%;
+}
+.gameJacket[data-game="stud"] .jacketPhoto {
+  object-position: center 54%;
+}
+.gameJacket[data-game="liar"] .jacketPhoto {
+  object-position: center 72%;
+}
+.gameJacket:is(
+    [data-game="blackjack"],
+    [data-game="sevens"],
+    [data-game="domino"]
+  )
+  .jacketPhoto {
+  object-position: center 48%;
+}
+.gameJacket:is(
+    [data-game="hearts"],
+    [data-game="eights"],
+    [data-game="oldmaid"],
+    [data-game="janggi"]
+  )
+  .jacketPhoto {
+  object-position: center 56%;
 }
 .jacketPhoto[data-ready="true"] {
   opacity: 1;
