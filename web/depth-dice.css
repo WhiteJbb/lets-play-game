@@ -1,0 +1,184 @@
+.depthDie {
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+}
+.depthDie .flatDie {
+  display: grid;
+  inset: 0;
+  place-items: center;
+  position: absolute;
+}
+.depthDie .flatDie svg {
+  width: 66%;
+  height: 66%;
+}
+.diceFoot,
+.diceJourney {
+  display: none;
+}
+
+@supports (transform-style: preserve-3d) and (width: 1cqw) {
+  @media (prefers-reduced-motion: no-preference) {
+    .roomStage .play .felt .die.depthDie[data-depth="true"]:not(.empty) {
+      animation: none;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      overflow: visible;
+      container-type: inline-size;
+    }
+    .depthDie[data-depth="true"] .flatDie {
+      visibility: hidden;
+    }
+    .depthDie[data-depth="true"] .diceJourney,
+    .depthDie[data-depth="true"] .diceFoot {
+      display: block;
+      pointer-events: none;
+      position: absolute;
+    }
+    .depthDie .diceJourney {
+      inset: 9%;
+      border-radius: 16%;
+      perspective: max(150px, 360cqw);
+      perspective-origin: 50% 46%;
+    }
+    .depthDie .diceFoot {
+      inset: auto 4% 4% 9%;
+      height: 40%;
+      z-index: -1;
+      border-radius: 50%;
+      background: radial-gradient(
+        ellipse,
+        #10160ea0 6%,
+        #10160e55 47%,
+        transparent 76%
+      );
+      transform: translateY(15%);
+    }
+    .diceCube {
+      position: absolute;
+      inset: 0;
+      transform-style: preserve-3d;
+      --side-height: 40.85cqw;
+      --rest: rotateX(-17deg) rotateY(-17deg) rotateZ(4deg);
+      transform: var(--rest) rotateX(var(--roll-x)) rotateY(var(--roll-y));
+    }
+    .diceFace,
+    .diceCore {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      inset: 0;
+      border-radius: 4%;
+    }
+    .diceCore {
+      background: #b69a74;
+    }
+    .diceFace {
+      color: #3d3328;
+      backface-visibility: hidden;
+      background: radial-gradient(
+        ellipse at 22% 15%,
+        #fff4da,
+        #ead5af 56%,
+        #c9ac82 100%
+      );
+      box-shadow: inset 0 0 2px #674b3266;
+    }
+    .depthDie .diceFace svg {
+      width: 75%;
+      height: 75%;
+      filter: drop-shadow(0 1px 0 #fff4dc90);
+    }
+    .diceFace[data-die-face="1"] {
+      color: #803734;
+    }
+    .diceFace[data-side="front"] {
+      transform: translateZ(var(--side-height));
+    }
+    .diceFace[data-side="top"] {
+      transform: rotateX(90deg) translateZ(var(--side-height));
+    }
+    .diceFace[data-side="right"] {
+      transform: rotateY(90deg) translateZ(var(--side-height));
+    }
+    .diceFace[data-side="left"] {
+      transform: rotateY(-90deg) translateZ(var(--side-height));
+    }
+    .diceFace[data-side="bottom"] {
+      transform: rotateX(-90deg) translateZ(var(--side-height));
+    }
+    .diceFace[data-side="back"] {
+      transform: rotateY(180deg) translateZ(var(--side-height));
+    }
+    .depthDie[data-rolling="true"] .diceJourney {
+      animation: dice-lift var(--roll-time) cubic-bezier(0.23, 0.67, 0.29, 1);
+    }
+    .depthDie[data-rolling="true"] .diceCube {
+      animation: dice-spin var(--roll-time) cubic-bezier(0.13, 0.79, 0.27, 1);
+    }
+    .depthDie[data-rolling="true"] .diceFoot {
+      animation: dice-shadow var(--roll-time) cubic-bezier(0.23, 0.67, 0.29, 1);
+    }
+    .depthDie.saved .diceCube {
+      --rest: rotateX(-12deg) rotateY(-15deg) rotateZ(0deg);
+    }
+    .felt[data-cue="keep"] .depthDie.saved .diceJourney {
+      animation: dice-tap 150ms ease-out;
+    }
+  }
+}
+@keyframes dice-spin {
+  0% {
+    transform: var(--rest) rotateX(calc(var(--roll-x) + var(--spin-x)))
+      rotateY(calc(var(--roll-y) + var(--spin-y)));
+  }
+  72% {
+    transform: var(--rest) rotateX(calc(var(--roll-x) + 14deg))
+      rotateY(calc(var(--roll-y) - 6deg));
+  }
+  100% {
+    transform: var(--rest) rotateX(var(--roll-x)) rotateY(var(--roll-y));
+  }
+}
+@keyframes dice-lift {
+  0% {
+    transform: translate(var(--hop-x), -20%) scale(0.89);
+  }
+  40% {
+    transform: translateY(-39%) scale(1.09);
+  }
+  70% {
+    transform: translateY(5%) scale(0.97);
+  }
+  86% {
+    transform: translateY(-6%) scale(1.02);
+  }
+}
+@keyframes dice-shadow {
+  0%,
+  40% {
+    opacity: 0.58;
+    scale: 0.8;
+  }
+  75% {
+    opacity: 0.9;
+    scale: 1.12;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes dice-tap {
+  45% {
+    transform: translateY(4%) scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .depthDie .diceFoot,
+  .depthDie .diceJourney {
+    display: none;
+  }
+}

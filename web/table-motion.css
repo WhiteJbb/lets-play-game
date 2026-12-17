@@ -1,0 +1,109 @@
+.motionCard,
+.motionCardPlane,
+.motionCardFace,
+.motionPiece {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  vertical-align: middle;
+}
+.motionCardPlane {
+  max-width: 100%;
+}
+.motionCardBack {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: 7%;
+  background:
+    repeating-linear-gradient(45deg, #db9a7d41 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, #db9a7d32 0 1px, transparent 1px 5px),
+    #6f3148;
+  border: 1px solid #dfa880;
+  box-shadow:
+    inset 0 0 0 2px #642839,
+    inset 0 0 0 3px #c5906e;
+}
+.motionCardBack::before {
+  content: "";
+  position: absolute;
+  inset: 32% 25%;
+  border: 1px solid #e3af8f;
+  border-radius: 50%;
+  background: #6e344a;
+}
+.motionCard[data-motion-active] {
+  z-index: 2;
+  will-change: transform;
+}
+.motionCard[data-motion-active]:has(.motionCardBack) .motionCardPlane {
+  transform-style: preserve-3d;
+}
+.motionCard[data-motion-active]:has(.motionCardBack)
+  :is(.motionCardFace, .motionCardBack) {
+  backface-visibility: hidden;
+}
+.motionCard[data-motion-active] .motionCardBack {
+  display: block;
+  transform: rotateY(180deg);
+}
+.motionPiece[data-motion-active] {
+  animation: none !important;
+  z-index: 5;
+}
+.sevenScene .laid > .motionCard,
+.sevenScene .laid .motionCardPlane,
+.sevenScene .laid .motionCardFace {
+  width: 100%;
+  max-width: 47px;
+}
+.tableSeat .seatHand > .motionCard .card {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .motionCardPlane,
+  .motionCard,
+  .motionPiece {
+    animation: none !important;
+    transform: none !important;
+  }
+  .motionCardBack {
+    display: none !important;
+  }
+}
+.duelCell > .motionPiece,
+.woodGrid button > .motionPiece,
+.yutNode > .motionPiece {
+  width: 100%;
+  height: 100%;
+}
+.woodGrid .motionPiece > i {
+  position: relative;
+  z-index: 1;
+}
+.woodGrid button[data-hit="true"] .motionPiece > i::before {
+  content: "";
+  position: absolute;
+  inset: 31%;
+  border: 1px solid #bb7e42;
+  border-radius: 50%;
+}
+.felt[data-cue="place"] .duelCell .motionPiece[data-flight] .man,
+.felt[data-cue="place"] .yutNode .motionPiece[data-flight] b,
+.felt[data-cue="place"] .woodGrid .motionPiece[data-flight] i {
+  animation: none;
+}
+.duelCell,
+.yutNode,
+.woodGrid button {
+  overflow: visible;
+}
+.seatHand.hiddenHand > .motionCard + .motionCard {
+  margin-inline-start: -8px;
+}
+.seatHand.hiddenHand .motionCard:nth-child(even) .card {
+  transform: rotate(2deg);
+}
+.felt[data-side] .dominoScene .motionPiece[data-flight] .bone {
+  animation: none !important;
+}

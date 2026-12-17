@@ -171,10 +171,28 @@ export function Room({
   useEffect(() => {
     const cue = between(previous.current, s);
     previous.current = s;
-    if (cue) {
-      setEvent(cue);
-      sound.play(cue.finish ? "finish" : cue.reveal ? "reveal" : cue.kind);
+    if (!cue) return;
+    setEvent(cue);
+    const name = cue.finish ? "finish" : cue.reveal ? "reveal" : cue.kind;
+    const hit =
+      name === "play"
+        ? 124
+        : name === "draw"
+          ? 130
+          : name === "place"
+            ? 143
+            : name === "roll"
+              ? 163
+              : 0;
+    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : hit;
+    if (!delay) {
+      sound.play(name);
+      return;
     }
+    const timer = window.setTimeout(() => sound.play(name), delay);
+    return () => window.clearTimeout(timer);
   }, [s]);
   const activeCue = event?.id === s.rev ? event : undefined;
   const verdict = useRef<HTMLElement>(null);

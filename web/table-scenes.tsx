@@ -12,6 +12,8 @@ import { cardName, ranks, suits } from "../shared/games.ts";
 import type { Id, Snapshot, Table } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
 import { Card } from "./cards-art.tsx";
+import { DiceFace } from "./depth-dice.tsx";
+import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { useState } from "react";
 
@@ -107,12 +109,19 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
                 disabled={locked || !t.moves.some((m) => m.key === "keep:" + i)}
                 onClick={() => move("keep:" + i)}
               >
-                <span
-                  className={(kept ? "saved " : "") + (n ? "die" : "die empty")}
-                  key={kept ? "kept" : motion(cue, "roll")}
-                >
-                  {n ? <Pips num={n} /> : <i aria-hidden="true" />}
-                </span>
+                {n ? (
+                  <DiceFace
+                    key={kept ? "kept" : motion(cue, "roll")}
+                    value={n}
+                    kept={!!kept}
+                    ordinal={i}
+                    rolling={cue?.kind === "roll"}
+                  />
+                ) : (
+                  <span className="die empty">
+                    <i aria-hidden="true" />
+                  </span>
+                )}
                 <small>
                   {kept ? <LockKeyhole size={11} aria-hidden="true" /> : null}
                   {kept ? "킵" : i + 1}
@@ -236,12 +245,16 @@ export function LiarScene({ t, s, cue }: Props) {
             <div className="liarDice">
               {t.dice?.map((n, i) => (
                 <span
-                  className="die"
+                  className="liarSingleDie"
                   key={i + ":" + n + ":" + motion(cue, "roll")}
                   role="img"
                   aria-label={n + " 눈"}
                 >
-                  <Pips num={n} />
+                  <DiceFace
+                    value={n}
+                    ordinal={i}
+                    rolling={cue?.kind === "roll"}
+                  />
                 </span>
               ))}
               {!t.dice?.length && <small>이번 판에서 탈락했어요.</small>}
@@ -267,7 +280,11 @@ export function ShedScene({ t, s, cue }: Props) {
       <div className="center shedStations">
         <div className="deck stationsPocket">
           <small>뽑는 더미</small>
-          <div className="stackedDeck" data-empty={!t.count}>
+          <div
+            className="stackedDeck"
+            data-empty={!t.count}
+            data-motion-anchor="deck"
+          >
             {t.count ? <Card c={-1} /> : <span aria-hidden="true">–</span>}
           </div>
           <small>{t.count ? t.count + "장" : "더미 비어 있음"}</small>
@@ -276,12 +293,11 @@ export function ShedScene({ t, s, cue }: Props) {
           <small>맨 위 카드</small>
           <div className="discardPad">
             {top !== undefined && (
-              <span
-                className={(cue?.kind === "play" && "playedCard") || ""}
-                key={top + ":" + motion(cue, "play")}
-              >
-                <Card c={top} />
-              </span>
+              <MotionCard
+                value={top}
+                kind={cue?.kind === "play" ? "play" : undefined}
+                key={top}
+              />
             )}
           </div>
         </div>
@@ -350,12 +366,18 @@ export function DealerScene({ t, cue }: Props) {
       </div>
       <div className="center">
         {t.center!.map((c, i) => (
-          <span
+          <MotionCard
+            value={c}
+            kind={
+              cue?.reveal && i === 1
+                ? "reveal"
+                : cue?.reveal && i > 1
+                  ? "draw"
+                  : undefined
+            }
+            ordinal={i}
             key={i + ":" + c}
-            className={cue?.reveal && i > 0 ? "revealCard" : ""}
-          >
-            <Card c={c} />
-          </span>
+          />
         ))}
       </div>
       <small className="dealerNote">
@@ -402,17 +424,16 @@ export function HeartScene({ t, s, cue }: Props) {
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 ) : (
-                  <span
-                    className={
+                  <MotionCard
+                    value={card}
+                    kind={
                       cue?.kind === "play" &&
                       cardIndex === trick.seats.length - 1
-                        ? "playedCard"
-                        : ""
+                        ? "play"
+                        : undefined
                     }
                     key={card}
-                  >
-                    <Card c={card} />
-                  </span>
+                  />
                 )}
               </div>
               <strong>
@@ -428,7 +449,7 @@ export function HeartScene({ t, s, cue }: Props) {
   );
 }
 
-export function SevenScene({ t }: Props) {
+export function SevenScene({ t, cue }: Props) {
   return (
     <section className="sevenScene" aria-label="무늬별 카드 레일">
       <ScenePlaque>
@@ -449,7 +470,14 @@ export function SevenScene({ t }: Props) {
                   data-anchor={j === 6}
                   aria-label={cardName(id) + (laid ? " 놓임" : " 비어 있음")}
                 >
-                  {laid ? <Card c={id} /> : r}
+                  {laid ? (
+                    <MotionCard
+                      value={id}
+                      kind={cue?.laid === id ? "play" : undefined}
+                    />
+                  ) : (
+                    r
+                  )}
                 </span>
               );
             })}
@@ -504,7 +532,7 @@ export function StudScene({ t, cue }: Props) {
   );
 }
 
-export function GomokuScene({ t, s, move, locked }: Props & Actions) {
+export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const grid = t.grid!;
   const moves = grid.filter(Boolean).length;
   const mine = t.turn === s.me && !t.result;
@@ -553,12 +581,18 @@ export function GomokuScene({ t, s, move, locked }: Props & Actions) {
               onClick={() => move("put:" + i)}
             >
               {n > 0 ? (
-                <i
-                  className={
-                    (n === 1 ? "dark" : "white") +
-                    (t.last === i ? " recent" : "")
+                <MovingPiece
+                  kind={
+                    cue?.kind === "place" && t.last === i ? "pawn" : undefined
                   }
-                />
+                >
+                  <i
+                    className={
+                      (n === 1 ? "dark" : "white") +
+                      (t.last === i ? " recent" : "")
+                    }
+                  />
+                </MovingPiece>
               ) : null}
             </button>
           );
@@ -598,10 +632,22 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
             <div
               className="dominoJoint"
               key={i}
+              data-motion-square={"domino" + i}
               role="img"
               aria-label={tile.join(" · ")}
             >
-              <Bone tile={tile} />
+              <MovingPiece
+                kind={
+                  cue?.kind === "place" &&
+                  (cue.side === "left" ? i === 0 : i === chain.length - 1)
+                    ? "pawn"
+                    : undefined
+                }
+                from="dominoHand"
+                to={"domino" + i}
+              >
+                <Bone tile={tile} />
+              </MovingPiece>
             </div>
           ))
         ) : (
@@ -611,7 +657,7 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
           </span>
         )}
       </div>
-      <div className="boneRail">
+      <div className="boneRail" data-motion-square="dominoHand">
         <ScenePlaque>
           <strong>내 패 {t.tiles?.length ?? 0}개</strong>
           <small>더미 {t.count}개</small>

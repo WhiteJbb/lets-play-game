@@ -108,15 +108,15 @@ test("table feedback sounds only on opt-in, rolls animate, reduced motion and pe
   await expect.poll(tracks).toBeGreaterThan(0);
   expect(
     await page
-      .locator(".dice .die")
+      .locator(".dice .diceCube")
       .first()
       .evaluate((el) => getComputedStyle(el).animationName),
-  ).toBe("tumble");
+  ).toBe("dice-spin");
   await page.screenshot({ path: info.outputPath("desktop-yacht.png") });
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(
     await page
-      .locator(".dice .die")
+      .locator(".dice .diceCube")
       .first()
       .evaluate((el) => getComputedStyle(el).animationName),
   ).toBe("none");

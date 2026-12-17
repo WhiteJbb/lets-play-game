@@ -1,9 +1,9 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { lazy, Suspense, useState } from "react";
 import { ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName } from "../shared/games.ts";
-import { Card } from "./cards-art.tsx";
+import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import {
   Cup,
@@ -150,6 +150,7 @@ function Cards({
   move,
   locked,
   cue,
+  capture,
   stud = false,
 }: {
   hand: number[];
@@ -157,6 +158,7 @@ function Cards({
   move: Play;
   locked: boolean;
   cue?: ActiveCue;
+  capture: (node: HTMLElement) => void;
   stud?: boolean;
 }) {
   const playable = moves.some((m) => m.key.startsWith("card:"));
@@ -165,10 +167,16 @@ function Cards({
       <p>
         {playable ? "낼 카드를 선택하세요" : "내 카드"} · {hand.length}장
       </p>
-      <div className="cards">
+      <div className="cards" data-motion-anchor="hand">
         {hand.map((c, i) => {
           const key = "card:" + c;
           const ok = moves.some((m) => m.key === key);
+          const kind =
+            cue?.kind === "deal" && (!cue.street || i === hand.length - 1)
+              ? "deal"
+              : cue?.kind === "draw" && i >= (cue.heldBefore ?? hand.length)
+                ? "draw"
+                : undefined;
           return (
             <button
               key={c + ":" + i}
@@ -177,29 +185,17 @@ function Cards({
                 stud ? (i < 2 || i === 6 ? "private" : "open") : undefined
               }
               disabled={!ok || locked}
-              onClick={() => move(key)}
+              onClick={(event) => {
+                capture(event.currentTarget);
+                move(key);
+              }}
               aria-label={cardName(c)}
             >
-              <span
-                className={
-                  "handCardMotion " +
-                  (cue?.kind === "deal" &&
-                  (!cue.street || i === hand.length - 1)
-                    ? "dealt"
-                    : cue?.kind === "draw" && i === hand.length - 1
-                      ? "arrived"
-                      : "")
-                }
-                style={{ "--card-order": i } as CSSProperties}
-                key={
-                  cue?.kind === "deal" ||
-                  (cue?.kind === "draw" && i === hand.length - 1)
-                    ? cue.id
-                    : "steady"
-                }
-              >
-                <Card c={c} />
-              </span>
+              <MotionCard
+                value={c}
+                kind={kind}
+                ordinal={kind === "draw" ? i - (cue?.heldBefore ?? i) : i}
+              />
             </button>
           );
         })}
@@ -231,6 +227,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
               (!player.online ? "seatOffline" : "")
             }
             key={i}
+            data-motion-seat={i}
           >
             <div className="seatTop">
               <span className="seatNumber">
@@ -243,25 +240,21 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
               {active && <b className="seatSignal" aria-label="현재 차례" />}
             </div>
             {visible && (
-              <div
-                className={
-                  "seatHand publicHand " + (cue?.reveal ? "showing" : "")
-                }
-                aria-label="상대 공개 카드"
-              >
+              <div className="seatHand publicHand" aria-label="상대 공개 카드">
                 {visible.map((c, j) => (
-                  <span
-                    className={
+                  <MotionCard
+                    value={c}
+                    kind={
                       cue?.reveal && c >= 0 && (j < 2 || j === 6)
-                        ? "revealCard"
-                        : cue?.street && j === visible.length - 1
-                          ? "arrived"
-                          : ""
+                        ? "reveal"
+                        : cue?.kind === "deal" &&
+                            (!cue.street || j === visible.length - 1)
+                          ? "deal"
+                          : undefined
                     }
+                    ordinal={j}
                     key={j + ":" + c}
-                  >
-                    <Card c={c} />
-                  </span>
+                  />
                 ))}
               </div>
             )}
@@ -284,23 +277,24 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
                 </div>
               ) : (
                 <div
-                  className={
-                    "seatHand hiddenHand " +
-                    (cue?.kind === "deal" ||
-                    (cue?.kind === "draw" && cue?.actor === i)
-                      ? "dealingHand"
-                      : "")
-                  }
-                  key={
-                    cue?.kind === "deal" ||
-                    (cue?.kind === "draw" && cue?.actor === i)
-                      ? cue.id
-                      : "hands"
-                  }
+                  className="seatHand hiddenHand"
                   aria-label={cardCount + "장 비공개 카드"}
                 >
                   {Array.from({ length: Math.min(8, cardCount) }, (_, j) => (
-                    <Card key={j} c={-1} />
+                    <MotionCard
+                      key={j}
+                      value={-1}
+                      ordinal={j}
+                      kind={
+                        cue?.kind === "deal" && j < 3
+                          ? "deal"
+                          : cue?.kind === "draw" &&
+                              cue.actor === i &&
+                              j === Math.min(8, cardCount) - 1
+                            ? "draw"
+                            : undefined
+                      }
+                    />
                   ))}
                   {cardCount > 8 && <small>+{cardCount - 8}</small>}
                 </div>
@@ -337,6 +331,7 @@ export function Playfield({
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
   const inactive = !!t.result;
+  const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
   const actions = { move, locked };
   return (
@@ -348,6 +343,7 @@ export function Playfield({
     >
       <div
         className="felt"
+        ref={motion.ref}
         data-cue={cue?.kind}
         data-side={cue?.side}
         data-game={s.game}
@@ -375,6 +371,8 @@ export function Playfield({
                 s={s}
                 locked={locked}
                 move={move}
+                cue={cue}
+                capture={(node) => motion.capture(node, s.rev, "draw")}
               />
             </Suspense>
           )}
@@ -405,6 +403,7 @@ export function Playfield({
                 move={move}
                 locked={locked}
                 stud={s.game === "stud"}
+                capture={(node) => motion.capture(node, s.rev, "play")}
                 cue={
                   cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined
                 }

@@ -63,7 +63,9 @@ export function Debug({
     me,
     host: 0,
     players: roster.map((name) => ({ name, online: true })),
-    table: board?.view(me),
+    // A live multiplayer snapshot has already crossed JSON's value boundary.
+    // Clone the isolated preview too, so motion can compare prior public state.
+    table: board ? structuredClone(board.view(me)) : undefined,
     boardVersion: model.boardVersion,
   };
 

@@ -7,6 +7,10 @@ export type ActiveCue = {
   actor?: number;
   side?: "left" | "right";
   street?: boolean;
+  heldBefore?: number;
+  laid?: number;
+  yutFrom?: number;
+  yutTo?: number;
   reveal: boolean;
   finish: boolean;
 };
@@ -42,12 +46,29 @@ export function between(
       (inSeat, i) =>
         (inSeat.cards?.length ?? 0) > (from.stats[i].cards?.length ?? 0),
     );
+  const laid =
+    to.cue.kind === "play" && to.lanes && from?.lanes
+      ? to.lanes
+          .flat()
+          .find((id) => !from.lanes?.some((lane) => lane.includes(id)))
+      : undefined;
+  const side = (to.cue.actor ?? 0) % 2;
+  const yutFrom =
+    to.cue.kind === "place" && from?.yut && to.yut
+      ? from.yut.positions[side].find(
+          (at, i) => at !== to.yut?.positions[side][i],
+        )
+      : undefined;
   return {
     id: next.rev,
     kind: street ? "deal" : to.cue.kind,
     actor: to.cue.actor,
     side: to.cue.side,
     street,
+    heldBefore: from?.hand?.length,
+    laid,
+    yutFrom,
+    yutTo: yutFrom === undefined ? undefined : to.yut?.last,
     reveal:
       (!!from && from.center?.includes(-1) && !to.center?.includes(-1)) ||
       to.cue.kind === "reveal" ||

@@ -12,6 +12,8 @@ import {
   yutLabels,
 } from "../shared/classics.ts";
 import { Card } from "./cards-art.tsx";
+import type { ActiveCue } from "./cues.ts";
+import { MotionCard, MovingPiece } from "./table-motion.tsx";
 import "./classic-boards.css";
 
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   t: Table;
   locked: boolean;
   move: (key: string) => void;
+  cue?: ActiveCue;
+  capture: (node: HTMLElement) => void;
 };
 const figures: Record<string, string> = {
   p: "M17 35Q21 31 21 25Q16 23 16 17A8 8 0 1 1 32 17Q32 23 27 25Q27 31 31 35Z",
@@ -98,7 +102,7 @@ function DuelSeal({ chess, dark = false }: { chess: boolean; dark?: boolean }) {
   );
 }
 
-function DuelBoard({ s, t, locked, move }: Props) {
+function DuelBoard({ s, t, locked, move, cue }: Props) {
   const [picked, pick] = useState<number>();
   const [promotion, promote] = useState<Move[]>([]);
   const chess = s.game === "chess",
@@ -116,7 +120,6 @@ function DuelBoard({ s, t, locked, move }: Props) {
   const coords = last?.map((i) => square(i, cols));
   const danger =
     !t.result && check !== undefined ? (chess ? "체크" : "장군") : undefined;
-  const orientation = s.me ? -1 : 1;
   return (
     <div className={"duelFrame " + (chess ? "chessFrame" : "janggiFrame")}>
       <div className="duelPlate">
@@ -163,6 +166,7 @@ function DuelBoard({ s, t, locked, move }: Props) {
                 key={i}
                 type="button"
                 data-square={coord}
+                data-motion-square={"duel" + i}
                 className={classes.join(" ")}
                 data-step={
                   last?.[1] === i
@@ -170,20 +174,6 @@ function DuelBoard({ s, t, locked, move }: Props) {
                     : last?.[0] === i
                       ? "origin"
                       : undefined
-                }
-                style={
-                  last?.[1] === i
-                    ? ({
-                        "--travel-x":
-                          ((last[0] % cols) - (i % cols)) * orientation * 100 +
-                          "%",
-                        "--travel-y":
-                          (Math.floor(last[0] / cols) - Math.floor(i / cols)) *
-                            orientation *
-                            100 +
-                          "%",
-                      } as CSSProperties)
-                    : undefined
                 }
                 disabled={locked || (!canPick && !options.length)}
                 aria-label={[coord, title(p), options.length ? "이동 가능" : ""]
@@ -200,16 +190,26 @@ function DuelBoard({ s, t, locked, move }: Props) {
                 }}
               >
                 {p && (
-                  <span
-                    aria-hidden="true"
-                    className={
-                      "man " +
-                      (p === p.toUpperCase() ? "lightArmy" : "darkArmy") +
-                      (last?.[1] === i ? " landed" : "")
+                  <MovingPiece
+                    kind={
+                      cue?.kind === "place" && last?.[1] === i
+                        ? "pawn"
+                        : undefined
                     }
+                    from={last ? "duel" + last[0] : undefined}
+                    to={"duel" + i}
                   >
-                    {chess ? <Figure p={p} /> : <b>{janggiPieces[p]}</b>}
-                  </span>
+                    <span
+                      aria-hidden="true"
+                      className={
+                        "man " +
+                        (p === p.toUpperCase() ? "lightArmy" : "darkArmy") +
+                        (last?.[1] === i ? " landed" : "")
+                      }
+                    >
+                      {chess ? <Figure p={p} /> : <b>{janggiPieces[p]}</b>}
+                    </span>
+                  </MovingPiece>
                 )}
                 {index % cols === 0 && (
                   <small className="rowMark">{coord.slice(1)}</small>
@@ -275,7 +275,7 @@ const points = Array.from({ length: 29 }, (_, i) => {
   const d = ((n < 26 ? n - 20 : n < 28 ? n - 25 : n - 24) * 80) / 6;
   return [n < 26 ? 90 - d : 10 + d, 10 + d];
 });
-function YutBoard({ s, t, locked, move }: Props) {
+function YutBoard({ s, t, locked, move, cue }: Props) {
   const { positions, sticks, bank, last } = t.yut!;
   const [value, select] = useState(bank[0]);
   const [origin, pick] = useState<number>();
@@ -372,6 +372,7 @@ function YutBoard({ s, t, locked, move }: Props) {
             <button
               key={n}
               style={{ left: x + "%", top: y + "%" }}
+              data-motion-square={"yut" + n}
               className={[
                 "yutNode",
                 n === 23 || (n <= 20 && n % 5 === 0) ? "major" : "",
@@ -387,10 +388,16 @@ function YutBoard({ s, t, locked, move }: Props) {
               }
             >
               {count ? (
-                <b className={owner ? "redPawn" : "bluePawn"}>
-                  {owner ? "홍" : "청"}
-                  {count > 1 ? count : ""}
-                </b>
+                <MovingPiece
+                  kind={cue?.yutTo === n ? "pawn" : undefined}
+                  from={cue?.yutFrom ? "yut" + cue.yutFrom : "yutHome" + owner}
+                  to={"yut" + n}
+                >
+                  <b className={owner ? "redPawn" : "bluePawn"}>
+                    {owner ? "홍" : "청"}
+                    {count > 1 ? count : ""}
+                  </b>
+                </MovingPiece>
               ) : (
                 <i />
               )}
@@ -490,13 +497,30 @@ function YutBoard({ s, t, locked, move }: Props) {
             (at) => at === YUT_DONE,
           ).length;
           return (
-            <div className={side ? "homeRed" : "homeBlue"} key={side}>
+            <div
+              className={side ? "homeRed" : "homeBlue"}
+              key={side}
+              data-motion-square={"yutHome" + side}
+            >
               <strong>
                 {team(side)} <small>{finished}/4</small>
               </strong>
               <span aria-hidden="true">
                 {Array.from({ length: 4 }, (_, i) => (
-                  <i key={i} className={i < finished ? "homePiece" : ""} />
+                  <MovingPiece
+                    key={i}
+                    kind={
+                      cue?.yutTo === YUT_DONE &&
+                      i === finished - 1 &&
+                      (cue.actor ?? 0) % 2 === side
+                        ? "pawn"
+                        : undefined
+                    }
+                    from={cue?.yutFrom ? "yut" + cue.yutFrom : "yutHome" + side}
+                    to={"yutHome" + side}
+                  >
+                    <i className={i < finished ? "homePiece" : ""} />
+                  </MovingPiece>
                 ))}
               </span>
             </div>
@@ -506,7 +530,7 @@ function YutBoard({ s, t, locked, move }: Props) {
     </div>
   );
 }
-function MaidBoard({ s, t, move, locked }: Props) {
+function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
   const draw = t.moves.length > 0;
   const empty = t.stats.filter((seat) => seat.hidden === 0).length;
   return (
@@ -533,11 +557,15 @@ function MaidBoard({ s, t, move, locked }: Props) {
           탈출 {empty}/{s.players.length}
         </span>
       </header>
-      <div className="maidPickBay">
+      <div className="maidPickBay" data-motion-anchor="deck">
         {!draw && (
           <div className="maidCurtain">
             <span className="maidCardCase" aria-hidden="true">
-              <Card c={-1} />
+              {cue?.kind === "draw" ? (
+                <MotionCard value={-1} kind="draw" />
+              ) : (
+                <Card c={-1} />
+              )}
               <Card c={-1} />
             </span>
             <p>{t.result ? "판이 끝났어요" : "뒷면은 뽑는 사람에게 열려요."}</p>
@@ -550,7 +578,10 @@ function MaidBoard({ s, t, move, locked }: Props) {
                 disabled={locked}
                 key={m.key}
                 aria-label={m.label}
-                onClick={() => move(m.key)}
+                onClick={(event) => {
+                  capture(event.currentTarget);
+                  move(m.key);
+                }}
               >
                 <span
                   className="drawBack"
