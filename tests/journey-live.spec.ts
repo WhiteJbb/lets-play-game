@@ -46,14 +46,14 @@ test("journey live: two starting paths, authoritative pay, a replay-safe event a
     });
     expect(response.status()).toBe(201);
     await a.goto(url);
-    await bt(a, "인생 여정 2–5인").click();
+    await bt(a, "인생 여정 2–6인").click();
     const invite = a.getByRole("dialog", { name: "인생 여정" });
     await invite.getByLabel("닉네임").fill("솔");
     await invite
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();
     await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
-    await b.goto(a.url());
+    await b.goto(url + "?room=" + (await a.locator(".copy b").textContent()));
     await b.getByLabel("닉네임").fill("별");
     await bt(b, "입장하기").tap();
     await bt(a, "게임 시작").click();
@@ -132,33 +132,39 @@ test("journey live: two starting paths, authoritative pay, a replay-safe event a
   }
 });
 
-test("journey solo: five seats and 320px gamebook; enters the board lazily", async ({
+test("Journey v2 solo: six seats and a 320px gamebook; loads the city only after entry", async ({
   page,
 }, info) => {
   await page.setViewportSize({ width: 320, height: 740 });
   const chunks: string[] = [];
   page.on("request", (r) => {
-    if (r.url().includes("journey-board")) chunks.push(r.url());
+    if (/journey-city-session|journey-city-renderer/.test(r.url()))
+      chunks.push(r.url());
   });
   await page.goto("http://127.0.0.1:4318/debug");
   expect(chunks).toEqual([]);
   await page.getByLabel("미리볼 게임").selectOption("journey");
-  await page.getByLabel("플레이 인원").selectOption("5");
+  await page.getByLabel("플레이 인원").selectOption("6");
   await bt(page, "게임 시작").click();
-  await expect(page.locator(".journeyBoard")).toBeVisible();
+  await expect(page.locator(".journeyCityTable")).toBeVisible();
+  await expect(page.locator(".journeyPlayers li")).toHaveCount(6);
   await bt(page, "게임 방법").click();
   const rule = page.getByRole("dialog");
-  await expect(rule.getByText(/10년차에 모든 사람이/)).toBeVisible();
+  await expect(rule.getByText(/2~6명이 각자 현금/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await bt(page, "바로 일 시작").click();
-  await bt(page, "길 룰렛 돌리기").click();
-  await page.locator(".mileOptions button:enabled").first().click();
+  await page
+    .locator('.journeyCommands [data-journey-choice="journeyPath:A"]')
+    .click();
+  await bt(page, "빠른 진행").click();
   await bt(page, "결과까지 진행").click();
-  await expect(page.getByRole("region", { name: "게임 결과" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "은퇴 정산" })).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "최종 순위" }).getByRole("button"),
+  ).toHaveCount(6);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
   await page
-    .locator(".play")
-    .screenshot({ path: info.outputPath("journey-five-320.png") });
+    .getByRole("dialog", { name: "은퇴 정산" })
+    .screenshot({ path: info.outputPath("journey-six-320.png") });
 });

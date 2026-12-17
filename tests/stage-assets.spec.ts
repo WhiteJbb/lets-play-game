@@ -41,7 +41,11 @@ for (const width of [1440, 390]) {
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();
       const game = page.locator(
-        id === "world-trip" ? ".nightMarketTable" : `.play[data-game="${id}"]`,
+        id === "journey"
+          ? ".journeyCityTable"
+          : id === "world-trip"
+            ? ".nightMarketTable"
+            : `.play[data-game="${id}"]`,
       );
       await expect(game).toBeVisible();
       const painted = async () =>
@@ -62,7 +66,7 @@ for (const width of [1440, 390]) {
         });
       if (untouched.has(id)) {
         if (id === "journey")
-          await expect(game.locator(".journeyBoard")).toBeVisible();
+          await expect(game.locator(".journeyMapViewport")).toBeVisible();
         expect((await painted())?.source).toBe("");
         expect([...paths]).toEqual([...last]);
       } else {

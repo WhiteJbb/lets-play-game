@@ -27,7 +27,7 @@ const editions: Record<string, [string, string]> = {
   chess: ["CHESS", "♞"],
   janggi: ["JANGGI", "將棋"],
   "world-trip": ["세계일주", ""],
-  journey: ["MILEPOST", "TEN YEARS"],
+  journey: ["MILEPOST", "CITY JOURNEY"],
 };
 
 export function Jacket({

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { catalog } from "../shared/games.ts";
 import type { Id } from "../shared/games.ts";
-import { books } from "./rulebook-content.ts";
+import { books, legacyJourneyBook } from "./rulebook-content.ts";
 import { seats } from "./rules.tsx";
 import "./rulebook.css";
 
@@ -36,11 +36,13 @@ export default function Reader({
   close,
   inPlay,
   legacyMarket,
+  legacyJourney = false,
 }: {
   game: Id;
   close: () => void;
   inPlay: boolean;
   legacyMarket: boolean;
+  legacyJourney?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
@@ -48,7 +50,12 @@ export default function Reader({
   const headingId = useId();
   const g = catalog[game];
   const isNewMarket = game === "world-trip" && !legacyMarket;
-  const entry = isNewMarket ? undefined : books[game];
+  const olderJourney = game === "journey" && legacyJourney;
+  const entry = isNewMarket
+    ? undefined
+    : olderJourney
+      ? legacyJourneyBook
+      : books[game];
   const name = legacyMarket ? "골목 상권 · 이전 규칙" : g.name;
   useEffect(() => {
     const node = dialog.current;
@@ -90,7 +97,7 @@ export default function Reader({
           <div>
             <h2 id={headingId}>{name}</h2>
             <span className="ruleCategory">
-              {g.kind} · {seats(game)}
+              {g.kind} · {olderJourney ? "2–5인 · 이전 규칙" : seats(game)}
             </span>
           </div>
           <button

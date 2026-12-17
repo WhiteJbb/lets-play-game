@@ -7,7 +7,7 @@ const button = (p: Page, name: string | RegExp) =>
   p.getByRole("button", { name, exact: typeof name === "string" });
 const suit = (p: Page) => p.getByRole("group", { name: "다음에 낼 카드 무늬" });
 const scene = {
-  journey: ".journeyBoard",
+  journey: ".journeyCityTable",
   yacht: ".yachtStation",
   one: ".oneCircle",
   stud: ".studScene",
@@ -80,7 +80,7 @@ async function plainContrast(controls: Locator) {
   });
 }
 const textControls =
-  ".nightCommandDock button:enabled,.nightCommandDock select:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
+  ".journeyCommands button:enabled,.nightCommandDock button:enabled,.nightCommandDock select:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
 
 async function actor(p: Page) {
   await p
@@ -90,15 +90,16 @@ async function actor(p: Page) {
 }
 async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
   if (id === "journey") {
-    await button(p, "바로 일 시작").click();
+    await p
+      .locator('.journeyCommands [data-journey-choice="journeyPath:A"]')
+      .click();
     await measure();
-    await button(p, "길 룰렛 돌리기").click();
-    await expect(p.locator(".journeyBoard")).toHaveAttribute(
-      "data-phase",
-      "choice",
-    );
+    const roll = button(p, "회전판 돌리기");
+    if (!(await roll.isVisible()))
+      await p.getByRole("button", { name: /망고 · 차례$/ }).click();
+    await roll.click();
     await measure();
-    await p.locator(".mileOptions button:enabled").first().click();
+    return;
   }
   const tapCell = async (from: string, to: string) => {
     await p.locator('[data-square="' + from + '"]').click();
@@ -299,12 +300,16 @@ for (const [width, height] of [
           await button(p, "게임 시작").click();
           await expect(p.locator(scene[id])).toBeVisible();
           const playing = p.locator(
-            id === "world-trip" ? ".nightMarketTable" : ".play",
+            id === "journey"
+              ? ".journeyCityTable"
+              : id === "world-trip"
+                ? ".nightMarketTable"
+                : ".play",
           );
-          if (id !== "world-trip")
-            await expect(playing).toHaveAttribute("data-game", id);
-          else
+          if (id === "world-trip")
             await expect(playing).toHaveAttribute("data-night-phase", "roll");
+          else if (id !== "journey")
+            await expect(playing).toHaveAttribute("data-game", id);
           const measure = async () => {
             const data = await plainContrast(p.locator(textControls));
             report.push(...data.map((x) => ({ id, ...x })));

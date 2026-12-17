@@ -240,6 +240,7 @@ export function Room({
       ref={screen.ref}
       data-fullscreen={screen.mode}
       data-night-market={t?.nightMarket ? true : undefined}
+      data-journey-city={t?.journeyCity ? true : undefined}
       data-phase={t ? (t.result ? "result" : "playing") : "waiting"}
       className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
@@ -271,6 +272,7 @@ export function Room({
                 game={game}
                 inPlay={!!active}
                 legacyMarket={legacyMarket}
+                legacyJourney={!!t.journey && !t.journeyCity}
               />
             )}
             {mine && active && (
@@ -360,9 +362,19 @@ export function Room({
                   }
                 : undefined
             }
+            journeyFinish={
+              t.journeyCity && t.result
+                ? {
+                    next: mine ? start : undefined,
+                    nextDisabled: more > 0 || missing || locked,
+                    back: mine && !solo ? cancel : undefined,
+                  }
+                : undefined
+            }
             result={
+              t.result &&
               !t.nightMarket &&
-              t.result && (
+              !t.journeyCity && (
                 <MatchFinish
                   key={s.boardVersion}
                   s={s}

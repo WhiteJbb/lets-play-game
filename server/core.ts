@@ -18,6 +18,7 @@ export function shuffled<T>(items: T[]) {
 export const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
 export const deck = (sets = 1) => shuffled(seq(52 * sets).map((c) => c % 52));
 export const die = () => randomInt(1, 7);
+export const uniformInt = (min: number, max: number) => randomInt(min, max);
 export const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 export const val = (c: number) => (c % 13 || 13) + 1;
 // Legal moves and the public representation of those moves come from one list.
@@ -27,6 +28,7 @@ const moveCue: Record<string, CueKind> = {
   draw: "draw",
   hit: "draw",
   roll: "roll",
+  journeyRoll: "roll",
   again: "roll",
   keep: "keep",
   score: "score",

@@ -7,6 +7,7 @@ import { canTryOwnCard, supportsCardHints } from "../shared/card-hints.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import type { NightMarketFinish } from "./night-market-ui.tsx";
+import type { JourneyFinishActions } from "./journey-city-session.tsx";
 import {
   Cup,
   BlackjackScene,
@@ -31,6 +32,7 @@ const MarketBoard = lazy(() => import("./market-board.tsx"));
 const NightMarketSession = lazy(() => import("./night-market-ui.tsx"));
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 const JourneyBoard = lazy(() => import("./journey-board.tsx"));
+const JourneyCitySession = lazy(() => import("./journey-city-session.tsx"));
 type Play = (key: string) => void;
 const cardTables = new Set([
   "one",
@@ -304,8 +306,9 @@ export function Playfield({
   hintSwitch,
   cardError,
   nightFinish,
+  journeyFinish,
 }: {
-  s: Snapshot;
+  s: Snapshot & { silent?: boolean };
   t: Table;
   locked: boolean;
   move: Play;
@@ -315,6 +318,7 @@ export function Playfield({
   hintSwitch?: ReactNode;
   cardError?: string;
   nightFinish?: NightMarketFinish;
+  journeyFinish?: JourneyFinishActions;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
@@ -356,6 +360,23 @@ export function Playfield({
           move={move}
           board={board}
           finish={nightFinish}
+        />
+      </Suspense>
+    );
+  }
+  if (t.journeyCity) {
+    return (
+      <Suspense fallback={<p role="status">도시를 펼치고 있어요…</p>}>
+        <JourneyCitySession
+          key={s.code + ":" + (s.boardVersion ?? 0) + ":" + s.me}
+          s={s}
+          t={t}
+          view={t.journeyCity}
+          locked={locked}
+          silent={!!s.silent}
+          move={move}
+          board={board}
+          finish={journeyFinish}
         />
       </Suspense>
     );

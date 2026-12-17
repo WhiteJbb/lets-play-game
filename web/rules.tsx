@@ -16,12 +16,14 @@ export function Rules({
   compact = false,
   inPlay = false,
   legacyMarket = false,
+  legacyJourney = false,
   children,
 }: {
   game: Id;
   compact?: boolean;
   inPlay?: boolean;
   legacyMarket?: boolean;
+  legacyJourney?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -65,6 +67,7 @@ export function Rules({
             inPlay={inPlay}
             legacyMarket={legacyMarket}
             close={close}
+            legacyJourney={legacyJourney}
           />
         </Suspense>
       )}

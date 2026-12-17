@@ -186,12 +186,12 @@ export const catalog = {
     name: "인생 여정",
     kind: "보드",
     min: 2,
-    max: 5,
-    tag: "열 해를 걸으며 나만의 기록을 채워요",
+    max: 6,
+    tag: "도시의 일곱 갈림길을 지나 등대까지",
     rules: [
-      "바로 일을 시작하거나 공부부터 시작해요. 일하면 해마다 자금 4, 공부하면 초기에 자금 3을 써서 역량 2를 얻고 3년차부터 해마다 자금 5를 받아요.",
-      "해마다 룰렛을 돌려 1~4칸 이동하고, 도착한 곳의 선택을 하나 골라요. 자금·역량·추억이 달라져요.",
-      "10년을 모두 마치면 자금 + 역량의 2배 + 추억의 2배와 완성한 배지 점수를 더해 가장 높은 사람이 이겨요.",
+      "회전판으로 1~10칸 이동해요. 급여는 지나거나 멈춰도 받고, 사건 카드는 정확히 멈춰야 뽑아요.",
+      "의무 정차에서는 남은 이동을 버리고 다음 길을 골라요. 친구가 도착할 때까지 기다리지 않아요.",
+      "모두 은퇴하면 현금과 주택 매각금, 은퇴 보너스에서 대출을 갚고 남은 순자산을 비교해요.",
     ],
   },
 } as const;
@@ -271,6 +271,7 @@ export type Table = {
   maid?: { target: number; count: number };
   duel?: import("./classics.ts").Duel;
   yut?: import("./classics.ts").YutView;
+  journeyCity?: import("./journey-city.ts").JourneyCityView;
   journey?: import("./journey.ts").JourneyView;
   cue: TableCue;
   turn: number;
