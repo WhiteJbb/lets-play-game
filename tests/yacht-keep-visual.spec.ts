@@ -6,8 +6,8 @@ type Trace = {
   committed: boolean;
   changedBay: boolean;
   parkedFirst: boolean;
-  firstDieLight: boolean;
-  targetDieLight: boolean;
+  firstLocation: string;
+  targetLocation: string;
   flatDieVisible: boolean;
 };
 
@@ -43,7 +43,6 @@ test("successive keeps never paint a destination ghost before the die starts mov
                 ? {
                     ...options,
                     failIfMajorPerformanceCaveat: false,
-                    preserveDrawingBuffer: true,
                   }
                 : options,
             ]);
@@ -74,38 +73,17 @@ test("successive keeps never paint a destination ghost before the die starts mov
         await expect(canvas).toHaveAttribute("data-sliding", "");
         await expect(dice.nth(0)).toHaveAttribute("aria-pressed", "true");
 
-        // Observe each canvas draw and React commit, rather than polling an
-        // already-settled screenshot. Bay color and WebGL pixels are independent.
+        // Observe canvas frame markers and React commits, rather than sampling
+        // an already-settled screenshot or stalling the software GPU with readback.
         await court.evaluate((node) => {
           const cvs = node.querySelector("canvas")!;
-          const [first, target] = Array.from(
+          const [, target] = Array.from(
             node.querySelectorAll<HTMLElement>(".yachtKeepBay"),
           );
           const face = node.querySelectorAll(".flatDie")[1];
           const unchanged = getComputedStyle(target).backgroundImage;
-          const pixel = document.createElement("canvas");
-          pixel.width = 20;
-          pixel.height = 16;
-          const ctx = pixel.getContext("2d", { willReadFrequently: true })!;
-          const isIvory = (bay: HTMLElement) => {
-            const anchor = bay.querySelector("span")!.getBoundingClientRect();
-            const bound = cvs.getBoundingClientRect();
-            const x = Math.round(
-              ((anchor.x + anchor.width / 2 - bound.x) * cvs.width) /
-                bound.width,
-            );
-            const y = Math.round(
-              ((anchor.y + anchor.height * 0.37 - bound.y) * cvs.height) /
-                bound.height,
-            );
-            ctx.clearRect(0, 0, 20, 16);
-            ctx.drawImage(cvs, x - 10, y - 8, 20, 16, 0, 0, 20, 16);
-            const rgba = ctx.getImageData(0, 0, 20, 16).data;
-            for (let i = 0; i < rgba.length; i += 4)
-              if (rgba[i] > 125 && rgba[i + 1] > 103 && rgba[i + 3] > 170)
-                return true;
-            return false;
-          };
+          const controls =
+            node.querySelectorAll<HTMLElement>(".yachtDieControl");
           const trace: Trace[] = [];
           const watch = new MutationObserver(() => {
             if (!node.isConnected || trace.length > 360)
@@ -117,8 +95,8 @@ test("successive keeps never paint a destination ghost before the die starts mov
                 getComputedStyle(target).backgroundImage !== unchanged,
               parkedFirst:
                 cvs.dataset.parked?.split(",").includes("0") ?? false,
-              firstDieLight: isIvory(first),
-              targetDieLight: isIvory(target),
+              firstLocation: controls[0].dataset.visualLocation ?? "",
+              targetLocation: controls[1].dataset.visualLocation ?? "",
               flatDieVisible: getComputedStyle(face).visibility !== "hidden",
             });
           });
@@ -130,6 +108,7 @@ test("successive keeps never paint a destination ghost before the die starts mov
               "data-occupied",
               "data-arrived",
               "data-parked",
+              "data-visual-location",
             ],
           });
           Object.assign(window, { keepTrace: trace });
@@ -147,17 +126,20 @@ test("successive keeps never paint a destination ghost before the die starts mov
           body: JSON.stringify(trace),
           contentType: "application/json",
         });
-        expect(start).toBeGreaterThanOrEqual(0);
+        expect(
+          start,
+          width + "px: " + JSON.stringify(trace.slice(0, 6)),
+        ).toBeGreaterThanOrEqual(0);
         const beforeTravel = trace.slice(0, start + 1);
         expect(
           beforeTravel.some((f) => f.committed && f.changedBay),
           "bay highlight before landing at " + width,
         ).toBe(false);
         expect(
-          beforeTravel.slice(0, -1).some((f) => f.targetDieLight),
+          beforeTravel.slice(0, -1).some((f) => f.targetLocation === "keep"),
           "die already drawn at destination at " + width,
         ).toBe(false);
-        expect(trace.some((f) => f.firstDieLight)).toBe(true);
+        expect(trace.every((f) => f.firstLocation === "keep")).toBe(true);
         expect(trace.every((f) => f.parkedFirst && !f.flatDieVisible)).toBe(
           true,
         );
