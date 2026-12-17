@@ -25,16 +25,20 @@ test("every original game has its Korean rulebook in the lobby, loaded only on o
       dialog.getByRole("button", { name: "게임 방법 닫기" }),
     ).toBeFocused();
     await expect(dialog.getByText("이렇게 이겨요")).toBeVisible();
-    for (const section of [
-      "준비",
-      "내 차례",
-      "특수 행동과 제한",
-      "승패와 동률",
-      "예시",
-    ])
-      await expect(dialog.getByRole("heading", { name: section })).toHaveCount(
-        1,
-      );
+    const sections =
+      id === "world-trip"
+        ? [
+            "1. 내 차례를 시작해요",
+            "2. 토지를 먼저 사고, 나중에 다시 와서 지어요",
+            "3. 전용기와 연결 노선",
+            "4. 특별한 칸과 경매",
+            "5. 지갑과 마지막 순위",
+          ]
+        : ["준비", "내 차례", "특수 행동과 제한", "승패와 동률", "예시"];
+    for (const section of sections)
+      await expect(
+        dialog.getByRole("heading", { name: section, exact: true }),
+      ).toHaveCount(1);
     if (id === "one")
       await dialog.screenshot({
         path: info.outputPath("desktop-rulebook.png"),

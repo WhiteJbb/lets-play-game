@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef } from "react";
+import { lazy, Suspense, useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { catalog } from "../shared/games.ts";
 import type { Id } from "../shared/games.ts";
 import { books } from "./rulebook-content.ts";
 import { seats } from "./rules.tsx";
 import "./rulebook.css";
+
+const NightGuide = lazy(() => import("./night-market-guide.tsx"));
 
 function List({
   title,
@@ -33,17 +35,21 @@ export default function Reader({
   game,
   close,
   inPlay,
+  legacyMarket,
 }: {
   game: Id;
   close: () => void;
   inPlay: boolean;
+  legacyMarket: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLElement>(null);
   const headingId = useId();
   const g = catalog[game];
-  const entry = books[game];
+  const isNewMarket = game === "world-trip" && !legacyMarket;
+  const entry = isNewMarket ? undefined : books[game];
+  const name = legacyMarket ? "골목 상권 · 이전 규칙" : g.name;
   useEffect(() => {
     const node = dialog.current;
     if (node && !node.open) node.showModal();
@@ -82,7 +88,7 @@ export default function Reader({
       <div className="rulePaper">
         <header className="ruleTitle">
           <div>
-            <h2 id={headingId}>{g.name}</h2>
+            <h2 id={headingId}>{name}</h2>
             <span className="ruleCategory">
               {g.kind} · {seats(game)}
             </span>
@@ -97,15 +103,24 @@ export default function Reader({
             <X size={21} aria-hidden="true" />
           </button>
         </header>
-        {entry && (
+        {(entry || isNewMarket) && (
           <nav className="ruleContents" aria-label="룰북 목차">
-            {[
-              ["setup", "준비"],
-              ["turn", "차례"],
-              ["actions", "특수 행동"],
-              ["scoring", "승패"],
-              ["example", "예시"],
-            ].map(([section, label]) => (
+            {(isNewMarket
+              ? [
+                  ["turn", "차례"],
+                  ["build", "매입·건설"],
+                  ["routes", "전용기·노선"],
+                  ["actions", "특수 칸"],
+                  ["scoring", "최종 정산"],
+                ]
+              : [
+                  ["setup", "준비"],
+                  ["turn", "차례"],
+                  ["actions", "특수 행동"],
+                  ["scoring", "승패"],
+                  ["example", "예시"],
+                ]
+            ).map(([section, label]) => (
               <button key={section} type="button" onClick={() => jump(section)}>
                 {label}
               </button>
@@ -118,7 +133,11 @@ export default function Reader({
           tabIndex={0}
           aria-label="게임 규칙 본문"
         >
-          {entry ? (
+          {isNewMarket ? (
+            <Suspense fallback={<p role="status">게임 방법 여는 중…</p>}>
+              <NightGuide />
+            </Suspense>
+          ) : entry ? (
             <>
               <div className="ruleObjective">
                 <strong>이렇게 이겨요</strong>

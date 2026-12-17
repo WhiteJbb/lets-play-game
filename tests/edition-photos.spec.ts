@@ -50,7 +50,7 @@ for (const width of [1440, 390]) {
       const cover = shelf.locator(
         `.collectionEdition:has(.gameJacket[data-game="${id}"])`,
       );
-      if (id === "market" || id === "journey") {
+      if (id === "world-trip" || id === "journey") {
         const title = cover.locator(".editionCaption strong");
         await expect(title).toHaveText(catalog[id].name);
         await expect(title).toHaveCSS("font-family", /"T5 Print KR"/);
@@ -78,7 +78,7 @@ for (const width of [1440, 390]) {
       );
       await expect(photo).toHaveAttribute("data-ready", "true");
       expect(photos.has((await photo.getAttribute("src"))!)).toBe(true);
-      if (id === "janggi" || id === "market" || id === "journey")
+      if (id === "janggi" || id === "world-trip" || id === "journey")
         await dialog.screenshot({
           path: info.outputPath(`edition-${id}-${width}.png`),
         });

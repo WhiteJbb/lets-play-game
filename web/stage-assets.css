@@ -5,7 +5,7 @@
  */
 .roomStage
   .play[data-game]:where(
-    :not([data-card-table], [data-game="market"], [data-game="journey"])
+    :not([data-card-table], [data-game="world-trip"], [data-game="journey"])
   )
   .felt
   > .tableBody {
@@ -14,7 +14,7 @@
 }
 .roomStage
   .play[data-game]:where(
-    :not([data-card-table], [data-game="market"], [data-game="journey"])
+    :not([data-card-table], [data-game="world-trip"], [data-game="journey"])
   )
   .felt
   > .tableBody::before {

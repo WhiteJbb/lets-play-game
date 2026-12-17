@@ -19,7 +19,7 @@ const scene = {
   eights: ".switchEight",
   domino: ".dominoScene",
   yut: ".yutArea",
-  market: ".marketGame",
+  "world-trip": ".nightMarketTable",
   oldmaid: ".maidStage",
   chess: ".chessFrame",
   janggi: ".janggiFrame",
@@ -80,7 +80,7 @@ async function plainContrast(controls: Locator) {
   });
 }
 const textControls =
-  ".marketActions button:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
+  ".nightCommandDock button:enabled,.nightCommandDock select:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
 
 async function actor(p: Page) {
   await p
@@ -217,11 +217,13 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     await measure();
     await p.locator(".yutChoices button").first().click();
     await expect(p.locator(".yutBoard .bluePawn")).toHaveCount(1);
-  } else if (id === "market") {
+  } else if (id === "world-trip") {
     await button(p, "주사위 굴리기").click();
-    await expect(p.locator(".marketTile[data-landed=true]")).toHaveCount(1);
+    await expect(p.locator(".nightCommandDock")).toBeVisible();
+    await expect(p.locator("[data-night-cash]")).toHaveText(/원$/);
     await measure();
-    await button(p, "턴 넘기기").click();
+    const skip = p.locator('[data-market-choice="marketSkip"]');
+    if (await skip.count()) await skip.click();
   } else if (id === "oldmaid") {
     await actor(p);
     await expect(p.locator(".maidFan .card")).not.toHaveCount(0);
@@ -296,7 +298,13 @@ for (const [width, height] of [
             .selectOption(id === "hearts" ? "4" : id === "oldmaid" ? "3" : "2");
           await button(p, "게임 시작").click();
           await expect(p.locator(scene[id])).toBeVisible();
-          await expect(p.locator(".play")).toHaveAttribute("data-game", id);
+          const playing = p.locator(
+            id === "world-trip" ? ".nightMarketTable" : ".play",
+          );
+          if (id !== "world-trip")
+            await expect(playing).toHaveAttribute("data-game", id);
+          else
+            await expect(playing).toHaveAttribute("data-night-phase", "roll");
           const measure = async () => {
             const data = await plainContrast(p.locator(textControls));
             report.push(...data.map((x) => ({ id, ...x })));
@@ -304,19 +312,17 @@ for (const [width, height] of [
           await measure();
           await auditStep(p, id, measure);
           await measure();
-          let box = await p
-            .locator(".play")
-            .evaluate((el) => [
-              el.scrollWidth,
-              el.clientWidth,
-              document.documentElement.scrollWidth,
-              innerWidth,
-            ]);
+          let box = await playing.evaluate((el) => [
+            el.scrollWidth,
+            el.clientWidth,
+            document.documentElement.scrollWidth,
+            innerWidth,
+          ]);
           expect(box[0], id + " scene").toBeLessThanOrEqual(box[1] + 2);
           expect(box[2], id + " viewport").toBeLessThanOrEqual(box[3] + 1);
-          await p
-            .locator(".play")
-            .screenshot({ path: info.outputPath(width + "-" + id + ".png") });
+          await playing.screenshot({
+            path: info.outputPath(width + "-" + id + ".png"),
+          });
           if (id === "chess" || id === "yut" || id === "one") {
             await button(p, "전체 화면").click();
             await expect(p.locator(".roomStage")).toHaveAttribute(

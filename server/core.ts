@@ -82,6 +82,9 @@ export abstract class Game {
   stats(f: (i: number) => Omit<Stat, "name">) {
     return this.names.map((name, i) => ({ name, ...f(i) }));
   }
+  timeoutAt?(): number | undefined;
+  expire?(now: number): boolean;
+  acceptsConcurrent?(seat: number, key: string): boolean;
   abstract legal(): Action[];
   abstract display(me: number): Omit<Table, "moves" | "turn" | "cue">;
   view(me: number): Table {

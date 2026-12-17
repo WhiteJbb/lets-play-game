@@ -26,7 +26,7 @@ const editions: Record<string, [string, string]> = {
   oldmaid: ["OLD", "MAID"],
   chess: ["CHESS", "♞"],
   janggi: ["JANGGI", "將棋"],
-  market: ["BLOCK", "MARKET"],
+  "world-trip": ["세계일주", ""],
   journey: ["MILEPOST", "TEN YEARS"],
 };
 
@@ -47,7 +47,9 @@ export function Jacket({
         ? "old-maid"
         : game === "domino"
           ? "dominoes"
-          : game;
+          : game === "world-trip"
+            ? "market"
+            : game;
   const photo =
     game === "journey"
       ? journeyCover
@@ -82,7 +84,7 @@ export function Jacket({
         </span>
         <span className="jacketTitle">
           {title}
-          <span>{sub}</span>
+          {sub && <span>{sub}</span>}
         </span>
         <div className="jacketMotif">
           <Cover id={game} />

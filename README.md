@@ -110,10 +110,12 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | 도둑잡기 | 3–6 | 일반 52장과 조커 1장. 다음 사람의 뒷면에서 한 장을 골라 짝을 버려요 |
 | 체스 | 2 | 캐슬링·앙파상·네 가지 승격, 3회 반복 및 50수는 청구 없이 자동 무승부 |
 | 장기 | 2 | 차·상·마·사 고정 배치. 빅장 응수·연속 쉼·동일 국면 3회는 무승부 |
-| 골목 상권 | 2–5 | 8라운드. 매입·개발·임대료로 현금과 부동산 가치를 모아 최종 자산 경쟁 |
+| 세계일주 | 2–5 | 32칸 세계 도시 야경 보드. 토지 매입, 재방문 건설, 통행료와 노선으로 최종 순자산 경쟁 |
 | 인생 여정 | 2–5 | 10년. 첫 진로를 고르고 자금·기술·추억·이정표를 모아 한 번에 결산 |
 
 **친선전 기준:** [국립민속박물관 윷놀이](https://www.nfm.go.kr/kids/elecontents/view.do?topic=46)와 [Bicycle Old Maid](https://bicyclecards.com/how-to-play/old-maid/)를 참고했습니다. 윷·모로 잡았을 때 추가 투척은 중복되지 않으며 정확히 중앙에 서면 출구 방향으로 갑니다. [FIDE 행마법](https://handbook.fide.com/chapter/e012023)은 [chess.js 1.4.0](https://github.com/jhlywa/chess.js) (BSD-2-Clause)을 서버 및 개발 전용 미리보기에서 사용합니다. [장기 행마법](https://janggi.hangame.com/gameguide.nhn?mode=guide)과 [대한장기연맹 규정](https://kojf.net/theme/sample30/html/content03.php)을 참고하되, 대회용 시간·점수판정 대신 한 수 응수해도 빅장인 경우, 연속 한 수 쉼 및 같은 국면 3회에 무승부로 정합니다.
+
+**세계일주:** 새 판은 `world-trip`으로 시작합니다. 기존 `market` 전적은 세계일주 기록과 함께 표시합니다. 게임 안 지폐는 실제 화폐와 교환되지 않습니다.
 
 첫 차례는 기본적으로 입장순입니다. 스터드는 첫 공개 패, 하트와 세븐스는 시작 카드로 정합니다. 고유 규칙은 방 안 **게임 방법**에서 확인하세요. 모든 칩과 점수는 한 판 안에서만 존재하며 구매·환전·보상 기능이 없습니다.
 

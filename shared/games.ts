@@ -135,15 +135,15 @@ export const catalog = {
       "같은 편은 업고 상대는 잡아요. 도·개·걸로 잡으면 다시 던져요. 오른쪽 아래 출구를 지나간 말 4개면 승리!",
     ],
   },
-  market: {
-    name: "골목 상권",
+  "world-trip": {
+    name: "세계일주",
     kind: "보드",
     min: 2,
     max: 5,
-    tag: "골목을 돌며 나만의 상권을 만들어요",
+    tag: "세계 도시를 사고, 돌아와서 야경을 지어요",
     rules: [
-      "주사위를 굴려 움직이고 빈 점포를 사거나 내 점포를 개발해요.",
-      "남의 점포에 들르면 임대료를 내요. 8라운드 뒤 자산이 가장 크면 이겨요.",
+      "6,000,000원으로 출발해 주사위 두 개로 이동해요. 빈 도시는 토지만 사고, 내 도시에 정확히 돌아왔을 때 한 단계씩 지어요.",
+      "남의 도시에 닿으면 통행료를 내고, 두 도시의 노선을 완성하면 양쪽 통행료가 올라요. 마지막엔 현금과 도시 평가액을 합산해요.",
     ],
   },
   oldmaid: {
@@ -197,6 +197,13 @@ export const catalog = {
 } as const;
 export type Id = keyof typeof catalog;
 export const ids = Object.keys(catalog) as Id[];
+// Keep the previous game ID as an input/read alias only, never a second tile.
+export const gameId = (value: unknown): Id | undefined =>
+  value === "market"
+    ? "world-trip"
+    : typeof value === "string" && Object.hasOwn(catalog, value)
+      ? (value as Id)
+      : undefined;
 export const playerCounts = (game: Id) =>
   game === "yut"
     ? [2, 4]
@@ -259,6 +266,7 @@ export type TableCue = {
 export type BlackjackState = "playing" | "held" | "bust";
 export type Table = {
   market?: import("./market.ts").MarketView;
+  nightMarket?: import("./night-market.ts").NightMarketView;
   receipt?: string;
   maid?: { target: number; count: number };
   duel?: import("./classics.ts").Duel;
@@ -344,7 +352,7 @@ export type Request = {
   code?: string;
   name?: string;
   token?: string;
-  game?: Id;
+  game?: Id | "market";
   key?: string;
   rev?: number;
   seat?: number;

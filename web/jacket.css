@@ -371,11 +371,17 @@
     transition: none;
   }
 }
-.gameJacket[data-game="market"] {
+.gameJacket[data-game="world-trip"] {
   --jacket: #393f35;
   --foil: #f2d697;
 }
-.gameJacket[data-game="market"] .jacketPhoto {
+.gameJacket[data-game="world-trip"] .jacketTitle {
+  font-family: var(--type-print, "Noto Serif CJK KR", Georgia, serif);
+  font-size: clamp(15px, 13.4cqw, 44px);
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+}
+.gameJacket[data-game="world-trip"] .jacketPhoto {
   object-position: center 57%;
 }
 .gameJacket[data-game="journey"] {

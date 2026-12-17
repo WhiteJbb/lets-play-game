@@ -3,7 +3,7 @@ import { dirname } from "node:path";
 import { friendStore, friendSchema } from "./friend-store.ts";
 import { DatabaseSync } from "node:sqlite";
 import type { Counts, Outcome, Profile, Role } from "../shared/account.ts";
-import type { Id } from "../shared/games.ts";
+import { gameId, type Id } from "../shared/games.ts";
 
 const revisions = [
   `
@@ -174,10 +174,10 @@ export function openDatabase(path: string) {
       const stats = empty();
       const byGame: Profile["byGame"] = {};
       for (const row of counts.all(user.id)) {
-        const game = row.game as Id,
+        const game = gameId(row.game),
           outcome = row.outcome as Outcome,
           n = row.count as number;
-        (byGame[game] ??= empty())[outcome] = n;
+        if (game) (byGame[game] ??= empty())[outcome] += n;
         stats[outcome] += n;
       }
       return {
@@ -185,7 +185,18 @@ export function openDatabase(path: string) {
         role: user.role,
         stats,
         byGame,
-        recent: history.all(user.id) as Profile["recent"],
+        recent: history.all(user.id).flatMap((row) => {
+          const game = gameId(row.game);
+          return game
+            ? [
+                {
+                  game,
+                  outcome: row.outcome as Outcome,
+                  endedAt: row.endedAt as number,
+                },
+              ]
+            : [];
+        }),
       };
     },
     close: () => db.close(),

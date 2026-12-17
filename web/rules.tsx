@@ -15,11 +15,13 @@ export function Rules({
   game,
   compact = false,
   inPlay = false,
+  legacyMarket = false,
   children,
 }: {
   game: Id;
   compact?: boolean;
   inPlay?: boolean;
+  legacyMarket?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -28,7 +30,7 @@ export function Rules({
     setOpen(false);
     window.requestAnimationFrame(() => initiator.current?.focus());
   }
-  const name = catalog[game].name + " 게임 방법";
+  const name = (legacyMarket ? "골목 상권" : catalog[game].name) + " 게임 방법";
   return (
     <>
       <button
@@ -58,7 +60,12 @@ export function Rules({
             </span>
           }
         >
-          <Reader game={game} inPlay={inPlay} close={close} />
+          <Reader
+            game={game}
+            inPlay={inPlay}
+            legacyMarket={legacyMarket}
+            close={close}
+          />
         </Suspense>
       )}
     </>

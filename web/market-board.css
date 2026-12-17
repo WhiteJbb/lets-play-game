@@ -280,8 +280,10 @@
 .marketLedger b {
   font-variant-numeric: tabular-nums;
 }
-.play[data-game="market"] .tableBody > .selfSeat,
-.play[data-game="market"] .tableSeats {
+:is(.play[data-game="market"], .play[data-game="world-trip"])
+  .tableBody
+  > .selfSeat,
+:is(.play[data-game="market"], .play[data-game="world-trip"]) .tableSeats {
   display: none;
 }
 @media (max-width: 610px) {

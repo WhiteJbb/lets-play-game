@@ -60,6 +60,7 @@ export function Room({
   focusOnMount,
 }: RoomViewProps) {
   const { table: t, me, players, game } = s;
+  const legacyMarket = game === "world-trip" && !!t?.market && !t.nightMarket;
   const board = useId();
   const sound = useTableSound();
   const screen = useRoomFullscreen(!!t);
@@ -238,6 +239,7 @@ export function Room({
     <div
       ref={screen.ref}
       data-fullscreen={screen.mode}
+      data-night-market={t?.nightMarket ? true : undefined}
       data-phase={t ? (t.result ? "result" : "playing") : "waiting"}
       className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
@@ -254,14 +256,23 @@ export function Room({
               </span>
             )}
             <div className="roomIdentity">
-              <h1 ref={heading} tabIndex={-1}>{g.name}</h1>
+              <h1 ref={heading} tabIndex={-1}>
+                {legacyMarket ? "골목 상권" : g.name}
+              </h1>
               <small>
                 {solo ? "연습 테이블" : "방 " + s.code} · {players.length}명
+                {legacyMarket && " · 이전 규칙"}
               </small>
             </div>
           </div>
           <div className="roomTools" role="group" aria-label="테이블 도구">
-            {t && <Rules game={game} inPlay={!!active} />}
+            {t && (
+              <Rules
+                game={game}
+                inPlay={!!active}
+                legacyMarket={legacyMarket}
+              />
+            )}
             {mine && active && (
               <button
                 type="button"
@@ -336,7 +347,21 @@ export function Room({
             board={board}
             hintSwitch={!t.result ? hintSwitch : undefined}
             cardError={cardError}
+            nightFinish={
+              t.nightMarket && t.result
+                ? {
+                    host: mine,
+                    solo,
+                    locked,
+                    ready: more === 0 && !missing && !locked,
+                    start,
+                    cancel,
+                    focus: verdict,
+                  }
+                : undefined
+            }
             result={
+              !t.nightMarket &&
               t.result && (
                 <MatchFinish
                   key={s.boardVersion}

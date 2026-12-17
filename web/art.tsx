@@ -136,7 +136,7 @@ const palettes: Partial<Record<Id, [string, string]>> = {
   chess: ["#e6dcc1", "#66543e"],
   janggi: ["#ebd4b3", "#745540"],
   yut: ["#e9d7ae", "#825532"],
-  market: ["#e5d6a9", "#3e6350"],
+  "world-trip": ["#e5d6a9", "#3e6350"],
   oldmaid: ["#ebd6bc", "#813941"],
   domino: ["#e9dbc0", "#58605a"],
 };
@@ -357,7 +357,7 @@ export function Cover({ id }: { id: Id }) {
           ))}
         </>
       )}
-      {id === "market" && (
+      {id === "world-trip" && (
         <g stroke="#334839" strokeWidth="1.2">
           <ellipse cx="95" cy="78" rx="73" ry="11" fill="#9d9a67" />
           {[

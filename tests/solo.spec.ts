@@ -47,10 +47,15 @@ test("solo: real turns, bots, result screen and all games, with no room or accou
     if (id === "hearts")
       await expect(page.getByLabel("플레이 인원")).toHaveValue("4");
     await button(page, "게임 시작").click();
-    await expect(page.locator(".fieldTop")).toBeVisible();
-    if (!(await page.locator(".winner").count()))
-      await button(page, "결과까지 진행").click();
-    await expect(page.locator(".winner")).toBeVisible();
+    await expect(
+      page.locator(id === "world-trip" ? ".nightMarketTable" : ".fieldTop"),
+    ).toBeVisible();
+    const result =
+      id === "world-trip"
+        ? page.getByRole("region", { name: "최종 정산" })
+        : page.locator(".winner");
+    if (!(await result.count())) await button(page, "결과까지 진행").click();
+    await expect(result).toBeVisible();
   }
   expect(gameTraffic).toEqual([]);
   expect(errors).toEqual([]);

@@ -11,8 +11,8 @@ test("live property turn from roll through acquisition and rent, then reconnect"
   page,
   browser,
 }, info) => {
-  const old = start.market;
-  start.market = (names) => {
+  const old = start["world-trip"];
+  start["world-trip"] = (names) => {
     const market = new Market(names, () => 1);
     market.titles[4] = { owner: 0, tier: 1 };
     market.titles[7] = { owner: 1, tier: 2 };
@@ -61,9 +61,9 @@ test("live property turn from roll through acquisition and rent, then reconnect"
     await page.setViewportSize({ width: 1440, height: 960 });
     await page.goto(url);
     await page
-      .getByRole("button", { name: "골목 상권 2–5인", exact: true })
+      .getByRole("button", { name: "세계일주 2–5인", exact: true })
       .click();
-    const dialog = page.getByRole("dialog", { name: "골목 상권" });
+    const dialog = page.getByRole("dialog", { name: "세계일주" });
     await dialog.getByLabel("닉네임").fill("민트");
     await dialog
       .getByRole("button", { name: "방 만들기", exact: true })
@@ -177,7 +177,7 @@ test("live property turn from roll through acquisition and rent, then reconnect"
         ),
       });
   } finally {
-    start.market = old;
+    start["world-trip"] = old;
     await b.close();
     await stop();
   }

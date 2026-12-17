@@ -9,11 +9,11 @@ import { Janggi } from "./janggi.ts";
 import { Yut } from "./yut.ts";
 import { OldMaid } from "./oldmaid.ts";
 import { Journey } from "./journey.ts";
-import { Market } from "./market.ts";
+import { NightMarket } from "./night-market.ts";
 export const start: Record<Id, (names: string[]) => Game> = {
   journey: (n) => new Journey(n),
   yut: (n) => new Yut(n),
-  market: (n) => new Market(n),
+  "world-trip": (n) => new NightMarket(n),
   oldmaid: (n) => new OldMaid(n),
   chess: (n) => new ChessTable(n),
   janggi: (n) => new Janggi(n),

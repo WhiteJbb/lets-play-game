@@ -15,18 +15,21 @@ for (const id of ids) {
     for (const count of playerCounts(id)) {
       const g = start[id](seq(count).map((i) => "player" + i));
       for (let i = 0; !g.result && i < 1500; i++) {
-        const view = g.view(g.turn);
+        const auction = g.view(g.turn).nightMarket?.auction;
+        const seat = auction?.replied.indexOf(false) ?? g.turn;
+        const view = g.view(seat);
         assert(view.moves.length, "no legal move: " + view.headline);
-        assert.equal(g.view((g.turn + 1) % count).moves.length, 0);
-        assert(!g.act((g.turn + 1) % count, view.moves[0].key));
-        assert(!g.act(g.turn, "unknown"));
+        const other = (seat + 1) % count;
+        if (!auction) assert.equal(g.view(other).moves.length, 0);
+        assert(!g.act(other, view.moves[0].key));
+        assert(!g.act(seat, "unknown"));
         // Play a card/tile if possible, check/call in stud, bid low then
         // challenge, stand in blackjack and always take the next Yacht box.
         const m =
           view.moves.find(
             (a) => a.key.startsWith("score:") || a.key === "stand",
           ) ?? view.moves[0];
-        assert(g.act(g.turn, m.key));
+        assert(g.act(seat, m.key));
       }
       assert(g.result, id + " did not finish");
       assert.equal(g.outcomes?.length, count);

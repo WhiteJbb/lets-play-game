@@ -1,7 +1,7 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
-import { catalog, ids, playerCounts } from "../shared/games.ts";
+import { catalog, gameId, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
 import {
   cardNotAllowed,
@@ -97,7 +97,41 @@ export function rooms(
       pending.set(match.id, { record: completed, room: r });
     }
   };
+  const boardTimers = new Map<
+    Room,
+    { timer: ReturnType<typeof setTimeout>; board: Game; at: number }
+  >();
+  const stopTimer = (r: Room) => {
+    const previous = boardTimers.get(r);
+    if (previous) clearTimeout(previous.timer);
+    boardTimers.delete(r);
+  };
+  const expireBoard = (r: Room, now: number) => {
+    if (!r.board?.expire?.(now)) return;
+    r.rev++;
+    finish(r);
+    send(r);
+  };
+  const scheduleBoard = (r: Room) => {
+    const board = r.board,
+      at = board?.timeoutAt?.(),
+      previous = boardTimers.get(r);
+    if (previous && previous.board === board && previous.at === at) return;
+    stopTimer(r);
+    if (!board || at === undefined || list.get(r.code) !== r) return;
+    const timer = setTimeout(
+      () => {
+        boardTimers.delete(r);
+        if (list.get(r.code) !== r || r.board !== board) return;
+        expireBoard(r, Date.now());
+        scheduleBoard(r);
+      },
+      Math.max(0, at - Date.now()),
+    ).unref();
+    boardTimers.set(r, { timer, board, at });
+  };
   const send = (r: Room) => {
+    scheduleBoard(r);
     if (!r.board || r.boardVersion === r.rev) friends.roomChanged(r);
     const players = r.players.map((p) => ({
       name: p.name,
@@ -142,6 +176,7 @@ export function rooms(
     r.players = r.players.filter((x) => x !== p);
     if (!r.players.some((p) => p.userId !== undefined)) {
       list.delete(r.code);
+      stopTimer(r);
       for (const guest of r.players) {
         if (guest.socket)
           io.sockets.sockets
@@ -288,14 +323,14 @@ export function rooms(
           userId: user?.id,
         };
         if (m.kind === "create") {
-          if (!m.game || !ids.includes(m.game))
-            return fail("게임을 선택해 주세요.");
+          const game = gameId(m.game);
+          if (!game) return fail("게임을 선택해 주세요.");
           if (list.size >= 500) return fail("잠시 후 방을 만들어 주세요.");
           let code = mint();
           while (list.has(code)) code = mint();
           const r = {
             code,
-            game: m.game,
+            game,
             host: p,
             players: [p],
             rev: 0,
@@ -343,7 +378,15 @@ export function rooms(
         send(r);
         return {};
       }
-      if (m.rev !== r.rev) {
+      expireBoard(r, Date.now());
+      const concurrent =
+        m.kind === "move" &&
+        typeof m.key === "string" &&
+        typeof m.rev === "number" &&
+        Number.isInteger(m.rev) &&
+        m.rev <= r.rev &&
+        r.board?.acceptsConcurrent?.(r.players.indexOf(p), m.key);
+      if (m.rev !== r.rev && !concurrent) {
         send(r);
         return fail("상황이 바뀌었어요. 다시 선택해 주세요.");
       }
@@ -372,16 +415,13 @@ export function rooms(
             if (m.cardHints === r.cardHints) return {};
             r.cardHints = m.cardHints;
             break;
-          case "choose":
-            if (
-              r.board ||
-              !m.game ||
-              !ids.includes(m.game) ||
-              r.players.length > catalog[m.game].max
-            )
+          case "choose": {
+            const game = gameId(m.game);
+            if (r.board || !game || r.players.length > catalog[game].max)
               return fail("현재 인원으로 바꿀 수 없어요.");
-            r.game = m.game;
+            r.game = game;
             break;
+          }
           case "start": {
             if (r.board && !r.board.result) return fail("이미 게임 중이에요.");
             if (
@@ -463,6 +503,7 @@ export function rooms(
     io,
     stop: async () => {
       clearInterval(sweep);
+      for (const r of boardTimers.keys()) stopTimer(r);
       unsubscribe();
       await io.close();
     },

@@ -6,6 +6,7 @@ import { cardName } from "../shared/games.ts";
 import { canTryOwnCard, supportsCardHints } from "../shared/card-hints.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
+import type { NightMarketFinish } from "./night-market-ui.tsx";
 import {
   Cup,
   BlackjackScene,
@@ -27,6 +28,7 @@ import "./tabletop-materials.css";
 import "./pc-turn-actions.css";
 
 const MarketBoard = lazy(() => import("./market-board.tsx"));
+const NightMarketSession = lazy(() => import("./night-market-ui.tsx"));
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 const JourneyBoard = lazy(() => import("./journey-board.tsx"));
 type Play = (key: string) => void;
@@ -301,6 +303,7 @@ export function Playfield({
   board,
   hintSwitch,
   cardError,
+  nightFinish,
 }: {
   s: Snapshot;
   t: Table;
@@ -311,6 +314,7 @@ export function Playfield({
   board: string;
   hintSwitch?: ReactNode;
   cardError?: string;
+  nightFinish?: NightMarketFinish;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
@@ -340,6 +344,22 @@ export function Playfield({
   const inactive = !!t.result;
   const boardTable = !!(t.grid || t.duel || t.yut || t.market || t.journey);
   const motion = useTableMotion(cue, s.me);
+  if (t.nightMarket) {
+    return (
+      <Suspense fallback={<p role="status">야경 보드를 펼치고 있어요…</p>}>
+        <NightMarketSession
+          key={s.code + ":" + (s.boardVersion ?? 0) + ":" + s.me}
+          s={s}
+          t={t}
+          view={t.nightMarket}
+          locked={locked}
+          move={move}
+          board={board}
+          finish={nightFinish}
+        />
+      </Suspense>
+    );
+  }
   const props = { t, s, cue };
   const actions = { move, locked };
   const cardMode = cardTables.has(s.game);

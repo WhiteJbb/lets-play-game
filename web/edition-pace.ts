@@ -19,7 +19,7 @@ const paceByGame: Record<Id, Pace> = {
   yut: "standard",
   chess: "long",
   janggi: "long",
-  market: "long",
+  "world-trip": "long",
   journey: "long",
 };
 

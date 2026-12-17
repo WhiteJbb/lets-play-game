@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { ids } from "../shared/games.ts";
 
 const solo = "http://127.0.0.1:4318/debug";
-const untouched = new Set(["market", "journey"]);
+const untouched = new Set(["world-trip", "journey"]);
 
 for (const width of [1440, 390]) {
   test(`original playable raster stages are scoped to the active game at ${width}px`, async ({
@@ -40,7 +40,9 @@ for (const width of [1440, 390]) {
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();
-      const game = page.locator(`.play[data-game="${id}"]`);
+      const game = page.locator(
+        id === "world-trip" ? ".nightMarketTable" : `.play[data-game="${id}"]`,
+      );
       await expect(game).toBeVisible();
       const painted = async () =>
         game.evaluate((node) => {
@@ -59,9 +61,8 @@ for (const width of [1440, 390]) {
             : undefined;
         });
       if (untouched.has(id)) {
-        await expect(
-          game.locator(id === "market" ? ".marketGame" : ".journeyBoard"),
-        ).toBeVisible();
+        if (id === "journey")
+          await expect(game.locator(".journeyBoard")).toBeVisible();
         expect((await painted())?.source).toBe("");
         expect([...paths]).toEqual([...last]);
       } else {

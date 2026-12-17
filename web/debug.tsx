@@ -30,6 +30,19 @@ function sampleMove(game: Id, board: Game) {
     if (options.length)
       return options[Math.floor(Math.random() * options.length)];
   }
+  if (table.nightMarket) {
+    const wanted =
+      table.nightMarket.phase === "build"
+        ? "marketBuild"
+        : table.nightMarket.phase === "purchase"
+          ? "marketBuy"
+          : undefined;
+    return (
+      (wanted &&
+        table.moves.find((move) => move.key.startsWith(wanted + "@"))) ||
+      table.moves[0]
+    );
+  }
   return table.moves[0];
 }
 
@@ -56,6 +69,11 @@ export function Debug({
   const { game, count, board, rev } = model;
   const roster = names.slice(0, count);
   const active = !!board && !board.result;
+  const auction = board?.view(me).nightMarket?.auction;
+  const automaticSeat =
+    auction?.replied.findIndex((replied, i) => !replied && i !== me) ??
+    board?.turn;
+  const deadline = board?.timeoutAt?.();
   const snapshot: Snapshot = {
     code: "PREVIEW",
     game,
@@ -70,10 +88,22 @@ export function Debug({
   };
 
   useEffect(() => {
-    if (!auto || !board || board.result || board.turn === me) return;
+    if (
+      !auto ||
+      !board ||
+      board.result ||
+      automaticSeat === undefined ||
+      automaticSeat < 0 ||
+      automaticSeat === me
+    )
+      return;
     const timer = window.setTimeout(() => {
-      const next = sampleMove(game, board);
-      if (next && board.act(board.turn, next.key))
+      const next = auction
+        ? board
+            .view(automaticSeat)
+            .moves.find((move) => move.key.startsWith("marketPassBid@"))
+        : sampleMove(game, board);
+      if (next && board.act(automaticSeat, next.key))
         setModel((current) =>
           current.board === board
             ? { ...current, rev: current.rev + 1 }
@@ -81,7 +111,22 @@ export function Debug({
         );
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [auto, board, game, me, rev]);
+  }, [auto, automaticSeat, board, game, me, rev, deadline]);
+  useEffect(() => {
+    if (!board || deadline === undefined) return;
+    const timer = window.setTimeout(
+      () => {
+        if (board.expire?.(Date.now()))
+          setModel((current) =>
+            current.board === board
+              ? { ...current, rev: current.rev + 1 }
+              : current,
+          );
+      },
+      Math.max(0, deadline - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [board, deadline]);
 
   function choose(next: Id) {
     if (!ids.includes(next)) return;
@@ -120,8 +165,15 @@ export function Debug({
     if (!board || board.result) return;
     let turns = 0;
     for (; turns < (finish ? 2000 : 1) && !board.result; turns++) {
-      const next = sampleMove(game, board);
-      if (!next || !board.act(board.turn, next.key)) break;
+      const currentAuction = board.view(me).nightMarket?.auction;
+      const actor = currentAuction?.replied.indexOf(false) ?? board.turn;
+      const next =
+        currentAuction && actor >= 0
+          ? board
+              .view(actor)
+              .moves.find((move) => move.key.startsWith("marketPassBid@"))
+          : sampleMove(game, board);
+      if (!next || !board.act(actor, next.key)) break;
     }
     if (finish && !board.result)
       message("자동 진행을 멈췄어요. 자리를 선택해 계속할 수 있어요.");
