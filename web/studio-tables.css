@@ -444,6 +444,12 @@
 .leatherMini > b {
   font-size: 12px;
 }
+.cupRevealed {
+  justify-self: center;
+  color: #ffddbd;
+  border-bottom: 1px dotted #d7a57f;
+  font-size: 10px;
+}
 .liarDice {
   display: flex;
   gap: clamp(3px, 1vw, 7px);

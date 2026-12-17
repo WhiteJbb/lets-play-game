@@ -268,7 +268,11 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
             {!visible &&
               stat.hidden !== undefined &&
               (s.game === "liar" ? (
-                <Cup count={stat.hidden} mini />
+                stat.dice ? (
+                  <span className="cupRevealed">주사위 공개</span>
+                ) : (
+                  <Cup count={stat.hidden} mini />
+                )
               ) : s.game === "domino" ? (
                 <div
                   className="seatHand"

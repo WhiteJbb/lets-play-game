@@ -60,6 +60,8 @@ test("ten deliberately different scenes at desktop and portrait size, with real 
         await switchSeat(page);
         await button(page, "도전!").click();
         await expect(page.locator(".reveals")).toBeVisible();
+        await expect(page.locator(".tableSeat .leatherCup")).toHaveCount(0);
+        await expect(page.locator(".tableSeat .cupRevealed")).toHaveCount(1);
       } else if (id === "hearts") {
         for (let i = 0; i < 4; i++) {
           await switchSeat(page);
