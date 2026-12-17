@@ -1,0 +1,295 @@
+/* Player identity is sized from the same table width in normal or fullscreen.
+   No new CSS containment: existing fixed dialogs/docks retain their containing blocks. */
+.roomStage {
+  --play-seat-width: min(1218px, calc(100dvw - 24px));
+  --play-seat-avatar: clamp(
+    28px,
+    calc(17px + calc(var(--play-seat-width) * 0.0112)),
+    44px
+  );
+  --play-seat-name: clamp(
+    13px,
+    calc(9.25px + calc(var(--play-seat-width) * 0.0036)),
+    19px
+  );
+  --play-seat-meta: clamp(
+    11px,
+    calc(8.2px + calc(var(--play-seat-width) * 0.0025)),
+    15px
+  );
+  --play-seat-number: clamp(
+    12px,
+    calc(8.2px + calc(var(--play-seat-width) * 0.0033)),
+    16px
+  );
+  --play-seat-ink: #faf1d8;
+  --play-seat-sub: #d1d9c9;
+  --play-seat-turn: #f8dca4;
+  --play-seat-rule: #e3dfc32b;
+}
+
+.roomStage.immersive {
+  --play-seat-width: var(--room-play-width, 100dvw);
+}
+
+.roomStage .play .tableSeats .tableSeat {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  min-width: 0;
+}
+.roomStage .play:not([data-card-table]) .tableSeats .tableSeat + .tableSeat {
+  border-inline-start: 1px solid var(--play-seat-rule);
+}
+.roomStage .play .tableSeats .tableSeat.seatOffline {
+  opacity: 1;
+}
+.roomStage .play .tableSeats .tableSeat.seatOffline [data-play-seat-avatar] {
+  filter: saturate(0.3);
+}
+.roomStage .play .tableSeats .tableSeat .seatTop {
+  column-gap: clamp(4px, calc(var(--play-seat-width) * 0.0055), 10px);
+  min-height: var(--play-seat-avatar);
+  max-width: 100%;
+}
+.roomStage .play .tableSeats .tableSeat [data-play-seat-avatar],
+.roomStage .play .felt .selfSeat .selfTag > [data-play-seat-avatar],
+.roomStage .nightPlayerRail .nightSeatId,
+.roomStage .journeyPlayers .journeyCarToken {
+  display: grid;
+  place-items: center;
+  width: var(--play-seat-avatar);
+  height: var(--play-seat-avatar);
+  min-width: var(--play-seat-avatar);
+  border-radius: 50%;
+  flex: none;
+  font-family: inherit;
+  font-weight: 830;
+  font-size: var(--play-seat-number);
+  line-height: 1;
+  text-shadow: none;
+  color: #17231d;
+}
+.roomStage .play .tableSeats .tableSeat.seatTurn [data-play-seat-avatar],
+.roomStage .play .felt .selfActive .selfTag > [data-play-seat-avatar],
+.roomStage .nightPlayerRail li[data-is-turn="true"] .nightSeatId,
+.roomStage .journeyPlayers li[data-current="true"] .journeyCarToken {
+  outline: 2px solid var(--play-seat-turn);
+  outline-offset: 2px;
+}
+.roomStage .play .playSeatIdentity {
+  min-width: 0;
+}
+.roomStage .play .tableSeats .tableSeat .seatTop .playSeatIdentity > strong,
+.roomStage .play .selfSeat .selfTag > strong,
+.roomStage .nightPlayerRail .nightSeatName strong,
+.roomStage .journeyPlayers .journeyPlayerBody > strong,
+.roomStage .play .winner.matchFinish .finishPlayer strong {
+  color: var(--play-seat-ink);
+  font-size: var(--play-seat-name);
+  font-weight: 760;
+  line-height: 1.16;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.roomStage .play .tableSeats .tableSeat .seatTop .playSeatIdentity > strong,
+.roomStage .play .selfSeat :is(.oneSelfName, .playSelfName) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.roomStage .play .playSeatMeta,
+.roomStage .journeyPlayers .journeyPlayerStatus {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 5px;
+  margin-top: 2px;
+}
+.roomStage .play .tableSeats .tableSeat .seatTop .playSeatMeta > small,
+.roomStage .play .selfSeat .selfTag > small,
+.roomStage .nightPlayerRail .nightSeatInfo small,
+.roomStage .journeyPlayers .journeyPlayerBody > span,
+.roomStage .play .winner.matchFinish .finishPlayer small {
+  font-size: var(--play-seat-meta);
+  color: var(--play-seat-sub);
+  line-height: 1.16;
+  margin-block: 0;
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play .tableSeats .tableSeat .seatTop .playSeatMeta > small,
+.roomStage .journeyPlayers .journeyPlayerStatus > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.roomStage :is(.play, .journeyPlayers) .playSeatTurn {
+  position: relative;
+  flex: none;
+  margin: 0;
+  font-size: var(--play-seat-meta);
+  color: var(--play-seat-turn);
+  font-weight: 780;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.roomStage :is(.play, .journeyPlayers) .playSeatTurn::before {
+  content: "›";
+  display: inline-block;
+  margin-inline-end: 2px;
+  font-weight: 900;
+}
+.roomStage .play .selfSeat .selfTag {
+  display: flex;
+  align-items: center;
+  gap: clamp(5px, calc(var(--play-seat-width) * 0.0065), 11px);
+  min-height: var(--play-seat-avatar);
+  max-width: min(100%, 390px);
+  color: var(--play-seat-ink);
+  padding: 0 3px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  outline: none;
+}
+.roomStage .play .selfSeat .selfTag > strong,
+.roomStage .journeyPlayers .journeyPlayerName {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 4px;
+}
+.roomStage .play .selfSeat .selfTag > small,
+.roomStage .play .selfSeat .selfTag .mySeatLabel {
+  flex: none;
+  white-space: nowrap;
+}
+.roomStage .play .selfSeat .selfTag .mySeatLabel,
+.roomStage .journeyPlayers .journeyPlayerName > small,
+.roomStage .nightPlayerRail .nightSeatName > b {
+  background: none;
+  color: var(--play-seat-turn);
+  font-size: var(--play-seat-meta);
+  font-weight: 700;
+  font-style: normal;
+  padding: 0;
+  margin-inline: 0;
+  flex: none;
+}
+.roomStage .play:not([data-card-table]) [data-play-seat-avatar] {
+  background: #e4c89b;
+}
+.roomStage .play[data-card-table] .cardCourt .tableSeats .tableSeat .seatTop {
+  padding: 2px 3px;
+}
+.roomStage .play .winner.matchFinish .finishTally li {
+  background: none;
+  border-width: 0 0 1px;
+  border-color: var(--play-seat-rule);
+  border-radius: 0;
+  box-shadow: none;
+}
+.roomStage .play .winner.matchFinish .finishTally .finishScore {
+  font-size: var(--play-seat-name);
+}
+
+.roomStage .nightPlayerRail li,
+.roomStage .journeyPlayers li {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  min-width: 0;
+}
+.roomStage .nightPlayerRail li + li,
+.roomStage .journeyPlayers li + li {
+  border-block-start: 1px solid var(--play-seat-rule);
+  margin: 0;
+}
+.roomStage .nightPlayerRail li > button,
+.roomStage .journeyPlayers li > button {
+  grid-template-columns: var(--play-seat-avatar) minmax(0, 1fr) auto;
+  gap: 3px clamp(5px, calc(var(--play-seat-width) * 0.0065), 10px);
+  min-height: max(42px, calc(var(--play-seat-avatar) + 12px));
+  align-items: center;
+  background: none;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding-inline: 6px;
+}
+.roomStage .nightPlayerRail li[data-you="true"] > button {
+  outline: none;
+}
+.roomStage .nightPlayerRail li[data-is-turn="true"] > button,
+.roomStage .journeyPlayers li[data-current="true"] > button {
+  border-inline-start: 2px solid var(--play-seat-turn);
+  background: #dad3ab11;
+  padding-inline-start: 4px;
+  box-shadow: none;
+}
+.roomStage .nightPlayerRail li > button:hover,
+.roomStage .nightPlayerRail li > button[aria-pressed="true"],
+.roomStage .journeyPlayers li > button:hover {
+  background: #d5d7bd1b;
+}
+.roomStage .nightPlayerRail li > button:focus-visible,
+.roomStage .journeyPlayers li > button:focus-visible {
+  outline: 2px solid var(--play-seat-turn);
+  outline-offset: -2px;
+}
+.roomStage .nightPlayerRail .nightSeatCash,
+.roomStage .journeyPlayers li > button > b {
+  font-size: var(--play-seat-meta);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: #fff0ca;
+}
+.roomStage .nightSeatInfo small,
+.roomStage .journeyPlayerBody > span {
+  margin-block: 0;
+}
+@media (max-width: 800px) {
+  .roomStage {
+    --play-seat-avatar: clamp(23px, calc(var(--play-seat-width) * 0.06), 28px);
+    --play-seat-name: clamp(12px, calc(var(--play-seat-width) * 0.0315), 14px);
+    --play-seat-meta: clamp(10px, calc(var(--play-seat-width) * 0.026), 12px);
+    --play-seat-number: clamp(11px, calc(var(--play-seat-width) * 0.029), 13px);
+  }
+  .roomStage .play .seatTop .playSeatMeta {
+    gap: 3px;
+  }
+}
+
+/* Right-hand action rails keep their original scroll region; no card grid width
+   or board sizing is inferred from a player badge. */
+.roomStage.immersive
+  .play:is(
+    [data-game="liar"],
+    [data-game="domino"],
+    [data-game="yacht"],
+    [data-layout="board"]
+  )
+  .tableSeats
+  .tableSeat
+  + .tableSeat {
+  border-inline-start: 0;
+  border-block-start: 1px solid var(--play-seat-rule);
+}
+
+/* The old card-court fullscreen rule sizes opponents by height; match them
+   to the same width-based player scale as the local seat. */
+.roomStage.immersive
+  .play[data-card-table]
+  .cardCourt
+  .tableSeat
+  .seatTop
+  .playSeatIdentity
+  > strong {
+  font-size: var(--play-seat-name);
+}

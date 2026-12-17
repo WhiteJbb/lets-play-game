@@ -324,3 +324,130 @@
     grid-template-columns: minmax(0, 1fr) minmax(166px, 190px);
   }
 }
+
+/* Fullscreen needs a real throw table next to the board: scaling only the
+   course leaves a desktop-wide screen with a narrow, fixed 217px dice rail. */
+@media (min-width: 1024px) and (min-height: 620px) {
+  .roomStage.immersive .play[data-game="yut"] .felt[data-game="yut"] .yutArea {
+    --yut-throw-width: clamp(322px, min(29dvw, 48dvh), 500px);
+    --yut-field-fit: max(
+      300px,
+      calc(var(--room-play-height) - clamp(122px, 13dvh, 138px))
+    );
+    --yut-action-gap: clamp(10px, 1.1dvw, 24px);
+    --board-fit: var(--yut-field-fit);
+    width: min(
+      100%,
+      calc(
+        var(--yut-field-fit) + var(--yut-throw-width) + var(--yut-action-gap) +
+          14px
+      )
+    );
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--yut-throw-width));
+    grid-template-areas: "heading heading" "course station" "course teams";
+    grid-template-rows: auto auto minmax(0, 1fr);
+    column-gap: var(--yut-action-gap);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .yutCourseHead {
+    grid-area: heading;
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .yutCourse {
+    grid-area: course;
+  }
+  .roomStage.immersive .play[data-game="yut"] .felt[data-game="yut"] .yutHome {
+    grid-area: teams;
+    align-self: start;
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwPanel {
+    grid-area: station;
+    align-self: start;
+    justify-content: start;
+    gap: clamp(8px, 1.3dvh, 15px);
+    padding: clamp(10px, 1.4dvh, 16px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwPanel
+    > :is(.gold, .light) {
+    width: 100%;
+    min-height: clamp(54px, 6.8dvh, 73px);
+    font-size: clamp(17px, 2.25dvh, 24px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwPanel
+    :is(.earned, .yutChoices)
+    button {
+    min-height: clamp(42px, 5.25dvh, 55px);
+    font-size: clamp(14px, 1.72dvh, 18px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwStation {
+    gap: clamp(6px, 1dvh, 12px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwStation
+    > small {
+    font-size: clamp(13px, 1.62dvh, 17px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwStation
+    > strong {
+    font-size: clamp(16px, 2.1dvh, 22px);
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .yutThrowStill
+    > i {
+    flex-basis: 11.5%;
+    height: 77%;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1599px) and (min-height: 620px) {
+  .roomStage.immersive .play[data-game="yut"] > .felt[data-game="yut"] {
+    --fit-rail: clamp(218px, 15dvw, 238px);
+  }
+}
+@media (orientation: landscape) and (min-width: 701px) and (max-height: 530px) {
+  .roomStage.immersive .play[data-game="yut"] .felt[data-game="yut"] .yutArea {
+    --yut-throw-width: clamp(184px, min(30dvw, 65dvh), 280px);
+    --board-fit: max(155px, calc(var(--room-play-height) - 113px));
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--yut-throw-width));
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwPanel {
+    align-self: start;
+    justify-content: start;
+    gap: 4px;
+  }
+  .roomStage.immersive
+    .play[data-game="yut"]
+    .felt[data-game="yut"]
+    .throwPanel
+    > :is(.gold, .light) {
+    width: 100%;
+    min-height: 46px;
+    font-size: 15px;
+  }
+}

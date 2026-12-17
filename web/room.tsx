@@ -38,6 +38,7 @@ import "./match-finish.css";
 import "./table-materials.css";
 import "./stage-assets.css";
 import "./fullscreen-fit.css";
+import "./play-seat-standard.css";
 type Send = (m: Request) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
 type OpenRankAccount = (anchor: HTMLButtonElement, tab?: "awards") => void;

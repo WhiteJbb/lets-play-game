@@ -221,18 +221,23 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
             <div className="seatTop">
               <span
                 className="seatNumber"
-                aria-hidden={cardMode || undefined}
-                data-seat-token={cardMode ? i : undefined}
+                aria-hidden="true"
+                data-seat-token={i}
+                data-play-seat-avatar
               >
-                {cardMode
-                  ? [...player.name][0]
-                  : String(i + 1).padStart(2, "0")}
+                {[...player.name][0]}
               </span>
-              <div>
-                <strong>{player.name}</strong>
-                <small>{player.online ? stat.value : "연결 끊김"}</small>
+              <div className="playSeatIdentity">
+                <strong title={player.name}>{player.name}</strong>
+                <span className="playSeatMeta">
+                  <small>{player.online ? stat.value : "연결 끊김"}</small>
+                  {active && (
+                    <span className="playSeatTurn" aria-label="현재 차례">
+                      차례
+                    </span>
+                  )}
+                </span>
               </div>
-              {active && <b className="seatSignal" aria-label="현재 차례" />}
             </div>
             {visible && (
               <div className="seatHand publicHand" aria-label="상대 공개 카드">
@@ -394,19 +399,17 @@ export function Playfield({
   const selfSeat = (
     <div className={"selfSeat " + (mine ? "selfActive" : "")}>
       <div className="selfTag">
-        <span
-          data-seat-token={cardMode ? s.me : undefined}
-          aria-hidden={cardMode || undefined}
-        >
-          {cardMode ? [...s.players[s.me].name][0] : "나"}
+        <span data-seat-token={s.me} data-play-seat-avatar aria-hidden="true">
+          {[...s.players[s.me].name][0]}
         </span>
         <strong>
-          {s.game === "one" ? (
-            <span className="oneSelfName">{s.players[s.me].name}</span>
-          ) : (
-            s.players[s.me].name
-          )}
-          {cardMode && <i className="mySeatLabel">나</i>}
+          <span
+            className={s.game === "one" ? "oneSelfName" : "playSelfName"}
+            title={s.players[s.me].name}
+          >
+            {s.players[s.me].name}
+          </span>
+          <i className="mySeatLabel">나</i>
         </strong>
         <small>{t.stats[s.me].value}</small>
       </div>
@@ -418,7 +421,9 @@ export function Playfield({
       {t.hand && (
         <Cards
           hand={t.hand}
-          compactMeta={s.game === "one"}
+          compactMeta={
+            s.game === "one" || t.stats[s.me].value === t.hand.length + "장"
+          }
           moves={t.moves}
           move={move}
           locked={locked}

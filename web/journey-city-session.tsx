@@ -533,8 +533,15 @@ export default function JourneyCitySession({
                   p.seat === activeSeat && !allDone ? "step" : undefined
                 }
                 aria-label={(names[p.seat] ?? "플레이어") + " 차 보기"}
+                aria-description={
+                  p.seat === activeSeat && !allDone ? "현재 차례" : undefined
+                }
               >
-                <span className="journeyCarToken" aria-hidden="true">
+                <span
+                  className="journeyCarToken"
+                  data-play-seat-avatar
+                  aria-hidden="true"
+                >
                   {p.seat + 1}
                 </span>
                 <span
@@ -547,13 +554,21 @@ export default function JourneyCitySession({
                     .filter(Boolean)
                     .join(" · ")}
                 >
-                  <strong>
-                    {names[p.seat]}
+                  <strong className="journeyPlayerName">
+                    <span title={names[p.seat]}>{names[p.seat]}</span>
                     {p.seat === s.me && <small>나</small>}
                   </strong>
-                  <span>
-                    {p.retired ? "은퇴" : (p.job?.title ?? "진로 선택 전")}
-                    {s.players[p.seat]?.online === false && " · 연결 끊김"}
+                  <span className="journeyPlayerStatus">
+                    <span>
+                      {p.retired
+                        ? "은퇴"
+                        : s.players[p.seat]?.online === false
+                          ? "연결 끊김"
+                          : (p.job?.title ?? "진로 선택 전")}
+                    </span>
+                    {p.seat === activeSeat && !allDone && (
+                      <span className="playSeatTurn">차례</span>
+                    )}
                   </span>
                   {(p.home || (p.seat !== s.me && p.handCount > 0)) && (
                     <span className="journeyPlayerGear">
