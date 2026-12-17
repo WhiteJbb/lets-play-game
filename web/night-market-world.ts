@@ -409,6 +409,12 @@ export function newNightWorld(
   const tileGeo = slab(2.045, 1.421, 0.104, 0.13),
     lowerGeo = slab(2.108, 1.476, 0.067, 0.14);
   const insetGeo = slab(1.95, 1.31, 0.026, 0.115);
+  const insetOriginY = 0.122;
+  // Extrusion bevels rise above the nominal depth after rotating the slab.
+  // Derive the print position from the real mesh, not from the tile origin:
+  // placing it under the bevel made every illustration fail the depth test.
+  insetGeo.computeBoundingBox();
+  const printY = insetOriginY + insetGeo.boundingBox!.max.y + 0.003;
   const long = new T.BoxGeometry(1.91, 0.025, 0.018),
     short = new T.BoxGeometry(0.018, 0.025, 1.29),
     lens = new T.SphereGeometry(0.039, 8, 6);
@@ -483,12 +489,12 @@ export function newNightWorld(
   instanced(
     insetGeo,
     physically("#0f1e30"),
-    cities.map((p) => offset(p, 0, 0.122, 0)),
+    cities.map((p) => offset(p, 0, insetOriginY, 0)),
   );
   instanced(
     insetGeo,
     physically("#152645"),
-    specials.map((p) => offset(p, 0, 0.122, 0)),
+    specials.map((p) => offset(p, 0, insetOriginY, 0)),
   );
   for (const [pts, m] of [
     [cities, physically("#53637a")],
@@ -557,9 +563,9 @@ export function newNightWorld(
     cityTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   }
   const printMaterial = (ink: string) => new T.MeshBasicMaterial({
-    color: ink, map: cityTexture, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1,
+    color: ink, map: cityTexture, toneMapped: false,
   });
-  const freePrint = printMaterial("#9eb5cb"), ownedPrint = printMaterial("#fff1da");
+  const freePrint = printMaterial("#c1cfe1"), ownedPrint = printMaterial("#fff1da");
   for (const sp of nightSpaces) {
     const spot = tileAt(sp),
       obj = new T.Group();
@@ -600,7 +606,7 @@ export function newNightWorld(
           (3 - cell.row + pad + uv.getY(i) * (1 - 2 * pad)) / 4);
       }
       print = new T.Mesh(paper, freePrint);
-      print.position.set(0, 0.154, -0.102);
+      print.position.set(0, printY, -0.102);
       obj.add(print);
     }
     if (sp.kind === "city") {
