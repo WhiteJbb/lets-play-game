@@ -1,0 +1,76 @@
+.cardHintSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  width: max-content;
+  white-space: nowrap;
+  padding: 4px 7px;
+  border-radius: 4px;
+  border: 1px solid #bcaa8c66;
+  background: transparent;
+  color: #f1e0bc;
+  font-size: 11px;
+  font-weight: 750;
+}
+.cardHintSwitch:hover:not(:disabled) {
+  background: #f1e0bc16;
+}
+.cardHintSwitch:focus-visible {
+  outline-offset: 1px;
+}
+.hintToggleTrack {
+  display: inline-flex;
+  align-items: center;
+  width: 24px;
+  height: 14px;
+  padding: 2px;
+  border: 1px solid #bea984;
+  border-radius: 12px;
+  background: #20251c;
+}
+.hintToggleTrack i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ead1a1;
+}
+.cardHintSwitch[aria-checked="true"] .hintToggleTrack {
+  justify-content: flex-end;
+  background: #405c43;
+}
+.roomStage .waiting .rosterPanel .cardHintSwitch {
+  margin-top: 6px;
+}
+.roomStage .handCaption:has(.cardHintSwitch) {
+  flex-wrap: wrap;
+}
+.roomStage .handCaption .cardHintSwitch {
+  margin-inline-start: auto;
+}
+.roomStage .hand .cardHintError {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 6px;
+  padding: 4px 8px;
+  border-inline-start: 2px solid #e6b08b;
+  color: #ffeed3;
+  background: #4b2b2d;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+/* Hover/focus still respond to the player's selection. Otherwise no hand
+   card wears the standard playable-card outline when hints are off. */
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hand[data-hints="off"]
+  .paper:not(:focus-visible)
+  .card {
+  outline: none;
+  box-shadow:
+    0 2px #a69880,
+    0 4px 5px #12201c94;
+  filter: none;
+}

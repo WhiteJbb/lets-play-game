@@ -3,6 +3,11 @@ import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
 import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
+import {
+  cardNotAllowed,
+  supportsCardHints,
+  withoutCardHints,
+} from "../shared/card-hints.ts";
 import { friendService } from "./friends.ts";
 import { start } from "./engine.ts";
 import type { Game } from "./core.ts";
@@ -26,6 +31,7 @@ export interface Room {
   players: Player[];
   board?: Game;
   boardVersion?: number;
+  cardHints: boolean;
   notice?: string;
   match?: { id: string; users: (number | undefined)[]; saved: boolean };
 }
@@ -106,7 +112,8 @@ export function rooms(
           me,
           host: r.players.indexOf(r.host),
           players,
-          table: r.board?.view(me),
+          table: withoutCardHints(r.game, r.board?.view(me), r.cardHints),
+          cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
           record:
@@ -281,7 +288,14 @@ export function rooms(
           if (list.size >= 500) return fail("잠시 후 방을 만들어 주세요.");
           let code = mint();
           while (list.has(code)) code = mint();
-          const r = { code, game: m.game, host: p, players: [p], rev: 0 };
+          const r = {
+            code,
+            game: m.game,
+            host: p,
+            players: [p],
+            rev: 0,
+            cardHints: true,
+          };
           list.set(code, r);
           return enter(r, p);
         }
@@ -327,15 +341,30 @@ export function rooms(
         return fail("상황이 바뀌었어요. 다시 선택해 주세요.");
       }
       if (m.kind === "move") {
-        if (
-          typeof m.key !== "string" ||
-          !r.board?.act(r.players.indexOf(p), m.key)
-        )
+        const player = r.players.indexOf(p);
+        const key = m.key;
+        if (typeof key !== "string" || !r.board?.act(player, key)) {
+          if (
+            typeof key === "string" &&
+            key.startsWith("card:") &&
+            !r.cardHints &&
+            supportsCardHints(r.game) &&
+            r.board?.turn === player &&
+            !r.board.result
+          )
+            return fail(cardNotAllowed);
           return fail("지금은 할 수 없는 행동이에요.");
+        }
       } else {
         if (r.host !== p || p.userId === undefined)
           return fail("방장만 할 수 있어요.");
         switch (m.kind) {
+          case "cardHints":
+            if (!supportsCardHints(r.game) || typeof m.cardHints !== "boolean")
+              return fail("이 게임의 카드 힌트 설정을 확인해 주세요.");
+            if (m.cardHints === r.cardHints) return {};
+            r.cardHints = m.cardHints;
+            break;
           case "choose":
             if (
               r.board ||
