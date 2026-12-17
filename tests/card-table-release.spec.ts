@@ -66,7 +66,15 @@ test("seven card games show real playable cards without covering the hand at 144
                 tile.parentElement!.getBoundingClientRect().top,
             );
             expect(Math.abs(inset)).toBeLessThan(2);
-          } else await expect(index).toBeHidden();
+          } else {
+            await expect(index).toBeHidden();
+            const face = scene.locator(".laid .card").first();
+            await expect(face).toBeVisible();
+            await expect(face).toHaveCSS(
+              "background-color",
+              "rgb(255, 250, 240)",
+            );
+          }
           await expect(scene.locator(".laid").first()).toHaveAccessibleName(
             /놓임/,
           );

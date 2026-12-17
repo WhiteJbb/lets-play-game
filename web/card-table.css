@@ -411,6 +411,28 @@
 .roomStage .play[data-card-table] .sevenScene .lanes .laneIndex {
   display: none;
 }
+/* Legacy lane styling also matched the face wrappers nested inside a dealt card.
+   Treat those wrappers as transparent and keep the white face inside its cell. */
+.roomStage
+  .play[data-card-table]
+  .sevenScene
+  .lanes
+  .laid
+  :is(.motionCard, .motionCardPlane, .motionCardFace) {
+  height: auto;
+  max-width: min(100%, 42px);
+  background: transparent;
+}
+.roomStage .play[data-card-table] .sevenScene .lanes .laid .card {
+  height: auto;
+  max-width: min(100%, 42px);
+  aspect-ratio: 0.71;
+  color: #202922;
+  background: #fffaf0;
+}
+.roomStage .play[data-card-table] .sevenScene .lanes .laid .card.red {
+  color: #92263c;
+}
 /* Blackjack and Stud get different focal points: the open hand/score or pot
    and street. Minimise the housing around the state they expose. */
 .roomStage .play[data-card-table] .dealerScene {
