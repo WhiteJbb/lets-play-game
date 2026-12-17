@@ -1,0 +1,169 @@
+/* The board, its cards, and its controls keep their original geometry.
+   Material art enters on existing physical planes, not on game mechanics. */
+.roomStage .play[data-game] .felt[data-game] {
+  --surface-veil: radial-gradient(
+    ellipse at 44% 32%,
+    #4669564d,
+    #14221969 70%,
+    #111c168a
+  );
+  border-color: transparent;
+  background-color: #20362b;
+  background-image:
+    var(--surface-veil), var(--material-felt), var(--material-walnut);
+  background-size:
+    100% 100%,
+    294px 294px,
+    310px 310px;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+}
+.roomStage .play[data-game="liar"] .felt[data-game],
+.roomStage .play[data-game="domino"] .felt[data-game] {
+  --surface-veil: radial-gradient(ellipse at 43% 29%, #49647462, #172629a7 80%);
+}
+.roomStage .play[data-game="yacht"] .felt[data-game] {
+  --surface-veil: radial-gradient(ellipse at 43% 32%, #47645137, #102320a0 84%);
+}
+.roomStage .felt[data-game]::after {
+  background: none;
+}
+.roomStage .play[data-card-table] .felt[data-game] {
+  background-color: #202822;
+  background-image:
+    linear-gradient(135deg, #202c25ef, #14201ae9), var(--material-cloth),
+    var(--material-walnut);
+  background-size:
+    100% 100%,
+    230px 230px,
+    310px 310px;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  border-color: transparent;
+}
+.roomStage .play[data-card-table] .cardCourt::before {
+  --cloth-tint: #394c3e3b;
+  background-color: #20382c;
+  background-image:
+    radial-gradient(ellipse at 42% 28%, #95a58728, #0a161085 83%),
+    linear-gradient(var(--cloth-tint), var(--cloth-tint)), var(--material-felt),
+    var(--material-walnut);
+  background-size:
+    100% 100%,
+    100% 100%,
+    255px 255px,
+    285px 285px;
+  background-origin: padding-box, padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  border-color: transparent;
+}
+.roomStage
+  :is(.play[data-game="one"], .play[data-game="hearts"])
+  .cardCourt::before {
+  --cloth-tint: #4c292b68;
+}
+.roomStage
+  :is(.play[data-game="eights"], .play[data-game="stud"])
+  .cardCourt::before {
+  --cloth-tint: #2d465c65;
+}
+.roomStage
+  :is(.play[data-game="sevens"], .play[data-game="oldmaid"])
+  .cardCourt::before {
+  --cloth-tint: #593e2163;
+}
+
+.roomStage .room.waiting .waitingDesk {
+  background-color: #243b2c;
+  background-image: var(--material-club-light), var(--material-felt);
+  background-size:
+    100% 100%,
+    256px 256px;
+}
+.roomStage .felt[data-game] .card.back,
+.roomStage
+  .play[data-card-table]
+  :is(.hand, .tableSeats, .tableBody)
+  .card.back {
+  background-color: #381a18;
+  background-image: var(--material-card-back);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center;
+  border-color: #ddc1a1;
+}
+.roomStage .felt[data-game] .card.back > i {
+  display: none;
+}
+.roomStage .felt[data-game] .motionCardBack {
+  background-color: #381a18;
+  background-image: var(--material-card-back);
+  background-size: 100% 100%;
+  border-color: #ddc1a1;
+  box-shadow: none;
+}
+.roomStage .felt[data-game] .motionCardBack::before {
+  display: none;
+}
+.roomStage .felt[data-game="gomoku"] .gomokuScene .woodGrid {
+  background-image:
+    linear-gradient(115deg, #f3d7a22f, #d29c4b46), var(--material-maple);
+  background-size:
+    100% 100%,
+    100% 100%;
+}
+.roomStage .felt[data-game] .duelFrame .woodRim {
+  background-image:
+    linear-gradient(150deg, #7a4a211c, #2818136b), var(--material-walnut);
+  background-size:
+    100% 100%,
+    310px 310px;
+}
+.roomStage .felt[data-game="chess"] .duelFrame .cedar {
+  background-image:
+    linear-gradient(#a37b615d, #956b5478), var(--material-walnut);
+  background-size:
+    100% 100%,
+    170px 170px;
+}
+.roomStage .felt[data-game="chess"] .duelFrame .maple {
+  background-image:
+    linear-gradient(#ffeec5a6, #edc89852), var(--material-maple);
+  background-size:
+    100% 100%,
+    164px 164px;
+}
+.roomStage .felt[data-game="janggi"] .janggiFrame .janggiLines {
+  background-image:
+    linear-gradient(#202d28db, #202925e8), var(--material-cloth);
+  background-size:
+    100% 100%,
+    180px 180px;
+}
+.roomStage .felt[data-game="yut"] .throwTray,
+.roomStage .felt[data-game="domino"] .boneRail,
+.roomStage .felt[data-game="liar"] .leatherCup {
+  background-image:
+    linear-gradient(125deg, #94634129, #1c171377), var(--material-walnut);
+  background-size:
+    100% 100%,
+    230px 230px;
+}
+.roomStage .felt[data-game="yacht"] .yachtRollWell {
+  background-image:
+    linear-gradient(150deg, #345a3e31, #101f166d), var(--material-felt);
+  background-size:
+    100% 100%,
+    220px 220px;
+}
+/* The card and dice artwork remains allowed in forced-colors; the table
+   planes do not compete with OS-provided palettes for text and focus. */
+@media (forced-colors: active) {
+  .roomStage .play[data-game] .felt[data-game],
+  .roomStage .play[data-card-table] .felt[data-game],
+  .roomStage .play[data-card-table] .cardCourt::before,
+  .roomStage .room.waiting .waitingDesk {
+    background-image: none;
+    border-color: CanvasText;
+  }
+}

@@ -1,0 +1,43 @@
+/* Asset roles are recorded beside the originals in media/materials/README.md.
+   Pictures provide the grain; the translucent finish only controls contrast. */
+:root {
+  --material-felt: url("./media/materials/felt-green.webp");
+  --material-walnut: url("./media/materials/walnut.webp");
+  --material-cloth: url("./media/materials/book-cloth.webp");
+  --material-maple: url("./media/materials/board-maple.webp");
+  --material-card-back: url("./media/materials/card-back.webp");
+  --material-club-light: radial-gradient(
+    ellipse at 35% 16%,
+    #8ca48121,
+    #1a2a2160 76%
+  );
+  --material-book-light: linear-gradient(135deg, #25332de0, #17221ded);
+}
+
+.frame.titleFrame {
+  --felt-weave: var(--material-club-light), var(--material-felt);
+  background-size:
+    100% 100%,
+    256px 256px;
+  background-color: #22352a;
+  border-image: var(--material-walnut) 9 round;
+}
+.frame.titleFrame :is(.titleStage, .clubLobby) {
+  background-color: transparent;
+}
+
+/* Use only on open sheets; the browser doesn't paint closed book cloth. */
+dialog.shellSheet[open] {
+  background-image: var(--material-book-light), var(--material-cloth);
+  background-size:
+    100% 100%,
+    190px 190px;
+}
+@media (forced-colors: active) {
+  .frame.titleFrame,
+  .roomStage .room.waiting .waitingDesk,
+  dialog.shellSheet[open] {
+    background-image: none;
+    border-image: none;
+  }
+}

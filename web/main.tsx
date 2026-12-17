@@ -20,6 +20,7 @@ import "./lobby.css";
 import "./collection.css";
 import "./printed-type.css";
 import "./shell-surfaces.css";
+import "./material-atlas.css";
 import heroWide from "./media/room05-1120.webp";
 import heroSmall from "./media/room05-640.webp";
 

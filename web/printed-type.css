@@ -48,6 +48,7 @@
   margin-inline: 0.03em 0.025em;
 }
 .titleFrame .gameShelf .collectionHeading h2,
+.titleFrame .editionCaption strong,
 .ruleReader .ruleTitle h2,
 .friendBook .friendTitle h2 {
   font-family: var(--type-print);

@@ -34,6 +34,7 @@ import "./session-stage.css";
 import "./club-surfaces.css";
 import "./card-hints.css";
 import "./match-finish.css";
+import "./table-materials.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
