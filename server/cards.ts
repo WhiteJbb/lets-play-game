@@ -363,11 +363,17 @@ export function total(cards: number[]) {
 export class Blackjack extends Game {
   stock: number[];
   hands: number[][];
-  states: BlackjackState[] = this.names.map(() => "playing");
+  states: BlackjackState[];
   constructor(names: string[], deckOrder = deck(6)) {
     super(names);
     this.stock = [...deckOrder];
     this.hands = this.names.map(() => this.stock.splice(0, 2));
+    // Resolve each opening hand independently before handing out the first turn.
+    // A natural 21 locks just that seat; it neither reveals the cards nor ends
+    // the round while another seat still has a decision.
+    this.states = this.hands.map((hand) =>
+      total(hand) === 21 ? "held" : "playing",
+    );
     this.advance();
   }
   advance() {
@@ -408,14 +414,18 @@ export class Blackjack extends Game {
   }
   display(me: number) {
     const finished = !!this.result;
-    const states = this.states;
+    // Mark early 21s for their holders without advertising a future seat's
+    // exact score by showing it as held before that seat's nominal turn.
+    const states = this.states.map((state, i) =>
+      !finished && i > this.turn && i !== me ? "playing" : state,
+    );
     return {
       headline: finished
         ? "모두의 카드 공개"
         : states[me] === "bust"
           ? "21점 초과"
           : states[me] === "held"
-            ? "점수 확정"
+            ? "내 점수 확정 · 다른 참가자가 진행 중"
             : this.turn === me
               ? "받을지, 멈출지 고르세요"
               : "친구가 고르는 중",
