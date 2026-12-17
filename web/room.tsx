@@ -160,6 +160,28 @@ export function Room({
   const sound = useTableSound();
   const screen = useRoomFullscreen(!!t);
   const immersive = screen.mode !== "normal";
+  const toolbar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = screen.ref.current;
+    const header = toolbar.current;
+    if (!immersive || !stage || !header) return;
+    const measure = () => {
+      stage.style.setProperty(
+        "--room-toolbar",
+        header.getBoundingClientRect().height + "px",
+      );
+    };
+    measure();
+    const watcher =
+      typeof ResizeObserver === "function"
+        ? new ResizeObserver(measure)
+        : undefined;
+    watcher?.observe(header);
+    return () => {
+      watcher?.disconnect();
+      stage.style.removeProperty("--room-toolbar");
+    };
+  }, [immersive, screen.ref]);
   const screenLabel =
     screen.mode === "focus"
       ? "집중 모드 종료"
@@ -250,13 +272,14 @@ export function Room({
       onPointerDownCapture={sound.unlock}
       onKeyDownCapture={sound.unlock}
     >
-      <div className="roomTitle">
+      <div className="roomTitle" ref={toolbar}>
         <div className="roomName">
           <small>{solo ? "연습 테이블" : "테이블 " + s.code}</small>
           <h1>{g.name}</h1>
         </div>
         {!solo && <Share code={s.code} />}
         <div className="roomTools" role="group" aria-label="테이블 도구">
+          {immersive && <Rules game={game} inPlay={!!active} />}
           {t && (
             <button
               className="roomScreenToggle"
@@ -425,7 +448,7 @@ export function Room({
             </span>
           </h3>
           {!t && <Roster s={s} send={send} />}
-          <Rules game={game} inPlay={!!active} />
+          {!immersive && <Rules game={game} inPlay={!!active} />}
           {mine && active && (
             <button className="ghost wide" disabled={locked} onClick={cancel}>
               현재 판 중단하기

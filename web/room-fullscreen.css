@@ -27,7 +27,11 @@
     max(env(safe-area-inset-right), 16px);
   padding-bottom: max(env(safe-area-inset-bottom), 16px);
   scrollbar-gutter: stable;
-  scroll-padding-top: calc(80px + env(safe-area-inset-top));
+  --game-vertical: calc(
+    100dvh - var(--room-toolbar, 70px) - max(14px, env(safe-area-inset-bottom))
+  );
+  --board-fit: max(235px, min(880px, calc(var(--game-vertical) - 159px)));
+  scroll-padding-top: calc(var(--room-toolbar, 70px) + 8px);
 }
 .roomStage[data-fullscreen="focus"] {
   position: fixed;
@@ -42,7 +46,7 @@ html.roomFocusOn .frame > :not(.roomStage) {
   visibility: hidden;
 }
 .roomStage.immersive > :not(.roomTitle) {
-  max-width: 1320px;
+  max-width: none;
   margin-inline: auto;
 }
 .roomStage.immersive .roomTitle {
@@ -53,7 +57,7 @@ html.roomFocusOn .frame > :not(.roomStage) {
   border: 0;
   border-bottom: 1px solid #927858;
   margin-inline: auto;
-  max-width: 1320px;
+  max-width: none;
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
 }
 .roomStage.immersive .roomName small {
@@ -90,8 +94,174 @@ html.roomFocusOn .frame > :not(.roomStage) {
 .roomStage.immersive .hasTable .rosterPanel {
   border-color: #786b50;
 }
-.roomStage.immersive .play:not(.yacht) {
-  width: min(100%, 1120px);
+/* Fullscreen must use the available table, not only hide the application chrome. */
+.roomStage.immersive .room.hasTable {
+  width: 100%;
+}
+.roomStage.immersive .room.hasTable .play[data-game] {
+  width: 100%;
+  max-width: none;
+}
+.roomStage.immersive .roomTools .ruleTrigger {
+  min-height: 42px;
+  padding: 7px 10px;
+  margin: 0;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.roomStage.immersive .play[data-game] .felt {
+  min-height: max(320px, calc(var(--game-vertical) - 49px));
+  padding: clamp(8px, 1.5vw, 20px);
+}
+.roomStage.immersive .play[data-game] .felt > .tableBody {
+  justify-content: center;
+}
+.roomStage.immersive .play :is(.gomokuScene, .chessFrame, .janggiFrame) {
+  width: min(100%, var(--board-fit));
+  max-width: none;
+}
+.roomStage.immersive .play .janggiFrame {
+  width: min(100%, calc(var(--board-fit) * 0.9));
+}
+.roomStage.immersive .play .yutArea {
+  width: min(100%, calc(var(--board-fit) + 206px));
+  max-width: none;
+}
+.roomStage.immersive .play .yutBoard {
+  max-width: var(--board-fit);
+}
+.roomStage.immersive .play[data-game="yacht"] {
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 29%);
+}
+.roomStage.immersive .play .yachtStation {
+  width: min(100%, clamp(440px, calc(67dvh + 120px), 980px));
+}
+.roomStage.immersive .play .yachtStation .dice {
+  width: min(100%, 690px);
+}
+.roomStage.immersive .play .yachtStation .die {
+  max-width: min(100%, 96px);
+  width: clamp(40px, 7vw, 86px);
+}
+.roomStage.immersive .play .tableBody .selfSeat {
+  width: min(100%, 1330px);
+}
+.roomStage.immersive .play .hand .card {
+  width: clamp(48px, min(5.5vw, 8dvh), 91px);
+}
+.roomStage.immersive
+  .play
+  :is(
+    .dealerScene,
+    .studScene,
+    .sevenScene,
+    .shedScene,
+    .dominoScene,
+    .maidStage
+  ) {
+  width: min(100%, clamp(450px, calc(65dvh + 240px), 1140px));
+}
+.roomStage.immersive .play :is(.dealerScene, .shedScene) .center .card {
+  width: clamp(49px, min(6.4vw, 10dvh), 98px);
+}
+.roomStage.immersive .play :is(.shedScene) :is(.stackedDeck, .discardPad) {
+  max-width: 120px;
+  width: auto;
+  min-width: fit-content;
+}
+.roomStage.immersive .play .heartScene {
+  width: min(100%, clamp(440px, 69dvh, 780px));
+}
+.roomStage.immersive .play .trickWell .wellCard {
+  width: clamp(39px, min(6.4vw, 10dvh), 78px);
+}
+.roomStage.immersive .play .trickWell .card {
+  width: min(100%, 70px);
+  max-width: 70px;
+}
+@media (min-width: 900px), (orientation: landscape) and (min-width: 560px) {
+  .roomStage.immersive .play[data-layout="board"] > .felt {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(170px, 1.1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "stage brief"
+      "stage seats"
+      "stage note"
+      "stage verdict"
+      "stage dock"
+      "stage .";
+    align-items: start;
+  }
+  .roomStage.immersive .play[data-game] .felt {
+    --board-fit: max(214px, min(930px, calc(var(--game-vertical) - 140px)));
+  }
+  .roomStage.immersive .play[data-layout="board"] {
+    --board-fit: max(214px, min(930px, calc(var(--game-vertical) - 140px)));
+  }
+  .roomStage.immersive .play[data-layout="board"] .fieldTop {
+    grid-area: brief;
+  }
+  .roomStage.immersive .play[data-layout="board"] .tableSeats {
+    grid-area: seats;
+    width: 100%;
+  }
+  .roomStage.immersive .play[data-layout="board"] .note {
+    grid-area: note;
+  }
+  .roomStage.immersive .play[data-layout="board"] .winner {
+    grid-area: verdict;
+  }
+  .roomStage.immersive .play[data-layout="board"] .tableBody {
+    grid-area: stage;
+    align-self: center;
+  }
+  .roomStage.immersive .play[data-layout="board"] .dock {
+    grid-area: dock;
+    position: static;
+    flex-wrap: wrap;
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 510px) and (min-width: 560px) {
+  .roomStage.immersive .play[data-game] .felt {
+    --board-fit: max(210px, min(440px, calc(var(--game-vertical) - 74px)));
+    min-height: max(258px, calc(var(--game-vertical) - 36px));
+  }
+  .roomStage.immersive .play[data-layout="board"] .fieldTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .roomStage.immersive .play[data-layout="board"] .fieldTop .turn {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .roomStage.immersive
+    .play[data-layout="table"][data-local-turn="true"]
+    .dock {
+    position: fixed;
+    z-index: 3;
+    inset: auto 0 0;
+    margin: 0;
+    padding: 5px max(9px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+    background: #1d2c26;
+  }
+  .roomStage.immersive .room.hasTable {
+    padding-bottom: max(56px, env(safe-area-inset-bottom));
+  }
+  .roomStage.immersive .play .duelFrame {
+    gap: 4px;
+  }
+  .roomStage.immersive .play .duelFrame :is(.duelPlate, .duelNotation) {
+    min-height: 29px;
+  }
+  .roomStage.immersive .play[data-game="yacht"] {
+    grid-template-columns: minmax(0, 1fr) minmax(218px, 35%);
+  }
 }
 @media (max-width: 700px) {
   .roomScreenToggle,
@@ -108,8 +278,48 @@ html.roomFocusOn .frame > :not(.roomStage) {
       max(env(safe-area-inset-right), 7px);
     scrollbar-gutter: auto;
   }
+  .roomStage.immersive {
+    --board-fit: max(228px, min(540px, calc(var(--game-vertical) - 124px)));
+  }
   .roomStage.immersive .roomTitle {
     padding-inline: 4px;
+  }
+  .roomStage.immersive .roomName {
+    min-width: 80px;
+    flex: 1 1 90px;
+  }
+  .roomStage.immersive .roomName h1 {
+    font-size: clamp(17px, 5.6vw, 23px);
+    line-height: 1.16;
+    word-break: keep-all;
+  }
+  .roomStage.immersive .roomTools .ruleTrigger {
+    flex: none;
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 7px;
+  }
+  .roomStage.immersive .roomTools .ruleTrigger span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .roomStage.immersive .play[data-game] .felt {
+    padding: 8px 9px;
+  }
+  .roomStage.immersive .play[data-game="yacht"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roomStage.immersive .play .yachtStation .die {
+    width: min(100%, clamp(37px, 11vw, 65px));
+  }
+  .roomStage.immersive .play .hand .card {
+    width: clamp(40px, 12vw, 61px);
   }
   .roomStage.immersive .dock {
     padding-left: max(9px, env(safe-area-inset-left));

@@ -331,6 +331,7 @@ export function Playfield({
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
   const inactive = !!t.result;
+  const boardTable = !!(t.grid || t.duel || t.yut);
   const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
   const actions = { move, locked };
@@ -338,6 +339,7 @@ export function Playfield({
     <section
       className={"play " + (t.sheet ? "yacht" : "")}
       data-game={s.game}
+      data-layout={boardTable ? "board" : "table"}
       data-finished={inactive}
       data-local-turn={mine}
     >
