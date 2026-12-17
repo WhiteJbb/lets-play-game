@@ -1,18 +1,25 @@
 import { test, expect, type Page } from "@playwright/test";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import express from "express";
+import { createApp } from "../server/app.ts";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-async function register(page: Page, username: string) {
-  await page.goto("/");
+async function register(
+  page: Page,
+  username: string,
+  origin = "/",
+  signupCode = process.env.HANPAN_TEST_INVITE!,
+) {
+  await page.goto(origin);
   await button(page, "로그인").click();
   await button(page, "회원가입").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("아이디").fill(username);
   await dialog.getByLabel("비밀번호").fill("local test user passphrase");
-  await dialog
-    .getByLabel("가입 초대 코드")
-    .fill(process.env.HANPAN_TEST_INVITE!);
+  await dialog.getByLabel("가입 초대 코드").fill(signupCode);
   await button(page, "가입하기").click();
   await expect(dialog.getByRole("heading", { name: "내 전적" })).toBeVisible();
   await button(page, "계정 창 닫기").click();
@@ -158,9 +165,22 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
   const tag = Date.now().toString(36);
   const host = "seat_" + tag;
   const friend = "buddy_" + tag;
+  // This test adds two real registrations. Keep its accounts separate from
+  // the shared smoke server's production signup quota and from other tests.
+  const signupCode = randomBytes(32).toString("base64url");
+  const { app, server, stop } = createApp({
+    dbPath: ":memory:",
+    signupInviteCode: signupCode,
+  });
+  app.use(express.static("dist"));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
   try {
-    await register(page, host);
-    await register(second, friend);
+    const address = server.address();
+    if (!address || typeof address !== "object") throw Error("fixture server");
+    const origin = "http://127.0.0.1:" + address.port;
+    await register(page, host, origin, signupCode);
+    await register(second, friend, origin, signupCode);
     const card = page.getByRole("button", { name: /^원카드 2/ });
     await card.click();
     await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
@@ -244,6 +264,7 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     await expect(toolbar).toBeFocused();
   } finally {
     if (!second.isClosed()) await second.close();
+    await stop();
   }
 });
 
