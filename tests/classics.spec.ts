@@ -55,6 +55,11 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     const b = await join("망고");
     await choose("chess");
     await start();
+    await a.setViewportSize({ width: 1280, height: 880 });
+    await expect(a.locator(".chessFrame")).toBeVisible();
+    await a
+      .locator(".felt")
+      .screenshot({ path: info.outputPath("chess-pc.png") });
     await act(a, "f2", "f3");
     await expect(cell(b, "e7")).toBeEnabled();
     await b.reload();
@@ -65,6 +70,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
       .screenshot({ path: info.outputPath("chess-phone.png") });
     await act(b, "d8", "h4");
     await expect(a.locator(".winner")).toContainText("체크메이트");
+    await a.screenshot({ path: info.outputPath("chess-result-pc.png") });
     await expect(a.locator(".matchRecord")).toContainText("전적 저장");
     await fits(b);
     await btn(a, "대기실").click();
@@ -72,6 +78,9 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await start();
     await act(a, "a4", "a5");
     await expect(cell(b, "a7")).toBeEnabled();
+    await b.setViewportSize({ width: 320, height: 796 });
+    await b.keyboard.press("Tab");
+    await expect(b.getByRole("group", { name: "장기판" })).toBeVisible();
     await b
       .locator(".felt")
       .screenshot({ path: info.outputPath("janggi-phone.png") });
@@ -85,6 +94,8 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await expect(btn(a, "1명 더 필요해요")).toBeDisabled();
     await join("달빛");
     await start();
+    await expect(a.getByRole("group", { name: "윷판" })).toBeVisible();
+    await expect(a.getByLabel("팀별 완주")).toContainText("0/4");
     do {
       const rev = await a.locator("main").getAttribute("data-revision");
       await btn(a, "윷 던지기").click();
@@ -92,13 +103,16 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
         "data-revision",
         rev!,
       );
-    } while (await btn(a, "윷 던지기").isVisible());
+    } while (
+      (await a.locator(".fieldTop strong").textContent())?.includes("던지세요")
+    );
     await btn(a, /새 말 꺼내기/).click();
     await a
       .locator(".felt")
       .screenshot({ path: info.outputPath("yut-pc.png") });
     await a.locator(".yutChoices button").first().click();
     await expect(c.locator(".bluePawn")).toHaveCount(1);
+    await c.setViewportSize({ width: 390, height: 844 });
     await fits(c);
     await c
       .locator(".felt")
@@ -107,6 +121,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await choose("oldmaid");
     await start();
     await expect(a.locator(".fieldTop")).toContainText("뽑기");
+    await expect(b.getByLabel("도둑잡기 뽑기대")).toBeVisible();
     const pages = [a, ...guests];
     const draw = async () => {
       const actor =

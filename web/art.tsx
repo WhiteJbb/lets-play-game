@@ -142,7 +142,6 @@ export function Cover({ id }: { id: Id }) {
   const [bg, accent] = palettes[id] ?? ["#e4d5bb", "#66583f"];
   const cards: Partial<Record<Id, string[]>> = {
     one: ["Q♠", "A♥"],
-    oldmaid: ["Q♣", "Q♦", "Q♠"],
     stud: ["K♦", "K♠", "K♥"],
     blackjack: ["A♠", "J♦"],
     sevens: ["6♣", "7♦", "8♠"],
@@ -178,59 +177,210 @@ export function Cover({ id }: { id: Id }) {
           <Face x={118} y={54} a={14} num={6} size={39} />
         </>
       )}
-      {id === "yut" &&
-        [0, 1, 2, 3].map((i) => (
-          <g
-            key={i}
-            transform={`translate(${65 + i * 20} 48) rotate(${i * 7 - 12})`}
-          >
+      {id === "yut" && (
+        <>
+          <g transform="translate(61 48) rotate(-9)" stroke="#995648">
             <rect
-              width="15"
-              height="68"
-              rx="6"
+              x="-34"
               y="-34"
-              x="-7"
-              fill={i === 1 ? "#bd7539" : "#f8e2ac"}
-              stroke="#834f29"
+              width="68"
+              height="68"
+              rx="4"
+              fill="#8e473a"
+              stroke="#693627"
             />
-            {i !== 1 && (
+            <rect x="-30" y="-30" width="60" height="60" fill="#efdbb3" />
+            <path
+              d="M-23 -23H23V23H-23ZM-23 -23L23 23M23 -23L-23 23"
+              fill="none"
+            />
+            {[
+              [-23, -23],
+              [-23, 23],
+              [23, -23],
+              [23, 23],
+              [0, 0],
+              [-12, -12],
+              [12, 12],
+              [-12, 12],
+              [12, -12],
+              [0, -23],
+              [-23, 0],
+              [23, 0],
+              [0, 23],
+            ].map(([x, y], i) => (
+              <circle
+                key={i}
+                cx={x}
+                cy={y}
+                r={i <= 4 ? 3.3 : 2.15}
+                fill={i === 8 ? "#4d7074" : "#eed3a4"}
+              />
+            ))}
+          </g>
+          {[0, 1, 2, 3].map((i) => (
+            <g
+              key={i}
+              transform={`translate(${103 + i * 15} ${46 + i * 1.8}) rotate(${i * 11 - 9})`}
+            >
+              <rect
+                width="11"
+                height="62"
+                rx="4"
+                y="-27"
+                x="-5"
+                fill="#b48557"
+              />
+              <rect
+                width="11"
+                height="61"
+                rx="4"
+                y="-29"
+                x="-5"
+                fill={i === 1 ? "#b27446" : "#fae2b5"}
+                stroke="#835437"
+              />
+              {i !== 1 && (
+                <path
+                  d="M-2 -20L3 -15M-2 -15L3 -20M-2 19L3 24M-2 24L3 19"
+                  stroke="#8f4634"
+                  strokeWidth="1.35"
+                />
+              )}
+            </g>
+          ))}
+        </>
+      )}
+      {id === "chess" && (
+        <>
+          <g transform="translate(36 76) skewX(-26)">
+            <rect
+              x="0"
+              y="-27"
+              width="124"
+              height="37"
+              rx="3"
+              fill="#593c2e"
+              stroke="#9a7652"
+            />
+            {Array.from({ length: 24 }, (_, i) => (
+              <rect
+                key={i}
+                x={3 + (i % 8) * 14.75}
+                y={-24 + Math.floor(i / 8) * 10}
+                width="14.75"
+                height="10"
+                fill={(i + Math.floor(i / 8)) % 2 ? "#8e684b" : "#efd6ab"}
+              />
+            ))}
+          </g>
+          <path
+            transform="translate(79 43) scale(.89)"
+            fill="#292824"
+            stroke="#f7dfb4"
+            strokeWidth="1.4"
+            d="M-17 20Q-12 13 -11 -7 Q-23 -14 -17 -24 L-4 -17 V-24 H-10 V-30 H-4 V-36 H4 V-30 H10 V-24 H4 V-17 L17 -24 Q23 -14 11 -7 Q12 13 17 20 L20 26 H-20ZM-21 27H21L23 34H-23Z"
+          />
+          <path
+            transform="translate(114 53) scale(.8)"
+            fill="#fff2d7"
+            stroke="#423328"
+            strokeWidth="1.8"
+            d="M-17 18Q-14 3 2 -7L-3 -12L-11 -6L-18 -9L-16 -18L-5 -26L-3 -34L7 -28L14 -29Q22 -13 17 18ZM-18 18H18L21 26H-21Z M-2 -20H.5M9 -22Q17 -10 9 4"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+      {id === "janggi" && (
+        <>
+          <g transform="translate(45 17)" stroke="#946542" strokeWidth=".9">
+            <path
+              d="M0 0H100V61H0Z M20 0V61M40 0V61M60 0V61M80 0V61M0 20H100M0 40H100 M20 0L80 61M80 0L20 61"
+              fill="none"
+            />
+          </g>
+          {["楚", "漢"].map((name, i) => (
+            <g
+              key={name}
+              transform={`translate(${69 + i * 51} ${43 + i * 11}) rotate(${i ? 7 : -10})`}
+            >
               <path
-                d="M-4 -22L4 -14M-4 -14L4 -22M-4 22L4 14M-4 14L4 22"
-                stroke="#98462e"
+                d="M-11 -25H11L25 -11V12L11 26H-11L-25 12V-11Z"
+                fill="#885637"
+                stroke="#684226"
                 strokeWidth="2"
               />
-            )}
-          </g>
-        ))}
-      {id === "chess" && (
-        <path
-          transform="translate(95 47)"
-          fill="#1e382b"
-          d="M-17 16Q-12 11 -11 -5 Q-23 -14 -17 -24 L-4 -17 V-24 H-10 V-30 H-4 V-36 H4 V-30 H10 V-24 H4 V-17 L17 -24 Q23 -14 11 -5 Q12 11 17 16 L20 21 V26 H-20 V21ZM-24 30H24V36H-24Z"
-        />
+              <path
+                d="M-11 -28H11L24 -15V8L11 21H-11L-24 8V-15Z"
+                fill={i ? "#efc99a" : "#f6deb0"}
+                stroke="#a37148"
+                strokeWidth="1.5"
+              />
+              <text
+                textAnchor="middle"
+                y="8.5"
+                fontWeight="800"
+                fontFamily="serif"
+                fontSize="30"
+                fill={i ? "#94362a" : "#235b54"}
+              >
+                {name}
+              </text>
+            </g>
+          ))}
+        </>
       )}
-      {id === "janggi" &&
-        ["楚", "漢"].map((name, i) => (
-          <g
-            key={name}
-            transform={`translate(${68 + i * 54} ${43 + i * 10}) rotate(${i ? 7 : -10})`}
-          >
-            <path
-              d="M-12 -28H12L28 -12V12L12 28H-12L-28 12V-12Z"
-              fill="#fff1ce"
-              stroke="#9f6637"
-              strokeWidth="3"
-            />
-            <text
-              textAnchor="middle"
-              y="12"
-              fontSize="34"
-              fill={i ? "#b63827" : "#145846"}
+      {id === "oldmaid" && (
+        <>
+          <path
+            d="M27 59Q95 15 163 59L155 76Q95 43 35 76Z"
+            fill="#79444b"
+            stroke="#5f3540"
+          />
+          {[-1, 0, 1].map((position, i) => (
+            <g
+              key={i}
+              transform={`translate(${71 + position * 25} ${48 + position * 4}) rotate(${position * 17 - 12})`}
             >
-              {name}
-            </text>
-          </g>
-        ))}
+              <rect
+                width="39"
+                height="61"
+                x="-18"
+                y="-28"
+                rx="4"
+                fill="#3f2730"
+                opacity=".5"
+              />
+              <rect
+                width="39"
+                height="61"
+                x="-19"
+                y="-31"
+                rx="4"
+                stroke="#e9bd77"
+                fill="#623449"
+              />
+              <path
+                d="M-14-26h29v50h-29Z M0-22L13-1 0 20-13-1Z"
+                fill="none"
+                stroke="#e5b777"
+              />
+              <circle cy="-1" r="7" fill="#452b36" stroke="#be976d" />
+              <text
+                y="1.6"
+                textAnchor="middle"
+                fontWeight="800"
+                fontFamily="serif"
+                fontSize="7"
+                fill="#ebca8e"
+              >
+                05
+              </text>
+            </g>
+          ))}
+          <Paper x={117} y={48} a={24} r="Q" s="♠" />
+        </>
+      )}
       {id === "gomoku" && (
         <g transform="translate(95 47) rotate(-8)">
           {[-32, -16, 0, 16, 32].map((n) => (
