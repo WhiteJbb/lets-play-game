@@ -68,7 +68,7 @@ const option = (id:string,label:string,effect:JourneyEffect,requires?:JourneyCon
   ({id,label,effect,require:requires});
 export const JOURNEY_TEST_EVENTS: readonly JourneyEvent[] = [
   held("repair-cover","수리비 보장권","차 수리비 사건이 나오면 이 카드 한 장으로 청구액을 없앨 수 있어요.","repair"),
-  held("career-letter","이직 추천서","내 차례에 회전판을 돌리기 전에 새 직업 두 가지를 비교해요.","career"),
+  held("career-letter","이직 추천서","내 차례에 회전판을 돌리기 전에 현재 직업을 뺀 같은 진로의 카드에서 한 장을 뽑아요.","career"),
   immediate("repair-bill","차량 수리비","강변에서 멈춘 차를 견인했어요. 수리비 300이 나왔어요.",{cash:-300},undefined,"repair"),
   choose("night-sign","야시장 간판 의뢰","직접 만들거나 솜씨 좋은 사람을 연결할 수 있어요.",[
     option("build","직접 제작 · 350 받기",{cash:350},{skill:2}),option("broker","제작자 연결 · 150 받기",{cash:150}),

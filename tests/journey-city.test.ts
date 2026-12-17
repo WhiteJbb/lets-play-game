@@ -10,7 +10,11 @@ import {
   JOURNEY_START,
   JOURNEY_END,
 } from "../shared/journey-city.ts";
-import { JOURNEY_TEST_EVENTS } from "../shared/journey-content.ts";
+import {
+  JOURNEY_HOMES,
+  JOURNEY_JOBS,
+  JOURNEY_TEST_EVENTS,
+} from "../shared/journey-content.ts";
 
 const names = ["솔", "별", "연우", "민트", "도하", "유자"];
 const fixed = (faces: number[], events: typeof JOURNEY_TEST_EVENTS = []) =>
@@ -369,7 +373,7 @@ test("career choice is stable before acceptance, and prior work remains in the a
   assert(use);
   act(g, use);
   const choices = view(g).pending!.options.filter((o) => o.id !== "later");
-  assert.equal(choices.length, 2);
+  assert.equal(choices.length, 9);
   assert(
     !choices.some((o) =>
       /사진사|회계|photographer|bookkeeper/.test(JSON.stringify(o)),
@@ -437,15 +441,122 @@ test("house budget: cannot buy with zero cash, may skip without borrowing", () =
   game.players[0].cash = 0;
   act(game, "journeyRoll");
   const offer = view(game).pending?.options ?? [];
-  assert.equal(offer.length, 3);
-  assert(
-    offer
-      .slice(0, 2)
-      .every((house) => house.blocked && house.loan === undefined),
-  );
-  for (const house of offer.slice(0, 2)) assert(!game.act(0, house.key));
+  assert.equal(offer.length, 4);
+  const homes = offer.filter((option) => option.id !== "skip");
+  assert(homes.every((house) => house.blocked && house.loan === undefined));
+  for (const house of homes) assert(!game.act(0, house.key));
   act(game, "journeyPick:skip");
   assert.equal(game.players[0].debt, 0);
   assert.equal(game.players[0].home, undefined);
   assert.equal(view(game).pending?.kind, "path");
+});
+
+test("full neutral career positions cover every role in either path; selection is private until reveal", () => {
+  for (const [lane, track] of [
+    ["A", "work"],
+    ["B", "college"],
+  ] as const) {
+    const pool = JOURNEY_JOBS.filter((job) => job.track === track);
+    const found = [];
+    for (let i = 0; i < pool.length; i++) {
+      const game = new JourneyCity(names.slice(0, 2), {
+        events: [],
+        random: (min) => min,
+      });
+      act(game, "journeyPath:" + lane);
+      place(game, "J1-C05");
+      act(game, "journeyRoll");
+      const pending = view(game, 0).pending!;
+      assert.equal(pending.kind, "job");
+      assert.equal(pending.options.length, 10);
+      assert.deepEqual(view(game, 1).pending?.options, []);
+      assert.deepEqual(game.view(1).moves, []);
+      assert.equal(view(game, 1).players[0].job, undefined);
+      assert.equal(
+        view(game, 0).cards.filter((c) => c.kind === "job").length,
+        0,
+      );
+      for (const [slot, item] of pending.options.entries()) {
+        assert.deepEqual(Object.keys(item).sort(), ["id", "key", "label"]);
+        assert.equal(item.label, `직업 카드 ${slot + 1}번 뽑기`);
+        assert.match(item.key, /^journeyPick:career-[^:]+-\d+$/u);
+        assert.ok(
+          pool.every(
+            (job) =>
+              !item.key.includes(job.id) && !item.label.includes(job.title),
+          ),
+        );
+      }
+      const chosen = pending.options[i];
+      assert(!game.act(1, chosen.key));
+      assert(!game.act(0, "journeyPick:" + pool[i].id));
+      act(game, chosen.key);
+      found.push(view(game, 0).players[0].job?.id);
+      assert.equal(view(game, 0).players[0].salary, pool[i].salary);
+      assert.equal(
+        view(game, 0).cards.filter((c) => c.kind === "job").length,
+        1,
+      );
+      assert.equal(
+        view(game, 1).cards.filter((c) => c.kind === "job").length,
+        0,
+      );
+      assert(!game.act(0, chosen.key));
+    }
+    assert.deepEqual(
+      found,
+      pool.map((job) => job.id),
+    );
+    const shuffled = new JourneyCity(names.slice(0, 2), {
+      events: [],
+      random: (_min, max) => (max === 11 ? 1 : max - 1),
+    });
+    act(shuffled, "journeyPath:" + lane);
+    place(shuffled, "J1-C05");
+    act(shuffled, "journeyRoll");
+    const slots = view(shuffled).pending!.options;
+    assert.equal(slots.length, 10);
+    act(shuffled, slots[0].key);
+    assert.equal(view(shuffled).players[0].job?.id, pool.at(-1)?.id);
+  }
+});
+
+test("all 12 face-up home types remain available; cash-only gallery rejects a stale expensive purchase", () => {
+  const game = new JourneyCity(names.slice(0, 2), {
+    events: [],
+    random: (min) => min,
+  });
+  act(game, "journeyPath:A");
+  place(game, "J3-C05");
+  game.players[0].cash = 2200;
+  game.players[1].home = {
+    id: "green",
+    title: "온실이 딸린 집",
+    sale: [1500, 1950],
+  };
+  act(game, "journeyRoll");
+  const options = view(game, 0).pending!.options;
+  assert.equal(options.length, 13);
+  assert.deepEqual(
+    options.filter((o) => o.id !== "skip").map((o) => o.id),
+    JOURNEY_HOMES.map((h) => h.id),
+  );
+  const green = options.at(-2)!;
+  assert.equal(green.id, "green");
+  assert.deepEqual(green.homeSale, [1500, 1950]);
+  assert.deepEqual(view(game, 1).pending?.options, []);
+  assert.equal(green.loan, undefined);
+  assert(!game.act(1, green.key));
+  game.players[0].cash = 1649;
+  assert.equal(
+    view(game, 0).pending!.options.find((o) => o.id === "green")?.blocked,
+    true,
+  );
+  assert(!game.act(0, green.key));
+  assert.equal(game.players[0].cash, 1649);
+  game.players[0].cash = 1650;
+  act(game, green.key);
+  assert.equal(view(game, 0).players[0].cash, 0);
+  assert.equal(view(game, 0).players[0].home?.id, "green");
+  assert.equal(view(game, 0).debt, 0);
 });

@@ -82,14 +82,20 @@ export function JourneyDecisionCards({
         <h3 id={heading}>{decision.title}</h3>
         <p id={note}>
           {job
-            ? "뒤집은 한 장으로 직업과 급여가 정해져요."
+            ? `이 진로의 카드 ${offer.length}장 · 뒷면 한 장을 뒤집어 직업과 급여를 확정하세요.`
             : reveal
               ? "뽑은 직업이 내 카드에 들어왔어요."
-              : `내 현금 ${money(wallet)} · 현금으로 낼 수 있는 집만 살 수 있어요.`}
+              : `전체 ${offer.length}채 · 구매 가능 ${offer.filter((home) => !home.blocked).length}채 · 내 현금 ${money(wallet)}`}
         </p>
       </header>
       {job ? (
-        <div className="journeyCareerFan" data-size={offer.length}>
+        <div
+          className="journeyCareerFan"
+          data-size={offer.length}
+          role="group"
+          aria-label="섞인 직업 카드"
+          style={{ "--fan-count": offer.length } as CSSProperties}
+        >
           {offer.map((option, index) => (
             <button
               type="button"
@@ -102,14 +108,15 @@ export function JourneyDecisionCards({
               onClick={() => choose(option.key)}
               style={
                 {
-                  "--fan-tilt": `${(index - (offer.length - 1) * 0.5) * 16}deg`,
+                  "--fan-tilt": `${Math.max(-13, Math.min(13, (index - (offer.length - 1) * 0.5) * 3))}deg`,
+                  "--fan-lift": `${Math.abs(index - (offer.length - 1) * 0.5) * 3}px`,
+                  "--fan-tight-tilt": `${((index % 5) - Math.min(4, offer.length - 1 - 5 * Math.floor(index / 5)) * 0.5) * 5}deg`,
                 } as CSSProperties
               }
             >
               <JourneyCardArtwork kind="back" />
-              <span>
-                <small>직업 카드</small>
-                <strong>{index + 1}번 뽑기</strong>
+              <span aria-hidden="true">
+                <strong>{index + 1}</strong>
               </span>
             </button>
           ))}
@@ -144,7 +151,11 @@ export function JourneyDecisionCards({
           )}
         </>
       ) : (
-        <div className="journeyHouseChoices">
+        <div
+          className="journeyHouseChoices"
+          role="group"
+          aria-label="전체 주택 목록"
+        >
           {offer.map((option) => {
             const price = -(option.cash ?? 0);
             const balance = wallet - price;

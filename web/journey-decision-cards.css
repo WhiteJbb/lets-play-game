@@ -370,3 +370,115 @@
   align-items: center;
   margin-inline: auto;
 }
+
+/* The deck is a continuous row on PC. The numbered hit areas never overlap;
+   only the decorative card backs angle and rise like cards on felt. */
+.journeyDecisionModal:is(
+  [data-journey-prompt="job"],
+  [data-journey-prompt="home"]
+) {
+  width: min(880px, calc(100vw - 24px));
+}
+.journeyCareerFan {
+  display: grid;
+  grid-template-columns: repeat(var(--fan-count), minmax(0, 82px));
+  gap: clamp(4px, 0.8vw, 9px);
+  align-items: end;
+  padding: 12px 10px 8px;
+  margin: 0 auto;
+}
+.journeyDecisionCards .journeyCareerBack {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  padding: var(--fan-lift) 2px 1px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  transform: none;
+  isolation: isolate;
+}
+.journeyDecisionCards
+  .journeyCareerBack:is(:hover, :focus-visible):not(:disabled) {
+  transform: none;
+  box-shadow: none;
+  z-index: 1;
+  color: #fff1ce;
+}
+.journeyCareerBack .journeyCardArtwork {
+  width: 100%;
+  aspect-ratio: 0.62;
+  border: 1px solid #d3b17c;
+  border-radius: 5px;
+  box-shadow:
+    0 4px 0 #0b1c14,
+    0 7px 11px #07151076;
+  transform: rotate(var(--fan-tilt));
+  transform-origin: 50% 90%;
+  transition:
+    transform 160ms ease-out,
+    filter 160ms ease-out;
+  pointer-events: none;
+}
+.journeyCareerBack:is(:hover, :focus-visible):not(:disabled)
+  .journeyCardArtwork {
+  transform: translateY(-7px) rotate(0deg);
+  filter: brightness(1.14);
+}
+.journeyCareerBack > span:last-child {
+  padding: 8px 0 1px;
+}
+.journeyCareerBack strong {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  background: #263e31;
+  color: #f6e8c7;
+  border: 1px solid #9c8b65;
+  border-radius: 50%;
+  font: 760 13px/1 var(--type-utility, sans-serif);
+}
+.journeyCareerBack:focus-visible strong {
+  background: #f4dba4;
+  color: #182b21;
+}
+.journeyDecisionCards .journeyHouseChoices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-height: min(410px, 52dvh);
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: #b79d73 #263b31;
+  padding: 2px 6px 4px 2px;
+  scroll-padding: 8px;
+  align-items: stretch;
+}
+.journeyDecisionCards .journeyHouseFace .journeyCardArtwork {
+  aspect-ratio: 2.25;
+}
+.journeyDecisionCards .journeyHouseFace button {
+  min-height: 44px;
+}
+@media (max-width: 680px) {
+  .journeyCareerFan {
+    grid-template-columns: repeat(min(var(--fan-count), 5), minmax(0, 76px));
+    row-gap: 8px;
+    padding: 5px 8px 6px;
+  }
+  .journeyDecisionCards .journeyCareerBack {
+    padding-top: 3px;
+  }
+  .journeyCareerBack .journeyCardArtwork {
+    aspect-ratio: 0.76;
+    transform: rotate(var(--fan-tight-tilt));
+  }
+  .journeyDecisionCards .journeyHouseChoices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journeyCareerBack .journeyCardArtwork {
+    transition: none;
+  }
+}

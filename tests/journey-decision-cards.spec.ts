@@ -28,7 +28,6 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
   let game: JourneyCity | undefined;
   start.journey = (names) => {
     game = new JourneyCity(names, {
-      starter: true,
       events: [],
       random: (min) => min,
     });
@@ -124,14 +123,16 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
           return (
             Math.abs(rect.left + rect.width / 2 - innerWidth / 2) <= 2 &&
             Math.abs(rect.top + rect.height / 2 - innerHeight / 2) <= 2 &&
-            [...node.querySelectorAll("button")].every((button) => {
-              const r = button.getBoundingClientRect();
-              return (
-                r.top >= rect.top &&
-                r.bottom <= rect.bottom &&
-                r.bottom <= innerHeight
-              );
-            }) &&
+            [...node.querySelectorAll("button")]
+              .filter((button) => !button.closest(".journeyHouseChoices"))
+              .every((button) => {
+                const r = button.getBoundingClientRect();
+                return (
+                  r.top >= rect.top &&
+                  r.bottom <= rect.bottom &&
+                  r.bottom <= innerHeight
+                );
+              }) &&
             node.scrollHeight <= node.clientHeight + 1
           );
         }),
@@ -157,14 +158,15 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     await wheel.press("Enter");
     const job = page.locator('[data-journey-decision="job"]');
     const options = job.locator(".journeyCareerBack");
-    await expect(options).toHaveCount(2);
+    await expect(options).toHaveCount(10);
+    await expect(job).toContainText("카드 10장");
     await fit("job");
     await expect(modal.locator(".journeyDecisionReason")).toContainText(
       "필수 정차 · 첫 직업",
     );
-    await expect(job.locator('[data-journey-art="card-back"]')).toHaveCount(2);
+    await expect(job.locator('[data-journey-art="card-back"]')).toHaveCount(10);
     await expect(job.locator('[data-journey-art^="job-"]')).toHaveCount(0);
-    await expect(job).not.toContainText(/정비사|동네 사진사|430만 원|380만 원/);
+    await expect(job).not.toContainText(/정비사|간판 제작자|430만 원|380만 원/);
     expect([...artRequests].some((u) => u.includes("/job-"))).toBe(false);
     if (process.env.JOURNEY_CARD_STILLS === "1")
       await page.screenshot({
@@ -176,24 +178,45 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
       .toBe("job");
     expect(snapshot?.table?.journeyCity?.pending?.options).toEqual([]);
     expect(snapshot?.table?.journeyCity?.players[0].job).toBeUndefined();
-    await options.nth(0).focus();
-    await options.nth(0).press("ArrowRight");
-    await expect(options.nth(1)).toBeFocused();
-    await options.nth(1).press("Enter");
+    const cardKeys = await options.evaluateAll((cards) =>
+      cards.map((card) => (card as HTMLElement).dataset.journeyChoice),
+    );
+    const points = await options.evaluateAll((cards) =>
+      cards.map((card) => {
+        const r = card.getBoundingClientRect();
+        const hit = document.elementFromPoint(
+          r.x + r.width / 2,
+          r.y + r.height / 2,
+        );
+        return { hit: card.contains(hit), width: r.width };
+      }),
+    );
+    expect(points.every((p) => p.hit && p.width >= 44)).toBe(true);
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(options).toHaveCount(10);
+    expect(
+      await options.evaluateAll((cards) =>
+        cards.map((card) => (card as HTMLElement).dataset.journeyChoice),
+      ),
+    ).toEqual(cardKeys);
+    expect([...artRequests].some((u) => u.includes("/job-"))).toBe(false);
+    await options.first().focus();
+    await options.first().press("ArrowLeft");
+    await expect(options.last()).toBeFocused();
+    await options.last().press("Enter");
 
     const reveal = page.locator('[data-journey-decision="job-reveal"]');
-    const salary = JOURNEY_JOBS.find((j) => j.id === "photographer")!.salary;
-    await expect(reveal).toContainText("동네 사진사");
+    const salary = JOURNEY_JOBS.find((j) => j.id === "signmaker")!.salary;
+    await expect(reveal).toContainText("간판 제작자");
     await fit("job-reveal");
     await expect(reveal).toContainText(salary + "만 원");
     await expect(
-      reveal.locator('[data-journey-art="job-photographer"]'),
+      reveal.locator('[data-journey-art="job-signmaker"]'),
     ).toHaveCount(1);
     if (await reveal.locator("img").count()) {
       await expect
-        .poll(() =>
-          [...artRequests].some((u) => u.includes("/job-photographer-")),
-        )
+        .poll(() => [...artRequests].some((u) => u.includes("/job-signmaker-")))
         .toBe(true);
       expect([...artRequests].some((u) => u.includes("/job-mechanic-"))).toBe(
         false,
@@ -205,7 +228,7 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
         type: "jpeg",
       });
     await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(reveal).toContainText("동네 사진사");
+    await expect(reveal).toContainText("간판 제작자");
     await expect(job).toHaveCount(0);
     await reveal.getByRole("button", { name: "확인하고 계속" }).press("Enter");
     await work.press("Enter");
@@ -228,7 +251,24 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     const house = page.locator('[data-journey-decision="home"]');
     await expect(house).toContainText("내 현금 900만 원");
     await fit("home");
-    await expect(house.locator(".journeyHouseFace")).toHaveCount(2);
+    await expect(house.locator(".journeyHouseFace")).toHaveCount(12);
+    await expect(house).toContainText("전체 12채 · 구매 가능 2채");
+    const gallery = house.getByRole("group", { name: "전체 주택 목록" });
+    expect(
+      await gallery.evaluate((node) => node.scrollHeight > node.clientHeight),
+    ).toBe(true);
+    await expect(
+      house.getByRole("button", { name: "집을 사지 않기" }),
+    ).toBeInViewport();
+    const last = house.getByRole("button", {
+      name: /온실이 딸린 집 · 현금 부족/,
+    });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
+    await expect(last).toBeDisabled();
+    await expect(
+      house.getByRole("button", { name: "집을 사지 않기" }),
+    ).toBeInViewport();
     await expect(house).toContainText("사고 남는 돈");
     await expect(
       house.getByRole("button", { name: /강변 연립주택 · 현금 부족/ }),
@@ -245,11 +285,20 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
             .some(
               (b) =>
                 a.getBoundingClientRect().right >
-                b.getBoundingClientRect().left,
+                  b.getBoundingClientRect().left + 1 &&
+                a.getBoundingClientRect().left <
+                  b.getBoundingClientRect().right - 1 &&
+                a.getBoundingClientRect().top <
+                  b.getBoundingClientRect().bottom - 1 &&
+                a.getBoundingClientRect().bottom >
+                  b.getBoundingClientRect().top + 1,
             ),
         ),
       );
     expect(overlaps).toBe(false);
+    await gallery.evaluate((node) => {
+      node.scrollTop = 0;
+    });
     if (process.env.JOURNEY_CARD_STILLS === "1")
       await page.screenshot({
         path: info.outputPath("journey-houses.jpg"),
@@ -283,7 +332,7 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     });
     await expect(otherView).toContainText("시장 위 옥탑집");
     await expect(otherView).toContainText("200만");
-    await expect(otherView).toContainText("동네 사진사");
+    await expect(otherView).toContainText("간판 제작자");
     await expect(
       viewer.locator("dialog.journeyDecisionModal[open]"),
     ).toHaveCount(0);

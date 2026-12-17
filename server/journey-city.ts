@@ -321,15 +321,20 @@ export class JourneyCity extends Game {
     const eligible = (
       this.starter && !recommendation ? JOURNEY_TEST_JOBS : JOURNEY_JOBS
     ).filter((job) => this.eligibleJob(p, job) && job.id !== p.work?.data.id);
-    const jobs = recommendation?.recommendedJobs
-      ? recommendation.recommendedJobs.flatMap(
-          (id) => eligible.find((job) => job.id === id) ?? [],
-        )
-      : Array.from(
-          { length: Math.min(2, eligible.length) },
-          () => eligible.splice(this.rand(0, eligible.length), 1)[0],
-        );
-    if (recommendation && !recommendation.recommendedJobs)
+    // Reopening a stored recommendation retains the old private order. The
+    // pending offer itself stays in memory as immutable job closures, not as
+    // public card IDs. Each stage of this shuffle draws uniformly without
+    // replacement via the production crypto RNG (injectable in fixtures).
+    const stored = recommendation?.recommendedJobs ?? [];
+    const jobs = stored.flatMap(
+      (id) => eligible.find((job) => job.id === id) ?? [],
+    );
+    const known = new Set(stored);
+    const unseen = eligible.filter((job) => !known.has(job.id));
+    while (unseen.length > 1)
+      jobs.push(unseen.splice(this.rand(0, unseen.length), 1)[0]);
+    jobs.push(...unseen);
+    if (recommendation)
       recommendation.recommendedJobs = jobs.map((job) => job.id);
 
     // A position identifies an immutable offer, not a job. Disclosing the
@@ -384,23 +389,17 @@ export class JourneyCity extends Game {
       "job",
       recommendation ? "이직 추천서" : "직업 카드 뽑기",
       options,
-      "뒷면 중 한 장을 고르면 새 직업과 급여가 확정돼요.",
+      "선택한 진로의 섞인 직업 카드에서 한 장을 뒤집으면 새 직업과 급여가 확정돼요.",
     );
   }
   private housing(p: Player) {
-    const deck = [...(this.starter ? JOURNEY_TEST_HOMES : JOURNEY_HOMES)];
+    // Homes are catalogue choices, not unique inventory. Another player
+    // owning the same type never removes it. Cash-only validation stays in
+    // the authoritative legal-move list, including for unaffordable listings.
+    const deck = [...(this.starter ? JOURNEY_TEST_HOMES : JOURNEY_HOMES)].sort(
+      (a, b) => Number(a.price > p.cash) - Number(b.price > p.cash),
+    );
     const offer = this.id("housing");
-    // If someone can afford a house, always include an affordable one.
-    // Within each group the available options are drawn without replacement.
-    const draw = () => {
-      const available = deck.filter((home) => home.price <= p.cash);
-      const pool = available.length > 0 ? available : deck;
-      const picked = pool[this.rand(0, pool.length)];
-      deck.splice(deck.indexOf(picked), 1);
-      return picked;
-    };
-    const a = draw(),
-      b = draw();
     const buy = (home: JourneyHome) =>
       this.pick(
         home.id,
@@ -432,7 +431,7 @@ export class JourneyCity extends Game {
           blocked: home.price > p.cash,
         },
       );
-    const choices = [buy(a), buy(b)].map((option) => ({
+    const choices = deck.map(buy).map((option) => ({
       ...option,
       key: "journeyPick:" + offer + "-" + option.id,
     }));
@@ -781,12 +780,18 @@ export class JourneyCity extends Game {
       .map(({ title, cell }) => ({ title, cell }));
     this.endTurn();
   }
+  private optionBlocked(p: Player, pending: Pending, option: Option) {
+    return pending.kind === "home" && option.cash !== undefined
+      ? -option.cash > p.cash
+      : option.blocked;
+  }
   legal() {
     if (this.result) return [];
     const p = this.active();
-    if (this.pending)
-      return this.pending.options
-        .filter((opt) => !opt.blocked)
+    const pending = this.pending;
+    if (pending)
+      return pending.options
+        .filter((opt) => !this.optionBlocked(p, pending, opt))
         .map((opt) => action(opt.key, opt.label, opt.run));
     return [
       action("journeyRoll", "회전판 돌리기", () => this.roll(p)),
@@ -870,7 +875,19 @@ export class JourneyCity extends Game {
             detail: pending.actor === me ? pending.detail : undefined,
             options:
               pending.actor === me
-                ? pending.options.map(({ run, ...opt }) => ({ ...opt }))
+                ? pending.options.map((option) => {
+                    const { run, ...opt } = option;
+                    return pending.kind === "home"
+                      ? {
+                          ...opt,
+                          blocked: this.optionBlocked(
+                            this.players[me],
+                            pending,
+                            option,
+                          ),
+                        }
+                      : opt;
+                  })
                 : [],
           }
         : undefined,
