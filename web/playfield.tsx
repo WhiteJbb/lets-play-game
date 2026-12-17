@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { lazy, Suspense, useState } from "react";
 import { ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
-import { cardName } from "../shared/games.ts";
+import { cardName, YACHT_UPPER_TARGET } from "../shared/games.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import {
@@ -133,6 +133,22 @@ function Sheet({
               })}
             </tbody>
             <tfoot>
+              <tr className="yachtSummary">
+                <th scope="row">상단 소계</th>
+                {sheet.upper.map(({ subtotal }, i) => (
+                  <td key={i}>{subtotal}</td>
+                ))}
+              </tr>
+              <tr className="yachtSummary">
+                <th scope="row">
+                  상단 보너스 <small>{YACHT_UPPER_TARGET}점 이상</small>
+                </th>
+                {sheet.upper.map(({ bonus }, i) => (
+                  <td key={i} data-bonus={bonus > 0}>
+                    {bonus > 0 ? "+" + bonus : 0}
+                  </td>
+                ))}
+              </tr>
               <tr>
                 <th>합계</th>
                 {t.stats.map((p, i) => (

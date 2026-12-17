@@ -15,7 +15,8 @@ import { Card } from "./cards-art.tsx";
 import { DiceFace } from "./depth-dice.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { suitNames } from "./suit-picker.tsx";
 
 export const tableLabels: Record<Id, string> = {
   yacht: "굴림과 점수 기록",
@@ -318,30 +319,25 @@ export function ShedScene({ t, s, cue }: Props) {
           </div>
         )}
       </div>
-      <div
-        className="suitRouting"
-        aria-label={
-          row.choosing ? "무늬 선택 중" : suits[row.suit] + " 무늬 진행 중"
-        }
-      >
-        {eights && (
-          <strong>{row.choosing ? "8! 새 무늬 선택" : "다음 무늬"}</strong>
-        )}
-        <div>
+      <div className="suitRouting">
+        <strong>
+          {row.choosing
+            ? eights
+              ? "8을 냈어요 · 무늬 고르는 중"
+              : "무늬 고르는 중"
+            : "현재 무늬 · " + suitNames[row.suit]}
+        </strong>
+        <div aria-hidden="true">
           {suits.map((symbol, i) => (
             <span
               key={symbol}
               data-on={!row.choosing && i === row.suit}
               data-suit={i}
-              aria-hidden="true"
             >
               {symbol}
             </span>
           ))}
         </div>
-        {!eights && (
-          <strong>{row.choosing ? "새 무늬 선택 중" : "현재 무늬"}</strong>
-        )}
       </div>
     </section>
   );
@@ -532,10 +528,39 @@ export function StudScene({ t, cue }: Props) {
   );
 }
 
+const gridSteps: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
 export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const grid = t.grid!;
   const moves = grid.filter(Boolean).length;
   const mine = t.turn === s.me && !t.result;
+  const [cursor, focusAt] = useState(112);
+  const tabIndex =
+    mine && !locked ? (grid[cursor] === 0 ? cursor : grid.indexOf(0)) : -1;
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, i: number) {
+    const step = gridSteps[event.key];
+    if (!step) return;
+    event.preventDefault();
+    let x = i % 15,
+      y = Math.floor(i / 15);
+    for (let n = 0; n < 14; n++) {
+      x += step[0];
+      y += step[1];
+      if (x < 0 || x >= 15 || y < 0 || y >= 15) break;
+      const index = y * 15 + x;
+      if (grid[index] === 0) {
+        event.currentTarget.parentElement
+          ?.querySelector<HTMLButtonElement>(`button[data-point="${index}"]`)
+          ?.focus();
+        break;
+      }
+    }
+  }
   return (
     <section className="gomokuScene" aria-label="오목판">
       <div className="gomokuKey">
@@ -547,7 +572,11 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
           <i className="white" aria-hidden="true" /> 백 · {s.players[1].name}
         </span>
       </div>
-      <div className="grid woodGrid">
+      <div
+        className="grid woodGrid"
+        role="group"
+        aria-label="돌을 둘 위치 · 방향키로 이동"
+      >
         <svg
           className="woodLines"
           viewBox="0 0 15 15"
@@ -577,6 +606,10 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
                 ((column === 3 || column === 11) && (row === 3 || row === 11))
               }
               data-hit={t.last === i}
+              data-point={i}
+              tabIndex={i === tabIndex ? 0 : -1}
+              onFocus={() => focusAt(i)}
+              onKeyDown={(event) => navigate(event, i)}
               disabled={locked || !mine || n !== 0}
               onClick={() => move("put:" + i)}
             >

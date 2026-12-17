@@ -1,6 +1,9 @@
 import type { FriendCommand, FriendList } from "./friends.ts";
 import type { Outcome } from "./account.ts";
 
+export const YACHT_UPPER_TARGET = 63;
+export const YACHT_UPPER_AWARD = 35;
+
 export const catalog = {
   yacht: {
     name: "요트 다이스",
@@ -11,7 +14,8 @@ export const catalog = {
     rules: [
       "한 차례에 최대 3번까지 굴려요. 원하는 주사위를 눌러 킵하고 나머지만 다시 굴릴 수 있어요.",
       "빈 칸 하나를 선택하면 바로 점수가 확정돼요. 조합이 안 맞으면 0점으로도 채울 수 있어요.",
-      "같은 눈 4개 이상은 그중 4개의 합, 풀하우스는 3+2의 합, 1~5는 30점, 2~6은 40점, 다섯 개가 같으면 50점. 12칸 합계로 승부해요.",
+      "숫자 1~6의 소계가 63점 이상이면 보너스 35점. 자유 선택, 포카드(같은 눈 4개 이상), 풀하우스(3+2)는 조건에 맞으면 다섯 눈의 합이에요.",
+      "네 눈이 연속이면 15점, 다섯 눈이 연속이면 30점, 다섯 눈이 같으면 50점. 12칸에 보너스를 더해 승부해요.",
     ],
   },
   one: {
@@ -237,7 +241,11 @@ export type Table = {
   center?: number[];
   dice?: number[];
   kept?: number[];
-  sheet?: { labels: string[]; rows: (number | null)[][] };
+  sheet?: {
+    labels: string[];
+    rows: (number | null)[][];
+    upper: { subtotal: number; bonus: number }[];
+  };
   grid?: number[];
   last?: number;
   chain?: Tile[];

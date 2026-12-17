@@ -36,20 +36,58 @@ for (const id of ids) {
     }
   });
 }
-test("Yacht: full house, straights, four of a kind and keep", () => {
+test("Yacht: all reference categories and arbitrary ordering", () => {
+  assert.deepEqual(
+    scores([2, 4, 3, 6, 5]),
+    [0, 2, 3, 4, 5, 6, 20, 0, 0, 15, 30, 0],
+  );
+  assert.deepEqual(scores([3, 5, 5, 5, 5]).slice(6), [23, 23, 0, 0, 0, 0]);
+  assert.deepEqual(scores([3, 3, 4, 4, 4]).slice(6), [18, 0, 18, 0, 0, 0]);
+  assert.deepEqual(scores([1, 2, 3, 4, 4]).slice(9), [15, 0, 0]);
+  assert.deepEqual(scores([2, 2, 4, 5, 6]).slice(9), [0, 0, 0]);
+
   assert.deepEqual(scores([2, 2, 2, 3, 3]).slice(6), [12, 0, 12, 0, 0, 0]);
-  assert.deepEqual(scores([6, 6, 6, 6, 6]).slice(6), [30, 24, 0, 0, 0, 50]);
-  assert.equal(scores([1, 2, 3, 4, 5])[9], 30);
-  assert.equal(scores([6, 2, 3, 4, 5])[10], 40);
+  assert.deepEqual(scores([6, 6, 6, 6, 6]).slice(6), [30, 30, 0, 0, 0, 50]);
+  assert.equal(scores([1, 2, 3, 4, 5])[10], 30);
+  assert.equal(scores([6, 2, 3, 4, 5])[10], 30);
+});
+test("Yacht: three rolls, hold toggling and exactly 12 scoreable positions", () => {
   const g = new Yacht(players);
   assert(!g.act(0, "score:0"));
   g.act(0, "roll");
   const n = g.dice[0];
-  g.act(0, "keep:0");
+  assert.equal(
+    g.view(0).moves.filter((m) => m.key.startsWith("score:")).length,
+    12,
+  );
+  assert(g.act(0, "keep:0"));
+  assert.equal(g.view(0).kept?.length, 1);
+  assert(g.act(0, "keep:0"));
+  assert.deepEqual(g.view(0).kept, []);
+  assert(g.act(0, "keep:0"));
   g.act(0, "roll");
   g.act(0, "roll");
   assert.equal(g.dice[0], n);
   assert(!g.act(0, "roll"));
+});
+test("Yacht: automatic 62/63 upper threshold and bonus determines final outcome", () => {
+  const g = new Yacht(players);
+  g.sheet = [
+    [3, 6, 9, 12, 15, 18, 10, 0, 0, 0, 0, null],
+    [2, 6, 9, 12, 15, 18, 29, 0, 0, 0, 0, 0],
+  ];
+  assert.deepEqual(g.view(0).sheet?.upper, [
+    { subtotal: 63, bonus: 35 },
+    { subtotal: 62, bonus: 0 },
+  ]);
+  assert.deepEqual(g.totals, [108, 91]);
+  g.dice = [3, 3, 4, 4, 4];
+  g.rolls = 3;
+  assert.deepEqual(g.view(0).moves, [{ key: "score:11", label: "0" }]);
+  assert(!g.act(0, "score:12"));
+  assert(g.act(0, "score:11"));
+  assert.deepEqual(g.outcomes, ["win", "loss"]);
+  assert(g.result);
 });
 test("stud: straights, kickers, raises and hidden cards", () => {
   const g = new Stud(players);

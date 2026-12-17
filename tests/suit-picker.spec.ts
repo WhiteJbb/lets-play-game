@@ -44,12 +44,23 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
   page: a,
   browser,
 }, info) => {
-  const original = start.one;
+  const original = start.one,
+    originalEights = start.eights;
   start.one = (names) => {
     const g = new Shed(names, true);
     g.hands = [
       [6, 18],
       [16, 32, 40],
+    ];
+    g.discard = [4];
+    g.suit = 0;
+    return g;
+  };
+  start.eights = (names) => {
+    const g = new Shed(names, false);
+    g.hands = [
+      [7, 9],
+      [16, 28],
     ];
     g.discard = [4];
     g.suit = 0;
@@ -147,8 +158,21 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await expect(suit(a, "♦6")).toBeEnabled();
     await suit(a, "♦6").click();
     await expect(a.locator(".winner")).toContainText("민트 승리");
+
+    // The very same control handles Crazy Eights without a turn or suit leak.
+    await suit(a, "대기실").click();
+    await a.getByLabel("게임 변경").selectOption("eights");
+    await suit(a, "게임 시작").click();
+    await suit(a, "♣8").click();
+    await expect(picker(a).getByRole("button")).toHaveCount(4);
+    await expect(picker(b)).toHaveCount(0);
+    await suit(a, "하트").click();
+    await expect(b.locator(".switchEight .suitRouting")).toContainText("하트");
+    await expect(suit(b, "♥3")).toBeEnabled();
+    await expect(suit(b, "♦4")).toBeDisabled();
   } finally {
     start.one = original;
+    start.eights = originalEights;
     await b.close();
     await stop();
   }

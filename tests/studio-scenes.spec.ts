@@ -104,6 +104,9 @@ test("ten deliberately different scenes at desktop and portrait size, with real 
         await expect(scene.locator(".suitRouting [data-on=true]")).toHaveCount(
           1,
         );
+        await expect(scene.locator(".suitRouting strong")).toContainText(
+          "현재 무늬",
+        );
         await expect(page.locator(".tableSeats [data-rank]")).toHaveCount(0);
       }
       const widths = await scene.evaluate((node) => ({

@@ -1,4 +1,5 @@
 import { action, Game, die, seq, sum } from "./core.ts";
+import { YACHT_UPPER_TARGET, YACHT_UPPER_AWARD } from "../shared/games.ts";
 
 const rows = [
   "1의 합",
@@ -10,20 +11,22 @@ const rows = [
   "자유 선택",
   "포카드",
   "풀하우스",
-  "연속 1–5",
-  "연속 2–6",
+  "스몰 스트레이트",
+  "라지 스트레이트",
   "요트 (5개)",
 ];
 export function scores(dice: number[]) {
   const counts = seq(6).map((i) => dice.filter((d) => d === i + 1).length);
-  const four = counts.findIndex((c) => c >= 4);
+  const total = sum(dice);
+  const consecutive = (n: number) =>
+    counts.some((_, i) => i + n <= 6 && counts.slice(i, i + n).every(Boolean));
   return [
     ...counts.map((n, i) => n * (i + 1)),
-    sum(dice),
-    4 * (four + 1),
-    counts.includes(3) && counts.includes(2) ? sum(dice) : 0,
-    counts.slice(0, 5).every(Boolean) ? 30 : 0,
-    counts.slice(1).every(Boolean) ? 40 : 0,
+    total,
+    counts.some((n) => n >= 4) ? total : 0,
+    counts.includes(3) && counts.includes(2) ? total : 0,
+    consecutive(4) ? 15 : 0,
+    consecutive(5) ? 30 : 0,
     counts.includes(5) ? 50 : 0,
   ];
 }
@@ -32,8 +35,20 @@ export class Yacht extends Game {
   kept: number[] = [];
   rolls = 0;
   sheet = this.names.map(() => rows.map((): number | null => null));
+  get upper() {
+    return this.sheet.map((row) => {
+      const subtotal = sum(row.slice(0, 6).map((n) => n ?? 0));
+      return {
+        subtotal,
+        bonus: subtotal >= YACHT_UPPER_TARGET ? YACHT_UPPER_AWARD : 0,
+      };
+    });
+  }
   get totals() {
-    return this.sheet.map((row) => sum(row.map((n) => n ?? 0)));
+    const upper = this.upper;
+    return this.sheet.map(
+      (row, i) => sum(row.map((n) => n ?? 0)) + upper[i].bonus,
+    );
   }
   legal() {
     const out = [];
@@ -84,7 +99,7 @@ export class Yacht extends Game {
       yacht: { round, rolls: this.rolls },
       dice: this.dice,
       kept: this.kept,
-      sheet: { labels: rows, rows: this.sheet },
+      sheet: { labels: rows, rows: this.sheet, upper: this.upper },
       stats: this.stats((i) => ({ value: this.totals[i] + "점" })),
     };
   }

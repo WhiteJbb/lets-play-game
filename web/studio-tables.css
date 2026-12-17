@@ -122,6 +122,18 @@
 .roomStage .play .dock .turn {
   white-space: nowrap;
 }
+.roomStage .play .bid select {
+  background: #f8eacb;
+  color: #27231e;
+  border-color: #ac8054;
+  border-radius: 5px;
+  min-height: 44px;
+  min-width: 49px;
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play .bid select:focus-visible {
+  outline-color: #ffd781;
+}
 .scenePlaque {
   display: flex;
   align-items: center;
@@ -329,6 +341,20 @@
   line-height: 1.35;
   padding: 2px 3px;
   color: #e6cfac;
+}
+.yachtSummary {
+  color: #4b392a;
+  background: #f2dfbb;
+}
+.yachtSummary th small {
+  display: block;
+  font-weight: 500;
+  font-size: 9px;
+}
+.yachtSummary [data-bonus="true"] {
+  background: #e7dcb0;
+  color: #2b492e;
+  font-weight: 800;
 }
 .roomStage .play[data-game="yacht"] .sheet {
   background:
@@ -1096,6 +1122,11 @@
   inset: calc(50% - 1.5px);
   border-radius: 50%;
   background: #5f3920;
+}
+.roomStage .woodGrid button:focus-visible {
+  outline: 3px solid #6d1f3e;
+  outline-offset: -3px;
+  z-index: 2;
 }
 .roomStage .woodGrid button:disabled {
   opacity: 1;
