@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   DoorOpen,
-  Gamepad2,
   Users,
   UserRound,
 } from "lucide-react";
@@ -13,7 +12,7 @@ import { useAccount } from "./account-model.ts";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
-import { invite, useSession } from "./session.ts";
+import { hasRoomSeat, invite, useSession } from "./session.ts";
 import { Rules, seats } from "./rules.tsx";
 import { Brand } from "./brand.tsx";
 import "./style.css";
@@ -28,6 +27,12 @@ const Room = lazy(() =>
   import("./room.tsx").then((m) => ({ default: m.Room })),
 );
 const Friends = lazy(() => import("./friends.tsx"));
+const EntryDialog = lazy(() =>
+  import("./entry-dialog.tsx").then((m) => ({ default: m.EntryDialog })),
+);
+type Entry = { type: "game"; game: Id } | { type: "join"; code: string };
+const roomCode = /^[A-HJ-NP-Z2-9]{6}$/;
+const cleanName = (value: string) => value.trim().normalize("NFC");
 const AccountDialog = lazy(() =>
   import("./account.tsx").then((m) => ({ default: m.AccountDialog })),
 );
@@ -56,12 +61,18 @@ function Home({
   busy,
   online,
   username,
+  error,
+  openLogin,
+  accountOpen,
 }: {
   send: Send;
   locked: boolean;
   busy: boolean;
   online: boolean;
   username?: string;
+  error: string;
+  openLogin: () => void;
+  accountOpen: boolean;
 }) {
   // Select once when the title mounts. The pre-rendered picture in the
   // static shell already negotiated the same source; avoid rebuilding a
@@ -69,13 +80,22 @@ function Home({
   const [hero] = useState(() =>
     window.matchMedia("(min-width: 701px)").matches ? heroWide : heroSmall,
   );
-  const [id, set] = useState<Id>("yacht");
   const [kind, filter] = useState("전체");
-  const [joinRequested, join] = useState(!!invite());
-  const joining = !username || joinRequested;
-  const [name, nick] = useState(localStorage.getItem("hanpan.name") ?? "");
-  const [code, edit] = useState(invite() ?? "");
-  const g = catalog[id];
+  const [name, nick] = useState(
+    () => localStorage.getItem("hanpan.name") ?? "",
+  );
+  const [code, edit] = useState(() => invite() ?? "");
+  const [entry, showEntry] = useState<Entry | undefined>(() => {
+    const linked = invite();
+    return linked && roomCode.test(linked) && !hasRoomSeat(linked)
+      ? { type: "join", code: linked }
+      : undefined;
+  });
+  const [continueGame, setContinueGame] = useState<Id>();
+  const [submitted, setSubmitted] = useState<"quick" | "modal">();
+  const codeEl = useRef<HTMLInputElement>(null);
+  const initiator = useRef<HTMLElement>(null);
+  const previousError = useRef("");
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
   const games = ids.filter((i) => kind === "전체" || catalog[i].kind === kind);
@@ -96,19 +116,51 @@ function Home({
     updateEdges();
     return () => observer.disconnect();
   }, [kind]);
-  function submit() {
-    if (name.trim()) localStorage.setItem("hanpan.name", name.trim());
-    send(
-      joining
-        ? { kind: "join", code: code.trim().toUpperCase(), name }
-        : { kind: "create", game: id, name },
+  useEffect(() => {
+    if (continueGame && !accountOpen) {
+      showEntry({ type: "game", game: continueGame });
+      setContinueGame(undefined);
+    }
+  }, [continueGame, accountOpen]);
+  useEffect(() => {
+    if (submitted === "quick" && !busy && error.includes("닉네임")) {
+      showEntry({ type: "join", code });
+    }
+  }, [submitted, busy, error, code]);
+  function closeEntry() {
+    previousError.current = error;
+    showEntry(undefined);
+    setSubmitted(undefined);
+    requestAnimationFrame(() =>
+      (initiator.current ?? codeEl.current)?.focus({ preventScroll: true }),
     );
   }
-  function choose(game: Id) {
-    set(game);
-    join(false);
-    if (username)
-      document.getElementById("entry")?.scrollIntoView({ block: "nearest" });
+  function submitCode() {
+    if (!roomCode.test(code) || locked) return;
+    initiator.current = codeEl.current;
+    previousError.current = "";
+    const remembered = cleanName(localStorage.getItem("hanpan.name") ?? "");
+    if (remembered) {
+      nick(remembered);
+      setSubmitted("quick");
+      send({ kind: "join", code, name: remembered });
+    } else {
+      setSubmitted(undefined);
+      showEntry({ type: "join", code });
+    }
+  }
+  function submitEntry() {
+    const nickname = cleanName(name);
+    if (!entry || !nickname || locked || (entry.type === "game" && !username))
+      return;
+    previousError.current = "";
+    localStorage.setItem("hanpan.name", nickname);
+    setSubmitted("modal");
+    send(
+      entry.type === "game"
+        ? { kind: "create", game: entry.game, name: nickname }
+        : { kind: "join", code: entry.code, name: nickname },
+    );
   }
   function browse(direction: number) {
     const node = rail.current;
@@ -136,86 +188,56 @@ function Home({
               <i>No.</i> 5
             </span>
           </h1>
-          <div className="titleActions">
-            <a className="heroCta" href="#entry">
-              {joining ? "방 코드로 입장" : "새 테이블 열기"}
-              <ArrowRight size={15} />
-            </a>
-            <a className="collectionLink" href="#games">
-              게임 둘러보기
-            </a>
-          </div>
-        </div>
-      </section>
-      <aside className="entry ticket" id="entry" aria-label="방 입장">
-        <div className="ticketTop">
-          {username && (
-            <div className="tabs" aria-label="테이블 이용 방법">
-              <button aria-pressed={!joining} onClick={() => join(false)}>
-                <Gamepad2 size={16} />방 만들기
-              </button>
-              <button aria-pressed={joining} onClick={() => join(true)}>
-                <DoorOpen size={16} />
-                참여하기
-              </button>
-            </div>
-          )}
-          <div className="ticketHeading" aria-live="polite">
-            <h2>{joining ? "초대받은 방에 입장" : g.name}</h2>
-            <p>
-              {joining ? "친구에게 받은 6자리 코드를 사용하세요." : seats(id)}
-            </p>
-          </div>
-        </div>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <label>
-            닉네임
-            <input
-              value={name}
-              placeholder="친구들이 부를 이름"
-              autoComplete="nickname"
-              maxLength={10}
-              required
-              onChange={(e) => nick(e.target.value)}
-            />
-          </label>
-          {joining && (
-            <label>
-              방 코드
+          <form
+            className="titleJoin"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitCode();
+            }}
+          >
+            <label htmlFor="roomCodeInput">
+              방 초대 코드 <span>6자리</span>
+            </label>
+            <div className="titleJoinControls">
               <input
+                ref={codeEl}
                 className="code"
+                id="roomCodeInput"
                 value={code}
-                placeholder="ABC123"
                 maxLength={6}
-                minLength={6}
-                required
+                pattern="[A-HJ-NP-Z2-9]{6}"
                 autoCapitalize="characters"
                 autoComplete="off"
-                onChange={(e) => edit(e.target.value.trim().toUpperCase())}
+                spellCheck={false}
+                title="친구에게 받은 6자리 방 초대 코드"
+                placeholder="ABCD23"
+                required
+                onChange={(event) => {
+                  setSubmitted(undefined);
+                  previousError.current = error;
+                  edit(event.target.value.toUpperCase().replace(/\s/g, ""));
+                }}
               />
-            </label>
-          )}
-          <button className="primary" disabled={locked}>
-            {busy
-              ? "테이블 연결 중…"
-              : joining
-                ? "입장하기"
-                : "방 만들고 초대하기"}
-            <ArrowRight size={17} />
-          </button>
-        </form>
-        {!joining && <Rules game={id} />}
-        {joining && !username && (
-          <p className="ticketHint">
-            게스트도 입장할 수 있어요. 방 만들기와 전적 저장은 계정이 필요해요.
-          </p>
-        )}
-      </aside>
+              <button className="heroCta" disabled={locked}>
+                <DoorOpen size={16} />
+                {busy && submitted === "quick" ? "연결 중…" : "입장"}
+              </button>
+            </div>
+            {!entry &&
+            submitted === "quick" &&
+            error &&
+            previousError.current !== error ? (
+              <p className="titleJoinError" role="alert">
+                {error}
+              </p>
+            ) : (
+              <a className="collectionLink" href="#games">
+                게임 둘러보기 <ArrowRight size={13} />
+              </a>
+            )}
+          </form>
+        </div>
+      </section>
       <section
         className="gameShelf collection"
         id="games"
@@ -270,27 +292,59 @@ function Home({
               key={i}
               className="shelfItem collectionEdition"
               data-game={i}
-              data-selected={!joining && i === id}
+              data-selected={entry?.type === "game" && entry.game === i}
             >
-              {username ? (
-                <button
-                  className="tile"
-                  aria-label={catalog[i].name + " " + seats(i)}
-                  aria-pressed={!joining && i === id}
-                  onClick={() => choose(i)}
-                >
-                  <Edition game={i} photos={online} />
-                </button>
-              ) : (
-                <Rules game={i}>
-                  <Edition game={i} photos={online} />
-                </Rules>
-              )}
+              <button
+                className="tile"
+                aria-label={catalog[i].name + " " + seats(i)}
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  initiator.current = event.currentTarget;
+                  previousError.current = error;
+                  setSubmitted(undefined);
+                  showEntry({ type: "game", game: i });
+                }}
+              >
+                <Edition game={i} photos={online} />
+              </button>
               <Rules game={i} compact />
             </article>
           ))}
         </div>
       </section>
+      {entry && (
+        <Suspense
+          fallback={
+            <p className="entryLoading" role="status">
+              테이블 준비 중…
+            </p>
+          }
+        >
+          <EntryDialog
+            key={entry.type === "game" ? entry.game : entry.code}
+            entry={entry}
+            name={name}
+            changeName={nick}
+            joinOrCreate={submitEntry}
+            close={closeEntry}
+            login={() => {
+              if (entry.type === "game") setContinueGame(entry.game);
+              showEntry(undefined);
+              openLogin();
+            }}
+            guest={!username}
+            locked={locked}
+            busy={busy}
+            photos={online}
+            error={submitted && previousError.current !== error ? error : ""}
+          />
+        </Suspense>
+      )}
+      {!entry && !submitted && error && previousError.current !== error && (
+        <div className="error" role="alert">
+          {error}
+        </div>
+      )}
     </main>
   );
 }
@@ -302,6 +356,10 @@ function App() {
   const profile = account.data?.profile;
   const saved = state?.record?.saved;
   const refresh = account.refresh;
+  const openLogin = () => {
+    setAccountOpen(true);
+    void refresh();
+  };
   useEffect(() => {
     if (saved) void refresh();
   }, [saved, refresh]);
@@ -325,13 +383,7 @@ function App() {
           </Suspense>
         )}
         {(!state || profile) && (
-          <button
-            className="accountButton"
-            onClick={() => {
-              setAccountOpen(true);
-              void refresh();
-            }}
-          >
+          <button className="accountButton" onClick={openLogin}>
             <UserRound size={16} />
             {profile ? "내 전적" : "로그인"}
           </button>
@@ -348,11 +400,6 @@ function App() {
             }}
           />
         </Suspense>
-      )}
-      {error && !state && (
-        <div className="error" role="alert">
-          {error}
-        </div>
       )}
       {state ? (
         <Suspense fallback={<Waiting />}>
@@ -371,6 +418,9 @@ function App() {
           busy={busy}
           online={online}
           username={profile?.username}
+          error={error}
+          openLogin={openLogin}
+          accountOpen={accountOpen}
         />
       )}
       <footer>

@@ -34,9 +34,35 @@ test("collection title, case rail, board category and keyboard rulebook discover
   const chess = rail.getByRole("button", { name: "체스 2인", exact: true });
   await chess.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "체스" })).toBeVisible();
+  const detail = page.getByRole("dialog", { name: "체스" });
+  await expect(detail).toBeVisible();
+  await expect(detail.getByText("보드 · 2인")).toBeVisible();
+  await expect(
+    detail.getByRole("button", { name: "로그인하고 방 만들기" }),
+  ).toBeVisible();
+  await expect(
+    detail.getByRole("button", { name: "방 만들기", exact: true }),
+  ).toHaveCount(0);
+  await detail.getByRole("button", { name: "게임 방법", exact: true }).click();
+  await expect(page.locator(".ruleReader")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    detail.getByRole("button", { name: "게임 방법", exact: true }),
+  ).toBeFocused();
+  await detail.getByRole("button", { name: "로그인하고 방 만들기" }).click();
+  await expect(
+    page.getByRole("heading", { name: "TABLE NO. 5 계정" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "계정 창 닫기" }).click();
+  await expect(detail).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(chess).toBeFocused();
+  await rail
+    .getByRole("button", { name: "체스 게임 방법", exact: true })
+    .click();
+  await expect(page.locator(".ruleReader")).toBeVisible();
+  await expect(page.locator(".entryDialog")).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await page
     .locator(".collection")
     .screenshot({ path: info.outputPath("board-cases.png") });
@@ -66,7 +92,9 @@ test("the shelf uses local printed type and defers photos until a cover is on sc
   await expect(page.locator(".collectionRail .gameJacket")).toHaveCount(
     ids.length,
   );
-  await expect(page.locator(".entry button.primary")).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "입장", exact: true }),
+  ).toBeDisabled();
   await page.evaluate(() => document.fonts.ready.then(() => true));
   expect(
     await page.evaluate(() =>
@@ -106,4 +134,33 @@ test("the shelf uses local printed type and defers photos until a cover is on sc
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("mobile code entry is the only lobby form and keeps the nickname and error in the join step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await expect(page.locator(".clubLobby form")).toHaveCount(1);
+  await expect(page.getByLabel("닉네임")).toHaveCount(0);
+  const code = page.getByRole("textbox", { name: /방 초대 코드/ });
+  const join = page.getByRole("button", { name: "입장", exact: true });
+  await code.fill("ZZZZZZ");
+  await join.click();
+  const sheet = page.getByRole("dialog", { name: "초대받은 방에 입장" });
+  const name = sheet.getByLabel("닉네임");
+  await expect(name).toBeFocused();
+  await name.fill("체리");
+  await page.keyboard.press("Escape");
+  await expect(code).toBeFocused();
+  await expect(code).toHaveValue("ZZZZZZ");
+  await join.click();
+  await expect(name).toHaveValue("체리");
+  await sheet.getByRole("button", { name: "입장하기", exact: true }).click();
+  await expect(sheet.getByRole("alert")).toContainText("방을 찾지 못했어요");
+  await expect(name).toHaveValue("체리");
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });

@@ -66,8 +66,14 @@ test("a mobile guest can read end-to-end while another player takes a turn", asy
     });
     expect(registration.status()).toBe(201);
     await a.goto("/");
-    await a.getByLabel("닉네임").fill("선");
-    await button(a, "방 만들고 초대하기").click();
+    await a
+      .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+      .click();
+    await a.getByRole("dialog").getByLabel("닉네임").fill("선");
+    await a
+      .getByRole("dialog")
+      .getByRole("button", { name: "방 만들기", exact: true })
+      .click();
     await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
     await guest.goto(a.url());
     await guest.getByLabel("닉네임").fill("손님");

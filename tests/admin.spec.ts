@@ -45,8 +45,14 @@ test("admin initialized at the terminal logs in and hosts while signup is closed
       dialog.getByText("@admin · 관리자", { exact: true }),
     ).toBeVisible();
     await dialog.getByRole("button", { name: "계정 창 닫기" }).click();
-    await page.getByLabel("닉네임").fill("호스트");
-    await page.getByRole("button", { name: "방 만들고 초대하기" }).click();
+    await page
+      .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+      .click();
+    await page.getByRole("dialog").getByLabel("닉네임").fill("호스트");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "방 만들기", exact: true })
+      .click();
     await expect(page.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
     await expect(
       page.getByText("@admin · 관리자", { exact: true }),

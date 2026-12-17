@@ -27,8 +27,14 @@ test("native fullscreen in a multiplayer game: rules, turns, browser exit and re
   });
   expect(signup.status()).toBe(201);
   await host.goto("/");
-  await host.getByLabel("닉네임").fill("강이");
-  await button(host, "방 만들고 초대하기").click();
+  await host
+    .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+    .click();
+  await host.getByRole("dialog").getByLabel("닉네임").fill("강이");
+  await host
+    .getByRole("dialog")
+    .getByRole("button", { name: "방 만들기", exact: true })
+    .click();
   await expect(host.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
   await expect(button(host, "전체 화면")).toHaveCount(0);
 

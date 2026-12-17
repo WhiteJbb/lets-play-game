@@ -1,5 +1,5 @@
 /* Title screen and collection. A single pool of light, bound editions, and a
-   table ticket are the visual vocabulary; no alternate gameplay layout. */
+   pressed lettering are the visual vocabulary; no alternate gameplay layout. */
 /* One green baize surface. The photo is feathered into it; paper and
    lacquered boxes are the only separate materials on the title screen. */
 body:has(.titleFrame) {
@@ -123,13 +123,6 @@ body:has(.titleFrame) {
   font-weight: 400;
   letter-spacing: -0.06em;
 }
-.titleStage .titleActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  align-items: center;
-  margin-top: 25px;
-}
 .titleStage .heroCta {
   min-height: 42px;
   margin: 0;
@@ -148,70 +141,6 @@ body:has(.titleFrame) {
 }
 .titleStage .collectionLink:hover {
   color: #fff6e5;
-}
-.clubLobby .ticket.entry {
-  border-radius: 3px;
-  border: 0;
-  display: grid;
-  gap: 10px 24px;
-  align-items: center;
-  grid-template-columns: minmax(265px, 1fr) minmax(0, 2.3fr) auto;
-  border-left: 5px solid #896d4d;
-  color: #332c20;
-  padding: 15px 23px 14px;
-  background: var(--folio, #f2e8d2);
-  box-shadow:
-    inset 0 0 0 1px #c7b18e,
-    0 3px 8px #0e1a13b8;
-  margin: 0 0 31px;
-}
-.ticketTop {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-inline-end: 18px;
-  border-inline-end: 1px dashed #ae926b;
-}
-.clubLobby .ticketTop .tabs {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 2px;
-  margin: 0;
-  flex: none;
-}
-.clubLobby .ticketTop .tabs button {
-  min-height: 30px;
-  padding: 3px 7px;
-  justify-content: flex-start;
-  font-size: 11px;
-  border: 1px solid transparent;
-}
-.clubLobby .ticketTop .tabs button[aria-pressed="true"] {
-  border-color: #b08379;
-}
-.clubLobby .ticketHeading h2 {
-  color: #3c3327;
-  font-size: 19px;
-  letter-spacing: -0.045em;
-}
-.clubLobby .ticketHeading p {
-  margin-top: 2px;
-}
-.clubLobby .ticket.entry form {
-  align-items: end;
-  display: flex;
-  flex-wrap: wrap;
-}
-.clubLobby .ticket.entry form label {
-  flex: 1;
-  min-width: 115px;
-}
-.clubLobby .ticket.entry > .ruleTrigger {
-  align-self: end;
-  grid-column: auto;
-}
-.clubLobby .ticketHint {
-  grid-column: 2 / -1;
 }
 .gameShelf.collection .sectionTitle {
   margin: 0 0 14px;
@@ -358,15 +287,6 @@ body:has(.titleFrame) {
 .collectionEdition[data-selected="true"] .editionCaption strong {
   color: #f2ce91;
 }
-@media (max-width: 1060px) {
-  .clubLobby .ticket.entry {
-    grid-template-columns: minmax(245px, 1fr) minmax(0, 2fr);
-  }
-  .clubLobby .ticket.entry > .ruleTrigger {
-    grid-column: 2;
-    justify-self: end;
-  }
-}
 @media (max-width: 700px) {
   .titleFrame {
     border-inline-width: 3px;
@@ -401,48 +321,12 @@ body:has(.titleFrame) {
     font-size: clamp(55px, 15.4vw, 76px);
     margin-bottom: 18px;
   }
-  .titleStage .titleActions {
-    margin-top: 20px;
-    gap: 10px 14px;
-  }
   .titleStage .heroCta {
     font-size: 12px;
     min-height: 40px;
   }
   .titleStage .collectionLink {
     font-size: 12px;
-  }
-  .clubLobby .ticket.entry {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 11px 11px 12px;
-    gap: 9px;
-    margin-bottom: 25px;
-  }
-  .ticketTop {
-    padding: 0 0 8px;
-    border-inline-end: 0;
-    border-bottom: 1px dashed #ae926b;
-  }
-  .clubLobby .ticketTop .tabs {
-    grid-template-columns: 1fr;
-  }
-  .clubLobby .ticket.entry form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
-  }
-  .clubLobby .ticket.entry form label {
-    min-width: 0;
-  }
-  .clubLobby .ticket.entry form label:only-of-type {
-    grid-column: 1 / -1;
-  }
-  .clubLobby .ticket.entry > .ruleTrigger,
-  .clubLobby .ticketHint {
-    grid-column: 1;
-  }
-  .clubLobby .ticket.entry > .ruleTrigger {
-    justify-self: start;
   }
   .gameShelf.collection .sectionTitle {
     flex-wrap: wrap;
@@ -476,7 +360,97 @@ body:has(.titleFrame) {
   .titleFrame > header .connection {
     font-size: 0;
   }
-  .clubLobby .ticketHeading h2 {
-    font-size: 17px;
+}
+
+/* A room code is the title screen's single entry action. Hosts open a
+   particular game's box before choosing seats or opening a room. */
+.titleStage .titleJoin {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+  max-width: 290px;
+}
+.titleJoin label,
+.titleJoinLabel {
+  color: #f6e7c8;
+  font-size: 12px;
+  font-weight: 750;
+  text-shadow: 0 1px 3px #17251c;
+}
+.titleJoin label span,
+.titleJoinLabel span {
+  color: #dfceb0;
+  font-weight: 500;
+  margin-left: 5px;
+}
+.titleJoinControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+  width: min(100%, 255px);
+  align-items: stretch;
+}
+.titleStage .titleJoin input,
+.titleJoin .staticCode {
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid #cebc96;
+  border-radius: 3px;
+  color: #33271c;
+  background: #f6ecd7;
+  font-size: 16px;
+}
+.titleJoin .staticCode {
+  color: #7b6c56;
+  display: flex;
+  align-items: center;
+  letter-spacing: 0.14em;
+}
+.titleStage .titleJoin input::placeholder {
+  color: #786a54;
+}
+.titleStage .titleJoin .heroCta {
+  justify-content: center;
+  gap: 7px;
+  min-width: 70px;
+}
+.titleStage .titleJoin .heroCta:disabled {
+  opacity: 0.75;
+}
+.titleStage .titleJoin .collectionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 33px;
+}
+.titleStage .titleJoin .titleJoinError {
+  font-size: 12px;
+  color: #ffe5ca;
+  background: #592e2e;
+  border-inline-start: 2px solid #e0a890;
+  padding: 6px 9px;
+}
+.titleFrame .collection {
+  margin-top: clamp(15px, 2.8vw, 38px);
+}
+.entryLoading {
+  position: fixed;
+  z-index: 4;
+  inset: auto auto 20px 50%;
+  translate: -50% 0;
+  color: #372b20;
+  padding: 7px 11px;
+  background: #f6e7c8;
+  border-radius: 4px;
+}
+@media (max-width: 700px) {
+  .clubLobby .titleStage,
+  .titleFrame > .titleStage {
+    min-height: 309px;
+  }
+  .titleStage .titleJoin {
+    max-width: min(255px, 100%);
   }
 }

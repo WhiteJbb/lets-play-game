@@ -138,92 +138,6 @@ header {
 .loadingCta {
   pointer-events: none;
 }
-.ticket.entry {
-  position: relative;
-  width: 100%;
-  padding: 18px 25px 11px;
-  display: grid;
-  grid-template-columns: minmax(210px, 0.9fr) minmax(0, 2fr);
-  gap: 8px 22px;
-  align-items: end;
-  border: 1px solid #c1ab8a;
-  border-top: 3px solid #9a704c;
-  border-radius: 0 0 5px 5px;
-  background: #f9f0df;
-  text-align: left;
-  box-shadow: 0 2px #d9cbb2;
-  scroll-margin-top: 12px;
-  margin-bottom: 28px;
-}
-.ticketHeading h2 {
-  font-family: "Noto Serif CJK KR", "Batang", Georgia, serif;
-  font-size: 22px;
-  letter-spacing: -0.08em;
-}
-.ticketHeading p,
-.ticketHint {
-  font-size: 12px;
-  color: #6f5945;
-}
-.ticketHint {
-  grid-column: 2;
-  margin: 0;
-}
-.ticket.entry form {
-  display: flex;
-  gap: 10px;
-  align-items: end;
-  padding: 0;
-}
-.ticket form label {
-  flex: 1 1 0;
-  min-width: 0;
-  font-size: 12px;
-  color: #4d4140;
-}
-.ticket form input {
-  margin: 4px 0 0;
-  border: 1px solid #bda88c;
-  border-radius: 3px;
-  background: #fffbf1;
-  height: 44px;
-  padding: 7px 9px;
-  min-height: 0;
-  font-size: 15px;
-}
-.ticket form .primary {
-  color: #fff3dc;
-  background: var(--berry);
-  border-radius: 4px;
-  min-height: 44px;
-  box-shadow: 0 2px var(--berry-dark);
-  padding: 7px 13px;
-  font-size: 14px;
-  flex: none;
-}
-.ticket form .primary:hover {
-  background: #943f51;
-}
-.ticket form .primary:disabled {
-  opacity: 0.52;
-}
-.ticket .tabs {
-  margin: 5px 0 0;
-  padding: 0;
-  background: none;
-  gap: 6px;
-}
-.ticket .tabs button {
-  min-height: 32px;
-  padding: 3px 8px;
-}
-.ticket .tabs [aria-pressed="true"] {
-  border: 1px solid #ab7c7c;
-  box-shadow: none;
-  background: #f6e2d8;
-  border-radius: 3px;
-  color: #662938;
-}
 .gameShelf .sectionTitle {
   gap: 12px;
   border-bottom: 1px solid #b39d80;
@@ -303,32 +217,6 @@ header {
     margin-top: 12px;
     min-height: 37px;
   }
-  .ticket.entry {
-    padding: 13px 13px 9px;
-    display: block;
-    margin-bottom: 18px;
-  }
-  .ticketHeading h2 {
-    font-size: 19px;
-  }
-  .ticket.entry form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin: 7px 0 0;
-  }
-  .ticket form .primary {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-  .ticket form input {
-    min-height: 42px;
-    font-size: 16px;
-  }
-  .ticketHint {
-    margin-top: 8px;
-    font-size: 11px;
-  }
   .gameShelf .sectionTitle {
     gap: 4px;
   }
@@ -344,10 +232,6 @@ header {
   .frame {
     width: calc(100% - 16px);
   }
-}
-
-.ticket.entry {
-  top: auto;
 }
 
 .ruleTrigger {
@@ -374,13 +258,4 @@ header {
 .ruleLoading {
   font-size: 11px;
   color: #695a45;
-}
-.ticket > .ruleTrigger {
-  grid-column: 2;
-  justify-self: start;
-}
-@media (max-width: 700px) {
-  .ticket > .ruleTrigger {
-    margin-top: 8px;
-  }
 }

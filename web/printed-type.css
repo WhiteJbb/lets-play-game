@@ -48,7 +48,6 @@
   margin-inline: 0.03em 0.025em;
 }
 .titleFrame .gameShelf .collectionHeading h2,
-.titleFrame .ticket .ticketHeading h2,
 .ruleReader .ruleTitle h2,
 .friendBook .friendTitle h2 {
   font-family: var(--type-print);
@@ -57,9 +56,6 @@
 }
 .titleFrame .gameShelf .collectionHeading h2 {
   font-size: clamp(22px, 3vw, 32px);
-}
-.titleFrame .ticket .ticketHeading h2 {
-  font-size: 21px;
 }
 .titleFrame .editionCaption strong {
   font-size: clamp(14px, 1.23vw, 17px);
@@ -73,7 +69,7 @@
 .titleFrame .jacketBrand {
   letter-spacing: 0.06em;
 }
-.titleFrame .entry input.code {
+.titleFrame .titleJoin input.code {
   font-variant-numeric: lining-nums tabular-nums;
   letter-spacing: 0.14em;
 }
@@ -98,9 +94,6 @@
   .titleFrame .titleStage .editionMark {
     font-size: clamp(54px, 15.4vw, 76px);
     letter-spacing: -0.081em;
-  }
-  .titleFrame .ticket .ticketHeading h2 {
-    font-size: 18px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
