@@ -72,7 +72,21 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
     );
 
     const die = page.locator(".yachtDieControl").first();
+    // Record transient transfers from the rendered canvas instead of sampling
+    // after a chain of Playwright IPC and layout queries on a busy GPU.
+    const markTransfer = () =>
+      canvas.evaluate((el) => {
+        el.setAttribute("data-test-slide", "");
+        const observer = new MutationObserver(() => {
+          if (el.getAttribute("data-sliding") === "0") {
+            el.setAttribute("data-test-slide", "0");
+            observer.disconnect();
+          }
+        });
+        observer.observe(el, { attributeFilter: ["data-sliding"] });
+      });
     const beforeKeep = (await die.boundingBox())!;
+    await markTransfer();
     await die.focus();
     await die.press("Space");
     await expect(die).toBeFocused();
@@ -83,7 +97,7 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
     ).toHaveCount(1);
     await expect(court.locator(".yachtKeepBay")).toHaveCount(5);
     expect((await die.boundingBox())!.y).toBeLessThan(beforeKeep.y - 55);
-    await expect(canvas).toHaveAttribute("data-sliding", "0");
+    await expect(canvas).toHaveAttribute("data-test-slide", "0");
     await expect(canvas).toHaveAttribute("data-sliding", "");
     await expect(canvas).toHaveAttribute("data-parked", "0");
     await expect(canvas).toHaveAttribute("data-top-faces", "1,2,3,4,5");
@@ -112,13 +126,14 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
       .locator(".yachtStation")
       .screenshot({ path: info.outputPath("continuous-webgl-yacht.png") });
 
+    await markTransfer();
     await die.press("Space");
     await expect(die).toHaveAttribute("data-die-location", "roll");
     await expect(die).toHaveAttribute("aria-pressed", "false");
     expect(Math.abs((await die.boundingBox())!.y - beforeKeep.y)).toBeLessThan(
       1,
     );
-    await expect(canvas).toHaveAttribute("data-sliding", "0");
+    await expect(canvas).toHaveAttribute("data-test-slide", "0");
     await expect(canvas).toHaveAttribute("data-sliding", "");
     await expect(canvas).toHaveAttribute("data-parked", "");
     await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");

@@ -77,9 +77,9 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await act(b, "d8", "h4");
     await expect(a.locator(".winner")).toContainText("체크메이트");
     await a.screenshot({ path: info.outputPath("chess-result-pc.png") });
-    await expect(a.locator(".matchRecord")).toContainText("전적 저장");
+    await expect(a.locator(".matchRecord")).toContainText("전적에 저장했어요");
     await fits(b);
-    await btn(a, "대기실").click();
+    await btn(a, "대기실로").click();
     await choose("janggi");
     await start();
     await act(a, "a4", "a5");
@@ -94,7 +94,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await btn(b, "한 수 쉼").click();
     await btn(a, "한 수 쉼 · 무승부").click();
     await expect(b.locator(".winner")).toContainText("무승부");
-    await btn(a, "대기실").click();
+    await btn(a, "대기실로").click();
     await choose("yut");
     const c = await join("구름");
     await expect(btn(a, "1명 더 필요해요")).toBeDisabled();

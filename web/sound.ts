@@ -1,7 +1,7 @@
 import type { CueKind } from "../shared/games.ts";
 import sampleUrl from "./media/table-foley.mp3";
 
-export type Sound = CueKind | "finish";
+export type Sound = CueKind | "finish" | "finish-draw" | "finish-loss";
 const slots = [
   "deal",
   "play",
@@ -14,6 +14,8 @@ const slots = [
   "chip",
   "turn",
   "finish",
+  "finish-draw",
+  "finish-loss",
 ] as const satisfies readonly Sound[];
 const bank = new WeakMap<AudioContext, Promise<AudioBuffer>>();
 export function prepareSound(ctx: AudioContext) {
