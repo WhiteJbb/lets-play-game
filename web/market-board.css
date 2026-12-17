@@ -1,0 +1,344 @@
+.marketGame {
+  width: min(100%, 880px);
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(185px, 1fr);
+  gap: clamp(8px, 2vw, 20px);
+  text-align: left;
+  color: #eee8cf;
+}
+.marketMap {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(54px, 1fr));
+  aspect-ratio: 1.07;
+  gap: 3px;
+  padding: 6px;
+  background: #182c24;
+  border: 1px solid #8b805d;
+  border-radius: 14px;
+  box-shadow: 0 5px 0 #0e1b15;
+  min-width: 0;
+}
+.marketCenter {
+  grid-area: 2/2/5/5;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  isolation: isolate;
+  background: #314637;
+  border: 1px solid #819476;
+  border-radius: 4px;
+  color: #f4dfb2;
+  text-align: center;
+}
+.marketSceneArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+  z-index: -2;
+}
+.marketCenter::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #12261e18,
+    #12261eaf 35%,
+    #142821d6 50%,
+    #12261e3a 76%
+  );
+  pointer-events: none;
+}
+.marketCenter > strong {
+  font-size: clamp(19px, 4vw, 46px);
+  font-family: var(--type-print, serif);
+  text-shadow: 0 2px #243a2c;
+  line-height: 1.15;
+}
+.marketCenter > small,
+.marketCenter > span {
+  font: 700 clamp(7px, 1.2vw, 13px)/1.5 var(--type-press, serif);
+  letter-spacing: 0.08em;
+}
+.marketMap .marketTile {
+  position: relative;
+  display: flex;
+  flex-flow: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  gap: 1px;
+  padding: 3px 4px 9px;
+  text-align: left;
+  line-height: 1.1;
+  border: 1px solid #6c7d66;
+  border-top: 3px solid var(--district, #8a7959);
+  border-radius: 3px;
+  background: #253d31;
+  color: #f8eed5;
+  box-shadow: none;
+  font-family: var(--type-utility, system-ui, sans-serif);
+  font-size: clamp(9px, 1.25vw, 13px);
+  overflow: hidden;
+}
+.marketTile[data-district="0"] {
+  --district: #c09672;
+}
+.marketTile[data-district="1"] {
+  --district: #74b6a0;
+}
+.marketTile[data-district="2"] {
+  --district: #c58b9c;
+}
+.marketTile[data-district="3"] {
+  --district: #aba9d8;
+}
+.marketMap .marketTile[data-owner] {
+  border-bottom: 3px solid var(--market-owner);
+}
+.marketMap .marketTile[data-landed="true"],
+.marketMap .marketTile[data-active="true"] {
+  border-color: #e9d2a6;
+  background: #455747;
+}
+.marketMap .marketTile:focus-visible {
+  outline: 2px solid #f4dfaf;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.marketTile strong {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.marketTile small,
+.marketTileIndex {
+  font-size: clamp(7px, 0.9vw, 10px);
+  color: #e0d2aa;
+  font-variant-numeric: tabular-nums;
+}
+.marketPawns {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  display: flex;
+  gap: 1px;
+}
+.marketPawns b,
+.marketLedger li > span {
+  display: grid;
+  place-items: center;
+  background: var(--pawn);
+  color: #182821;
+  font: 800 8px/1 system-ui;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+}
+.marketBuild {
+  display: flex;
+  gap: 1px;
+}
+.marketBuild i {
+  width: 7px;
+  height: 6px;
+  background: var(--market-owner);
+  clip-path: polygon(0 45%, 50% 0, 100% 45%, 100% 100%, 0 100%);
+}
+.marketDesk {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.marketDeskHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 750;
+}
+.marketFace {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: #ffdfa0;
+}
+.marketDeed {
+  background: #263b30;
+  border: 1px solid #81785e;
+  border-radius: 7px;
+  padding: 10px;
+  box-shadow: 0 3px #17271f;
+}
+.marketDeedTitle {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: #d0b989;
+}
+.marketDeed h3 {
+  margin: 2px 0 4px;
+  font-family: var(--type-print, serif);
+  font-size: clamp(19px, 3vw, 29px);
+  color: #ffe8bc;
+}
+.marketDeed p {
+  margin: 0;
+  color: #d9d9bf;
+  font-size: 12px;
+}
+.marketDeed dl,
+.marketDeed dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  align-items: center;
+  margin: 0;
+}
+.marketDeed dl {
+  margin-top: 8px;
+  border-top: 1px solid #8b8c75;
+  padding-top: 6px;
+}
+.marketDeed dt {
+  font-size: 11px;
+  color: #d7cfad;
+}
+.marketDeed dd {
+  margin: 0;
+  font-weight: 800;
+  font-size: 13px;
+}
+.marketActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.marketActions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  flex: 1 1 auto;
+  border-radius: 5px;
+  font-size: 12px;
+  color: #fff5d8;
+  background: #324738;
+  border: 1px solid #a09676;
+}
+.marketActions .marketPrimary {
+  color: #1d2b23;
+  background: #e6d5a8;
+  border-color: #e6d5a8;
+}
+.marketActions button:focus-visible {
+  outline: 2px solid #ffda8c;
+  outline-offset: 2px;
+}
+.marketLedger {
+  display: grid;
+  gap: 3px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.marketLedger li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 5px;
+  align-items: center;
+  min-height: 24px;
+  border-left: 2px solid transparent;
+  padding-left: 3px;
+  color: #e5e5d3;
+  font-size: 11px;
+}
+.marketLedger li[data-acting="true"] {
+  border-color: var(--pawn);
+  background: #304338;
+}
+.marketLedger strong {
+  overflow-wrap: anywhere;
+}
+.marketLedger b {
+  font-variant-numeric: tabular-nums;
+}
+.play[data-game="market"] .tableBody > .selfSeat,
+.play[data-game="market"] .tableSeats {
+  display: none;
+}
+@media (max-width: 610px) {
+  .marketGame {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .marketMap,
+  .marketDesk {
+    width: 100%;
+  }
+  .marketMap {
+    gap: 2px;
+    padding: 4px;
+    grid-template-rows: repeat(5, minmax(45px, 1fr));
+  }
+  .marketTile strong {
+    font-size: 9px;
+  }
+  .marketDeed {
+    padding: 7px 9px;
+  }
+  .marketLedger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .marketTile[data-landed="true"] .marketPawns {
+    animation: market-arrival 0.31s ease-out;
+  }
+  @keyframes market-arrival {
+    from {
+      transform: translateY(-8px);
+      opacity: 0.4;
+    }
+  }
+}
+
+.marketActionTarget {
+  color: #ede0b7;
+  font-size: 11px;
+}
+.marketMap .marketTile[data-kind="start"] {
+  background: #534834;
+}
+.marketMap .marketTile[data-kind="grant"] {
+  background: #314939;
+}
+.marketMap .marketTile[data-kind="fee"] {
+  background: #483a35;
+}
+.marketMap .marketTile[data-kind="park"] {
+  background: #385037;
+}
+.marketMap .marketTile[data-active="true"] {
+  background: #465a48;
+}
+@media (max-width: 610px) {
+  .marketPawns b {
+    width: 9px;
+    height: 9px;
+    font-size: 7px;
+  }
+}

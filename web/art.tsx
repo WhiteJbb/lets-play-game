@@ -135,6 +135,7 @@ const palettes: Partial<Record<Id, [string, string]>> = {
   chess: ["#e6dcc1", "#66543e"],
   janggi: ["#ebd4b3", "#745540"],
   yut: ["#e9d7ae", "#825532"],
+  market: ["#e5d6a9", "#3e6350"],
   oldmaid: ["#ebd6bc", "#813941"],
   domino: ["#e9dbc0", "#58605a"],
 };
@@ -329,6 +330,32 @@ export function Cover({ id }: { id: Id }) {
             </g>
           ))}
         </>
+      )}
+      {id === "market" && (
+        <g stroke="#334839" strokeWidth="1.2">
+          <ellipse cx="95" cy="78" rx="73" ry="11" fill="#9d9a67" />
+          {[
+            [48, 36, 24],
+            [80, 44, 28],
+            [116, 31, 24],
+          ].map(([x, y, w], i) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <path
+                d={`M0 4h${w}v33H0Z`}
+                fill={i === 1 ? "#ccab78" : "#f1d9a5"}
+              />
+              <path
+                d={`M-4 5 ${w / 2} -10 ${w + 4} 5Z`}
+                fill={i === 1 ? "#466452" : "#985846"}
+              />
+              <path d="M5 11h5v8H5zm10 0h5v8h-5zM9 25h6v12H9Z" fill="#566451" />
+            </g>
+          ))}
+          <path
+            d="M35 81V45m-6 17c-12-4-8-18 3-21 9-7 22 3 18 12 1 8-12 12-21 9Zm124 18V54m-7 12c-9-5-3-16 5-15 5-8 17-2 17 6 2 7-12 12-22 9Z"
+            fill="#809262"
+          />
+        </g>
       )}
       {id === "oldmaid" && (
         <>

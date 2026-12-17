@@ -18,6 +18,7 @@ const scene = {
   eights: ".switchEight",
   domino: ".dominoScene",
   yut: ".yutArea",
+  market: ".marketGame",
   oldmaid: ".maidStage",
   chess: ".chessFrame",
   janggi: ".janggiFrame",
@@ -78,7 +79,7 @@ async function plainContrast(controls: Locator) {
   });
 }
 const textControls =
-  ".cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
+  ".marketActions button:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
 
 async function actor(p: Page) {
   await p
@@ -200,6 +201,11 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     await measure();
     await p.locator(".yutChoices button").first().click();
     await expect(p.locator(".yutBoard .bluePawn")).toHaveCount(1);
+  } else if (id === "market") {
+    await button(p, "주사위 굴리기").click();
+    await expect(p.locator(".marketTile[data-landed=true]")).toHaveCount(1);
+    await measure();
+    await button(p, "턴 넘기기").click();
   } else if (id === "oldmaid") {
     await actor(p);
     await expect(p.locator(".maidFan .card")).not.toHaveCount(0);
@@ -240,7 +246,7 @@ for (const [width, height] of [
   [320, 700],
 ]) {
   test(
-    "all 14 gameplay scenes and contrasting actions at " + width + "px",
+    "all gameplay scenes and contrasting actions at " + width + "px",
     async ({ browser }, info) => {
       test.setTimeout(145000);
       const p = await browser.newPage({

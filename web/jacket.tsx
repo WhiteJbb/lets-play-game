@@ -7,11 +7,14 @@ import cardCover from "./media/editions/cover-cards.webp";
 import yutCover from "./media/editions/cover-yut.webp";
 import chessCover from "./media/editions/cover-chess.webp";
 
+import marketCover from "./media/editions/cover-market.webp";
+
 const photos: Partial<Record<Id, string>> = {
   yacht: yachtCover,
   one: cardCover,
   yut: yutCover,
   chess: chessCover,
+  market: marketCover,
 };
 
 const editions: Record<string, [string, string]> = {
@@ -26,6 +29,7 @@ const editions: Record<string, [string, string]> = {
   eights: ["CRAZY", "EIGHTS"],
   domino: ["DOMINO", "DOUBLE SIX"],
   yut: ["YUT", "NORI"],
+  market: ["BLOCK", "MARKET"],
   oldmaid: ["OLD", "MAID"],
   chess: ["CHESS", "♞"],
   janggi: ["JANGGI", "將棋"],

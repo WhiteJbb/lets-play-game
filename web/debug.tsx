@@ -14,6 +14,7 @@ import "./debug.css";
 const names = ["민트", "망고", "누리", "모카", "여울", "유자"];
 function sampleMove(game: Id, board: Game) {
   const table = board.view(board.turn);
+  if (game === "market") return table.moves[0];
   if (game === "yacht") {
     const options = table.moves.filter((m) => m.key.startsWith("score:"));
     if (options.length)

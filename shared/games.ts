@@ -135,6 +135,17 @@ export const catalog = {
       "같은 편은 업고 상대는 잡아요. 도·개·걸로 잡으면 다시 던져요. 오른쪽 아래 출구를 지나간 말 4개면 승리!",
     ],
   },
+  market: {
+    name: "골목 상권",
+    kind: "보드",
+    min: 2,
+    max: 5,
+    tag: "골목을 돌며 나만의 상권을 만들어요",
+    rules: [
+      "주사위를 굴려 움직이고 빈 점포를 사거나 내 점포를 개발해요.",
+      "남의 점포에 들르면 임대료를 내요. 8라운드 뒤 자산이 가장 크면 이겨요.",
+    ],
+  },
   oldmaid: {
     name: "도둑잡기",
     kind: "카드",
@@ -226,6 +237,7 @@ export type TableCue = {
   side?: "left" | "right";
 };
 export type Table = {
+  market?: import("./market.ts").MarketView;
   receipt?: string;
   duel?: import("./classics.ts").Duel;
   yut?: import("./classics.ts").YutView;
