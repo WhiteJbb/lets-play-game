@@ -1,23 +1,65 @@
-import { BookOpen, ChevronDown } from "lucide-react";
+import { BookOpen } from "lucide-react";
+import { lazy, Suspense, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { catalog } from "../shared/games.ts";
 import type { Id } from "../shared/games.ts";
+
+const Reader = lazy(() => import("./rulebook-dialog.tsx"));
 export const seats = (id: Id) => {
   const { min, max } = catalog[id];
   return (min === max ? min : min + "–" + max) + "인";
 };
-export function Rules({ game }: { game: Id }) {
+
+export function Rules({
+  game,
+  compact = false,
+  inPlay = false,
+  children,
+}: {
+  game: Id;
+  compact?: boolean;
+  inPlay?: boolean;
+  children?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const initiator = useRef<HTMLButtonElement>(null);
+  function close() {
+    setOpen(false);
+    window.requestAnimationFrame(() => initiator.current?.focus());
+  }
+  const name = catalog[game].name + " 게임 방법";
   return (
-    <details className="rules">
-      <summary>
-        <BookOpen size={17} />
-        게임 방법
-        <ChevronDown size={15} />
-      </summary>
-      <ol>
-        {catalog[game].rules.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ol>
-    </details>
+    <>
+      <button
+        ref={initiator}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className={
+          children ? "tile" : "ruleTrigger" + (compact ? " ruleCompact" : "")
+        }
+        aria-label={compact ? name : undefined}
+        title={compact ? name : undefined}
+        onClick={() => setOpen(true)}
+      >
+        {children ?? (
+          <>
+            <BookOpen size={17} aria-hidden="true" />
+            <span>게임 방법</span>
+          </>
+        )}
+      </button>
+      {open && (
+        <Suspense
+          fallback={
+            <span className="ruleLoading" role="status">
+              게임 방법 여는 중…
+            </span>
+          }
+        >
+          <Reader game={game} inPlay={inPlay} close={close} />
+        </Suspense>
+      )}
+    </>
   );
 }

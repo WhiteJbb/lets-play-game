@@ -283,7 +283,7 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
             </span>
           </h3>
           {!t && <Roster s={s} send={send} />}
-          <Rules game={game} />
+          <Rules game={game} inPlay={!!active} />
           {mine && active && (
             <button className="ghost wide" disabled={locked} onClick={cancel}>
               현재 판 중단하기

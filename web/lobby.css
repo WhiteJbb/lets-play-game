@@ -474,3 +474,72 @@ header {
 .ticket.entry {
   top: auto;
 }
+
+.gameShelf .shelfItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  border-bottom: 1px solid #cdbb9d;
+}
+.gameShelf .shelfItem .tile {
+  border-bottom: 0;
+  min-width: 0;
+}
+.ruleTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 5px 9px;
+  color: #60323e;
+  border: 1px solid #bca388;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.ruleTrigger:hover {
+  background: #f7e9d0;
+}
+.ruleCompact {
+  width: 42px;
+  padding: 0;
+}
+.ruleCompact span {
+  display: none;
+}
+.ruleLoading {
+  font-size: 11px;
+  color: #695a45;
+}
+.ticket > .ruleTrigger {
+  grid-column: 2;
+  justify-self: start;
+}
+@media (max-width: 700px) {
+  .shelfItem .ruleCompact {
+    width: 42px;
+    grid-column: 2;
+  }
+  .gameShelf .shelfItem {
+    gap: 2px;
+  }
+  .gameShelf .shelfItem .tile {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 3px;
+  }
+  .gameShelf .shelfItem .art > svg {
+    height: 37px;
+  }
+  .ticket > .ruleTrigger {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 375px) {
+  .gameShelf .shelfItem .tile {
+    grid-template-columns: 35px minmax(0, 1fr);
+  }
+  .gameShelf .shelfItem .art > svg {
+    height: 29px;
+  }
+}

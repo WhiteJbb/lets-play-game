@@ -170,30 +170,38 @@ function Home({
         <div className="games">
           {ids
             .filter((i) => kind === "전체" || catalog[i].kind === kind)
-            .map((i) => (
-              <button
-                className="tile"
-                key={i}
-                data-kind={catalog[i].kind}
-                aria-pressed={!joining && i === id}
-                onClick={() => choose(i)}
-              >
-                <div className="art">
-                  <Cover id={i} />
-                </div>
-                <div className="caption">
-                  <small aria-hidden="true">
-                    {String(ids.indexOf(i) + 1).padStart(2, "0")} /{" "}
-                    {catalog[i].kind}
-                  </small>
-                  <strong>{catalog[i].name}</strong>
-                  <span>
-                    <Users size={13} />
-                    {seats(i)}
-                  </span>
-                </div>
-              </button>
-            ))}
+            .map((i) => {
+              const content = (
+                <>
+                  <div className="art">
+                    <Cover id={i} />
+                  </div>
+                  <div className="caption">
+                    <small aria-hidden="true">
+                      {String(ids.indexOf(i) + 1).padStart(2, "0")} /{" "}
+                      {catalog[i].kind}
+                    </small>
+                    <strong>{catalog[i].name}</strong>
+                    <span>
+                      <Users size={13} />
+                      {seats(i)}
+                    </span>
+                  </div>
+                </>
+              );
+              return (
+                <article key={i} className="shelfItem">
+                  <button
+                    className="tile"
+                    aria-pressed={!joining && i === id}
+                    onClick={() => choose(i)}
+                  >
+                    {content}
+                  </button>
+                  <Rules game={i} compact />
+                </article>
+              );
+            })}
         </div>
       </section>
     </main>
