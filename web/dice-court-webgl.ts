@@ -314,6 +314,8 @@ export function createDiceRenderer(
     const top: number[] = [];
     const spinning: number[] = [];
     const sliding: number[] = [];
+    const soloThrow =
+      frame.values.filter((n, i) => n > 0 && !saved.has(i)).length === 1;
     for (const d of dice) {
       const value = frame.values[d.index] ?? 0;
       d.mesh.visible = d.shadow.visible = value > 0;
@@ -345,7 +347,11 @@ export function createDiceRenderer(
           spinZ.setFromAxisAngle(zAxis, wind * d.spins * 0.68),
         );
         d.mesh.quaternion.premultiply(
-          spinX.setFromAxisAngle(xAxis, wind * (1.08 + d.index * 0.015)),
+          spinX.setFromAxisAngle(
+            xAxis,
+            wind *
+              (1.08 + d.index * 0.015 + (soloThrow && d.hasBay ? 0.31 : 0)),
+          ),
         );
       } else if (movingBay) {
         d.mesh.quaternion.premultiply(
@@ -365,13 +371,22 @@ export function createDiceRenderer(
       const drift = rolling
         ? Math.sin(Math.PI * t) * d.spins * 0.16 + (1 - t) * 0.12
         : 0;
+      // A lone die can travel across the felt; a group keeps its individual tracks.
+      const throwOrigin =
+        Math.abs(d.point.x) > 0.2
+          ? -d.point.x * 0.21
+          : d.spins * camera.right * 0.38;
+      const sweep =
+        rolling && soloThrow && d.hasBay
+          ? (throwOrigin - d.point.x) * (1 - smooth(t))
+          : 0;
       const parked = d.hasBay && saved.has(d.index);
       const dest = parked ? d.parking : d.point;
       const source = d.fromKeep ? d.parking : d.point;
       const travel = smooth(transfer);
       d.mesh.scale.setScalar(d.unit);
       d.mesh.position.set(
-        dest.x + (source.x - dest.x) * (1 - travel) + drift,
+        dest.x + (source.x - dest.x) * (1 - travel) + drift + sweep,
         (support + hop) * d.unit,
         dest.z + (source.z - dest.z) * (1 - travel) - 0.2 * (1 - t),
       );
