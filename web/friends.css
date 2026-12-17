@@ -6,6 +6,9 @@
   gap: 6px;
   color: var(--berry-dark, var(--green));
 }
+.frame:not(.titleFrame) > header .friendTrigger {
+  color: #fff;
+}
 .friendTrigger :is(b, i) {
   display: grid;
   place-items: center;
