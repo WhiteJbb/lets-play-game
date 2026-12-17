@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { lazy, Suspense, useState } from "react";
-import { ChevronDown, Dices } from "lucide-react";
+import type { ReactNode, Ref } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
+import { ChevronDown, Dices, NotebookPen } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName, YACHT_UPPER_TARGET } from "../shared/games.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
@@ -16,7 +16,6 @@ import {
   ShedScene,
   StudScene,
   YachtScene,
-  tableLabels,
 } from "./table-scenes.tsx";
 
 import { SuitPicker } from "./suit-picker.tsx";
@@ -74,23 +73,29 @@ function Sheet({
   s,
   move,
   locked,
+  open,
+  toggle,
+  headingRef,
 }: {
   t: Table;
   s: Snapshot;
   move: Play;
   locked: boolean;
+  open: boolean;
+  toggle: () => void;
+  headingRef: Ref<HTMLButtonElement>;
 }) {
   const sheet = t.sheet!;
-  const [open, show] = useState(true);
   const active = t.moves.some((m) => m.key.startsWith("score:"));
   return (
     <section className={"sheet " + (!open ? "collapsed" : "")}>
       <button
         className="sheetHead"
+        ref={headingRef}
         aria-expanded={open}
-        onClick={() => show(!open)}
+        onClick={toggle}
       >
-        점수판 <span>{active ? "점수를 눌러 확정" : "12칸 합산"}</span>
+        점수판 <span>{active ? "기록할 점수를 골라요" : "12개 항목"}</span>
         <ChevronDown size={17} />
       </button>
       {open && (
@@ -268,7 +273,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
               </span>
               <div>
                 <strong>{player.name}</strong>
-                <small>{player.online ? stat.value : "복귀 대기 중"}</small>
+                <small>{player.online ? stat.value : "연결 끊김"}</small>
               </div>
               {active && <b className="seatSignal" aria-label="현재 차례" />}
             </div>
@@ -345,6 +350,7 @@ export function Playfield({
   move,
   cue,
   result,
+  board,
 }: {
   s: Snapshot;
   t: Table;
@@ -352,9 +358,20 @@ export function Playfield({
   move: Play;
   cue?: ActiveCue;
   result?: ReactNode;
+  board: string;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
+  const [scoreOpen, setScoreOpen] = useState(true);
+  const scoreHead = useRef<HTMLButtonElement>(null);
+  const canScore = t.moves.some((m) => m.key.startsWith("score:"));
+  function openScore() {
+    setScoreOpen(true);
+    window.requestAnimationFrame(() => {
+      scoreHead.current?.focus({ preventScroll: true });
+      scoreHead.current?.scrollIntoView({ block: "start" });
+    });
+  }
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
   const classic = t.duel || t.yut || s.game === "oldmaid";
   const suitMoves = t.moves.filter((m) => m.key.startsWith("suit:"));
@@ -363,7 +380,7 @@ export function Playfield({
       ? m.key === "pass"
       : !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
   );
-  const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
+  const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;
   const boardTable = !!(t.grid || t.duel || t.yut);
   const motion = useTableMotion(cue, s.me);
@@ -378,30 +395,35 @@ export function Playfield({
       data-finished={inactive}
       data-local-turn={mine}
     >
+      {result}
       <div
         className="felt"
+        id={board}
+        tabIndex={-1}
         ref={motion.ref}
         data-cue={cue?.kind}
         data-side={cue?.side}
         data-game={s.game}
       >
-        <div className="fieldTop">
-          <div className="tableBrief">
-            <small>{tableLabels[s.game]}</small>
-            <strong aria-live="polite">{t.headline}</strong>
+        {inactive ? (
+          <div className="fieldTop finalBoardLabel">
+            <strong>마지막 판</strong>
           </div>
-          <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
-        </div>
-        {result}
-        <Opponents s={s} t={t} cue={cue} />
-        {t.note && (
-          <div className="note" aria-live="polite">
-            {t.note}
+        ) : (
+          <div className="fieldTop" aria-live="polite" aria-atomic="true">
+            <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
+            <div className="tableBrief">
+              <strong>{t.headline}</strong>
+              {t.note && t.note !== t.headline && (
+                <small className="matchNote">{t.note}</small>
+              )}
+            </div>
           </div>
         )}
+        <Opponents s={s} t={t} cue={cue} />
         <div className="tableBody">
           {classic && (
-            <Suspense fallback={<p>게임판을 준비하는 중…</p>}>
+            <Suspense fallback={<p role="status">게임판을 불러오고 있어요…</p>}>
               <ClassicBoards
                 key={s.rev + ":" + s.me}
                 t={t}
@@ -424,7 +446,7 @@ export function Playfield({
           {t.stud && <StudScene {...props} />}
           <div className={"selfSeat " + (mine ? "selfActive" : "")}>
             <div className="selfTag">
-              <span>내 자리 {String(s.me + 1).padStart(2, "0")}</span>
+              <span>나</span>
               <strong>{s.players[s.me].name}</strong>
               <small>{t.stats[s.me].value}</small>
             </div>
@@ -448,12 +470,11 @@ export function Playfield({
             )}
           </div>
         </div>
-        {!inactive && (!classic || simple.length > 0) && (
+        {!inactive && mine && (!classic || simple.length > 0) && (
           <div
             className="dock"
             data-choose-suit={suitMoves.length || undefined}
           >
-            <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
             <fieldset className="buttons" disabled={locked}>
               {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
               {!!suitMoves.length && (
@@ -479,29 +500,43 @@ export function Playfield({
                   {m.label}
                 </button>
               ))}
-              {mine && !simple.length && !bids.length && !suitMoves.length && (
-                <span>
-                  {t.sheet
-                    ? "점수를 선택하세요"
-                    : t.grid
-                      ? "돌을 놓으세요"
+              {canScore && (
+                <button
+                  className="light scoreJump"
+                  type="button"
+                  onClick={openScore}
+                >
+                  <NotebookPen size={17} aria-hidden="true" /> 점수 기록
+                </button>
+              )}
+              {mine &&
+                !canScore &&
+                !simple.length &&
+                !bids.length &&
+                !suitMoves.length && (
+                  <span className="dockHint">
+                    {t.grid
+                      ? "돌을 놓을 자리를 골라요."
                       : t.chain
-                        ? "패를 선택하세요"
-                        : "카드를 선택하세요"}
-                </span>
-              )}
-              {!mine && (
-                <span>
-                  {s.players[t.turn].online
-                    ? "잠시만 기다려 주세요"
-                    : "다시 연결하는 중"}
-                </span>
-              )}
+                        ? "놓을 패를 골라요."
+                        : "낼 카드를 골라요."}
+                  </span>
+                )}
             </fieldset>
           </div>
         )}
       </div>
-      {t.sheet && <Sheet t={t} s={s} move={move} locked={locked} />}
+      {t.sheet && (
+        <Sheet
+          t={t}
+          s={s}
+          move={move}
+          locked={locked}
+          open={scoreOpen}
+          toggle={() => setScoreOpen(!scoreOpen)}
+          headingRef={scoreHead}
+        />
+      )}
     </section>
   );
 }

@@ -86,6 +86,18 @@ for at, hz in [(0.014,330),(.111,440),(.208,522)]:
     add(b, at, .23, 1750, .23, -.55,
         [(hz,-58,25,.53),(hz*1.99,-61,56,.23),(hz*3.2,-80,100,.04)])
 
+
+# Short, outcome-specific chimes struck on the same damped wooden instrument.
+# Rise for win (above), paired notes for a draw, two warm descending notes for loss.
+for scene, notes in (
+    ("finish-draw", [(0.014,390),(.125,390)]),
+    ("finish-loss", [(0.014,390),(.142,292)]),
+):
+    b = clip(scene)
+    for at, hz in notes:
+        add(b, at, .21, 1480, .2, -.45,
+            [(hz,-53,25,.55),(hz*1.98,-58,61,.17),(hz*3.17,-70,100,.035)])
+
 root=Path(__file__).resolve().parent.parent
 out=root / "web" / "media" / "table-foley.mp3"
 out.parent.mkdir(exist_ok=True)

@@ -139,12 +139,12 @@ test("result card uses the real viewer outcome; rematch and motion setting stay 
   const verdict = page.getByRole("region", { name: "게임 결과" });
   await expect(verdict).toHaveAttribute("data-outcome", /^(win|draw|loss)$/);
   await expect(verdict).toContainText(/승리|무승부/);
-  await expect(verdict).toContainText("내 판정");
+  await expect(verdict).toContainText(/이겼어요|졌어요|무승부/);
   await expect(verdict).toHaveCSS("animation-name", "none");
   await page
     .locator(".play")
     .screenshot({ path: info.outputPath("result-gomoku.png") });
-  await button(page, "한 판 더").click();
+  await button(page, "다시 하기").click();
   await expect(verdict).toHaveCount(0);
   await expect(page.locator(".gomokuKey")).toContainText("첫 수");
 });

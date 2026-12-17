@@ -6,7 +6,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 5px 3px;
+  margin: 0 3px 5px;
   color: #eed5ad;
   font-size: 12px;
 }
@@ -26,7 +26,7 @@
 .roomStage.immersive .play .yachtStation .dice.yachtPlayTray {
   --tray-die: clamp(37px, 7vw, 62px);
   --die-dock: max(62px, calc(var(--tray-die) + 18px));
-  --throw-bed: clamp(96px, 14vw, 160px);
+  --throw-bed: clamp(124px, 16vw, 196px);
   width: 100%;
   max-width: none;
   display: grid;
@@ -34,18 +34,18 @@
   justify-items: stretch;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: var(--die-dock) var(--throw-bed);
-  padding: 9px 9px 11px;
-  gap: 6px 3px;
-  border-radius: 14px;
-  border: 1px solid #9f7251;
+  padding: 9px 9px 12px;
+  gap: 8px 4px;
+  border-radius: 10px 10px 15px 15px;
+  border: 1px solid #482f20;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='120'%3E%3Cfilter id='walnut'%3E%3CfeTurbulence baseFrequency='.028 .63' numOctaves='2' seed='14' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h184v120H0z' filter='url(%23walnut)' opacity='.13'/%3E%3C/svg%3E"),
-    linear-gradient(130deg, #8e6243 0%, #604330 25%, #5b3b2a 64%, #795238 100%);
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='120'%3E%3Cfilter id='walnut'%3E%3CfeTurbulence baseFrequency='.028 .63' numOctaves='2' seed='14' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h184v120H0z' filter='url(%23walnut)' opacity='.19'/%3E%3C/svg%3E"),
+    linear-gradient(16deg, #8d6040, #765031 44%, #996e4b 100%);
   box-shadow:
-    inset 0 0 0 3px #513422,
-    inset 0 0 0 5px #a16e4b9c,
-    inset 0 0 0 8px #68452f,
-    0 3px 1px #1a1a13;
+    inset 0 1px 0 #d6ab7d7c,
+    inset 0 -3px 2px #412816a0,
+    0 5px 0 #3a271e,
+    0 10px 17px #0e1b15a6;
 }
 .yachtPlayTray .diceCanvas {
   top: 0;
@@ -64,17 +64,16 @@
   align-items: start;
   justify-items: center;
   min-width: 0;
-  border-radius: 6px 6px 4px 4px;
-  border: 1px solid #916c50;
+  border-radius: 4px;
+  border: 1px solid #593a26;
   background: radial-gradient(ellipse at 50% 100%, #50422d, #34251d 71%);
   box-shadow:
     inset 0 3px 6px #1a110b,
-    inset 0 0 0 2px #573d2d,
-    0 1px 0 #a5754f;
+    0 1px 0 #c593625d;
 }
 .yachtKeepBay[data-occupied="true"] {
   background: radial-gradient(ellipse at 50% 80%, #4c4b33, #34291f 72%);
-  border-bottom-color: #c5a071;
+  border-bottom-color: #805d3e;
 }
 .yachtKeepBay span {
   position: absolute;
@@ -97,13 +96,14 @@
   display: grid;
   place-items: center;
   border-radius: 6px 6px 9px 9px;
-  border: 1px solid #bb9362;
+  border: 1px solid #2c3223;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='baize'%3E%3CfeTurbulence baseFrequency='.7' numOctaves='3' seed='82' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h150v150H0z' filter='url(%23baize)' opacity='.16'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 44% 36%, #415d49 0%, #314a3a 65%, #233a2d 100%);
+    radial-gradient(ellipse at 47% 25%, #596f51, #3b543c 64%, #27382a 100%);
   box-shadow:
-    inset 0 5px 16px #161c14c0,
-    inset 0 0 0 2px #192c1e;
+    inset 0 7px 12px #0e160ead,
+    inset 0 -3px 6px #1a2a1d9f,
+    0 1px 0 #d2a87550;
 }
 .yachtRollWell .trayPress {
   position: absolute;
@@ -111,17 +111,11 @@
   align-items: center;
   gap: 5px;
   bottom: 8px;
-  color: #dcb98d77;
+  color: #e1c79081;
   font:
-    700 9px/1 Georgia,
+    600 10px/1 Georgia,
     serif;
-  letter-spacing: 0.13em;
-}
-.trayPress i {
-  width: 3px;
-  height: 3px;
-  background: currentColor;
-  border-radius: 50%;
+  letter-spacing: 0.08em;
 }
 .trayAwait {
   color: #e4d3af;
@@ -177,7 +171,7 @@
   .roomStage.immersive .play .yachtStation .dice.yachtPlayTray {
     --tray-die: clamp(34px, 10.4vw, 52px);
     --die-dock: max(49px, calc(var(--tray-die) + 14px));
-    --throw-bed: clamp(94px, 24vw, 130px);
+    --throw-bed: clamp(108px, 28vw, 130px);
     padding: 6px 6px 8px;
     gap: 4px 2px;
     border-radius: 10px;
@@ -193,4 +187,33 @@
   .yachtStation .dice.yachtPlayTray .yachtDieControl {
     translate: 0 calc(var(--throw-y) * 0.62);
   }
+}
+
+.roomStage .play[data-game="yacht"] .yachtStation {
+  width: min(100%, 670px);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 6px;
+}
+.roomStage.immersive .play[data-game="yacht"] .yachtStation {
+  width: min(100%, clamp(440px, calc(69dvh + 134px), 980px));
+}
+.yachtStation .yachtBrass {
+  justify-content: space-between;
+}
+.yachtStation .yachtHint {
+  padding: 5px 2px 0;
+  line-height: 1.35;
+  text-align: center;
+}
+.yachtStation .yachtBrass .turnPegs {
+  display: flex;
+  flex: none;
+}
+.yachtStation .yachtBrass .turnPegs span {
+  width: 19px;
+  height: 19px;
+  font-size: 11px;
 }

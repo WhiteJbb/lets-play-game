@@ -335,9 +335,15 @@ export function createDiceRenderer(
       if (movingBay) sliding.push(d.index);
       moving ||= rolling || movingBay;
       const wind = (1 - smooth(t)) * Math.PI * 2;
+      // Overdamped hops have short, progressively smaller contact bursts.
+      // The same resting pose remains authoritative, regardless of animation timing.
+      const flight =
+        t < 0.47 ? t / 0.47 : t < 0.73 ? (t - 0.47) / 0.26 : (t - 0.73) / 0.27;
       const hop = rolling
-        ? Math.sin(Math.PI * Math.min(1, t / 0.67)) * 0.78 +
-          (t > 0.67 ? Math.sin((Math.PI * (t - 0.67)) / 0.33) * 0.15 : 0)
+        ? 4 *
+          flight *
+          (1 - flight) *
+          (t < 0.47 ? 0.79 : t < 0.73 ? 0.24 : 0.061)
         : movingBay
           ? Math.sin(Math.PI * transfer) * 0.37
           : 0;
@@ -376,10 +382,19 @@ export function createDiceRenderer(
         Math.abs(d.point.x) > 0.2
           ? -d.point.x * 0.21
           : d.spins * camera.right * 0.38;
+      // The loose dice move in distinct lanes. A single die takes the space
+      // opened by its parked neighbours and crosses the felt on a wider arc.
       const sweep =
         rolling && soloThrow && d.hasBay
           ? (throwOrigin - d.point.x) * (1 - smooth(t))
-          : 0;
+          : rolling && d.hasBay
+            ? Math.sin(t * Math.PI) * d.spins * 0.13
+            : 0;
+      const skid =
+        rolling && d.hasBay
+          ? -0.69 * (1 - smooth(t)) +
+            Math.sin(t * Math.PI) * (soloThrow ? 0.57 : 0.32)
+          : -0.2 * (1 - t);
       const parked = d.hasBay && saved.has(d.index);
       const dest = parked ? d.parking : d.point;
       const source = d.fromKeep ? d.parking : d.point;
@@ -388,7 +403,7 @@ export function createDiceRenderer(
       d.mesh.position.set(
         dest.x + (source.x - dest.x) * (1 - travel) + drift + sweep,
         (support + hop) * d.unit,
-        dest.z + (source.z - dest.z) * (1 - travel) - 0.2 * (1 - t),
+        dest.z + (source.z - dest.z) * (1 - travel) + skid,
       );
       d.shadow.position.set(
         d.mesh.position.x + 0.06,

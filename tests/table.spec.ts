@@ -88,7 +88,7 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   }
   for (const p of pages)
     await expect(p.locator(".winner")).toContainText(/승리|무승부/);
-  await btn(a, "한 판 더").click();
+  await btn(a, "다시 하기").click();
   await expect(a.locator(".winner")).toHaveCount(0);
   await expect(b.locator(".fieldTop")).toContainText("1 / 12");
   for (const id of [
@@ -96,7 +96,7 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
     "hearts",
     "oldmaid",
   ] as const) {
-    if (await a.locator(".winner").count()) await btn(a, "대기실").click();
+    if (await a.locator(".winner").count()) await btn(a, "대기실로").click();
     else {
       a.once("dialog", (d) => d.accept());
       await btn(a, "현재 판 중단하기").click();

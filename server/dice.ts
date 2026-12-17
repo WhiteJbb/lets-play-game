@@ -79,7 +79,7 @@ export class Yacht extends Game {
             action("score:" + i, String(v), () => {
               this.sheet[this.turn][i] = v;
               this.note =
-                this.names[this.turn] + " · " + rows[i] + " " + v + "점";
+                this.names[this.turn] + " 님 · " + rows[i] + "에 " + v + "점 기록";
               this.rolls = 0;
               this.kept = [];
               this.dice = [];

@@ -26,7 +26,7 @@ export function YachtTray({
     <div className="yachtTrayAssembly">
       <div className="yachtKeepPlaque">
         <span>
-          <LockKeyhole size={12} aria-hidden="true" /> 킵 보관
+          <LockKeyhole size={12} aria-hidden="true" /> 킵한 주사위
         </span>
         <b aria-live="polite">{kept.length} / 5</b>
       </div>
@@ -38,12 +38,8 @@ export function YachtTray({
         shift={cue?.kind === "keep" ? cue.id : undefined}
       >
         <div className="yachtRollWell" aria-hidden="true">
-          <span className="trayPress">
-            TABLE <i /> N° 05
-          </span>
-          {!hasThrow && (
-            <span className="trayAwait">주사위가 굴러가는 자리</span>
-          )}
+          <span className="trayPress">No. 5</span>
+          {!hasThrow && <span className="trayAwait">첫 굴림 전</span>}
         </div>
         {dice.map((n, i) => {
           const parked = kept.includes(i);
@@ -82,9 +78,9 @@ export function YachtTray({
                   i +
                   1 +
                   "번 주사위 " +
-                  (n || "미굴림") +
+                  (n ? n + "점" : "아직 굴리지 않음") +
                   " · " +
-                  (parked ? "킵 해제" : "킵")
+                  (parked ? "킵 풀기" : "킵")
                 }
                 aria-pressed={parked}
                 onClick={() => move(key)}

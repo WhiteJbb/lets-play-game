@@ -1,11 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  ArrowDown,
-  ArrowLeftRight,
-  Compass,
-  RotateCcw,
-  RotateCw,
-} from "lucide-react";
+import { ArrowDown, ArrowLeftRight, RotateCcw, RotateCw } from "lucide-react";
 import { cardName, ranks, suits } from "../shared/games.ts";
 import type { Id, Snapshot, Table } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
@@ -36,7 +30,7 @@ export const tableLabels: Record<Id, string> = {
 };
 
 export const resultLabels: Record<Id, string> = {
-  yacht: "열두 칸 합산",
+  yacht: "최종 점수",
   one: "최종 손패",
   stud: "마지막 스트리트",
   blackjack: "딜러와의 승부",
@@ -81,27 +75,19 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
   return (
     <div className="yachtStation" aria-label="주사위 굴림 트레이">
       <div className="yachtBrass">
-        <Compass size={23} aria-hidden="true" />
-        <div>
-          <strong>굴림 트레이</strong>
-          <small>
-            {t.result ? "기록 마감" : "라운드 " + yacht.round + " / 12"}
-          </small>
-        </div>
-        <TurnPegs count={yacht.rolls} />
+        <strong>굴림판</strong>
+        {!t.result && <TurnPegs count={yacht.rolls} />}
       </div>
       <YachtTray dice={dice} table={t} cue={cue} locked={locked} move={move} />
-      <p>
-        {t.result
-          ? "점수판에서 최종 기록을 확인하세요."
-          : !mine
-            ? "차례가 돌아오면 굴림을 시작해요."
-            : !t.dice?.length
-              ? "첫 굴림으로 다섯 눈을 확인하세요."
-              : roll
-                ? "윗칸에 킵하면 남고, 굴림판의 주사위만 다시 굴려요."
-                : "점수표에 기록할 조합을 고르세요."}
-      </p>
+      {!t.result && mine && (
+        <p className="yachtHint">
+          {!t.dice?.length
+            ? "주사위 다섯 개를 굴려요."
+            : roll
+              ? "남길 주사위를 누르면 킵돼요. 다시 누르면 풀려요."
+              : "이제 점수판에서 기록할 조합을 골라요."}
+        </p>
+      )}
     </div>
   );
 }

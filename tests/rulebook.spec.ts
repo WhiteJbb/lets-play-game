@@ -108,7 +108,7 @@ test("a mobile guest can read end-to-end while another player takes a turn", asy
       "data-revision",
       rev!,
     );
-    await expect(guest.locator(".fieldTop")).toContainText("선 차례");
+    await expect(guest.locator(".fieldTop")).toContainText("선 님 차례");
   } finally {
     await guest.close();
   }

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
+  CircleStop,
   Crown,
   LogOut,
   Maximize,
@@ -7,11 +8,9 @@ import {
   Users,
   Play,
   RotateCcw,
-  Trophy,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { outcomeLabels, rewards } from "../shared/account.ts";
 import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
@@ -23,13 +22,14 @@ import type { LiveSnapshot } from "./session.ts";
 import { useRoomFullscreen } from "./use-room-fullscreen.ts";
 import { useTableSound } from "./use-table-sound.ts";
 import { Rules, seats } from "./rules.tsx";
-import { resultLabels } from "./table-scenes.tsx";
+import { MatchFinish } from "./match-finish.tsx";
 import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
 import "./room-fullscreen.css";
 import "./waiting-room.css";
 import "./studio-tables.css";
+import "./session-stage.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
@@ -115,6 +115,7 @@ export function Room({
   reconnecting,
 }: RoomViewProps) {
   const { table: t, me, players, game } = s;
+  const board = useId();
   const sound = useTableSound();
   const screen = useRoomFullscreen(!!t);
   const immersive = screen.mode !== "normal";
@@ -153,7 +154,15 @@ export function Room({
     previous.current = s;
     if (!cue) return;
     setEvent(cue);
-    const name = cue.finish ? "finish" : cue.reveal ? "reveal" : cue.kind;
+    const name = cue.finish
+      ? s.table?.outcome === "loss"
+        ? "finish-loss"
+        : s.table?.outcome === "draw"
+          ? "finish-draw"
+          : "finish"
+      : cue.reveal
+        ? "reveal"
+        : cue.kind;
     const hit =
       name === "play"
         ? 124
@@ -163,7 +172,9 @@ export function Room({
             ? 143
             : name === "roll"
               ? 163
-              : 0;
+              : cue.finish
+                ? 260
+                : 0;
     const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 0
       : hit;
@@ -208,7 +219,7 @@ export function Room({
     >
       {t ? <RotateCcw size={17} /> : <Play size={17} />}
       {t
-        ? "한 판 더"
+        ? "다시 하기"
         : more > 0
           ? more + "명 더 필요해요"
           : missing
@@ -218,7 +229,9 @@ export function Room({
   ) : (
     <p>
       {players[s.host]?.online
-        ? "방장이 시작할 때까지 기다려 주세요."
+        ? t
+          ? "방장이 다음 판을 열 수 있어요."
+          : "방장이 게임을 시작할 수 있어요."
         : "방장이 돌아오면 시작할 수 있어요."}
     </p>
   );
@@ -226,18 +239,41 @@ export function Room({
     <div
       ref={screen.ref}
       data-fullscreen={screen.mode}
+      data-phase={t ? (t.result ? "result" : "playing") : "waiting"}
       className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
       onKeyDownCapture={sound.unlock}
     >
       <div className="roomTitle" ref={toolbar}>
         <div className="roomName">
-          <small>{solo ? "연습 테이블" : "테이블 " + s.code}</small>
-          <h1>{g.name}</h1>
+          {t && (
+            <span className="sessionToken" aria-hidden="true">
+              5
+            </span>
+          )}
+          <div className="roomIdentity">
+            <h1>{g.name}</h1>
+            <small>
+              {solo ? "연습 테이블" : (t ? "방 " : "테이블 ") + s.code}
+              {t && " · " + players.length + "명"}
+            </small>
+          </div>
         </div>
-        {!solo && <Share code={s.code} />}
+        {!solo && !t && <Share code={s.code} />}
         <div className="roomTools" role="group" aria-label="테이블 도구">
-          {immersive && <Rules game={game} inPlay={!!active} />}
+          {t && <Rules game={game} inPlay={!!active} />}
+          {mine && active && (
+            <button
+              type="button"
+              className="sessionStop"
+              disabled={locked}
+              onClick={cancel}
+              aria-label="현재 판 중단하기"
+              title="현재 판 중단하기"
+            >
+              <CircleStop size={17} aria-hidden="true" />
+            </button>
+          )}
           {t && (
             <button
               className="roomScreenToggle"
@@ -285,18 +321,25 @@ export function Room({
       )}
       {reconnecting && (
         <div className="warn" role="status">
-          연결이 끊겼어요. 같은 자리로 복귀하는 중…
+          다시 연결하고 있어요. 자리는 그대로예요.
         </div>
       )}
       {missing && (
         <div className="warn">
-          연결이 끊긴 친구의 자리는 2분간 유지돼요. 복귀하지 않으면 진행 중인
-          판은 끝나요. 방을 운영할 계정이 남지 않으면 방이 닫혀요.
+          연결이 끊긴 자리는 2분 동안 남겨 둬요. 돌아오지 않으면 이 판은
+          종료돼요.
         </div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}
       <main
         data-revision={s.rev}
+        data-started={
+          activeCue?.kind === "deal" &&
+          !activeCue.street &&
+          s.rev === (s.boardVersion ?? s.rev)
+            ? s.rev
+            : undefined
+        }
         className={"room " + (!t ? "waiting" : "hasTable")}
       >
         {t ? (
@@ -306,47 +349,23 @@ export function Room({
             locked={locked}
             cue={activeCue}
             move={(key) => send({ kind: "move", key })}
+            board={board}
             result={
               t.result && (
-                <section
-                  className="winner"
-                  ref={verdict}
-                  data-outcome={t.outcome}
-                  data-fresh={!!activeCue?.finish}
-                  aria-label="게임 결과"
-                >
-                  <div className="verdictSeal" aria-hidden="true">
-                    <Trophy size={24} />
-                  </div>
-                  <div className="verdictText" role="status">
-                    <small>{resultLabels[game]}</small>
-                    <strong>{t.result}</strong>
-                    {t.outcome && (
-                      <span className="verdictPersonal">
-                        내 판정: {outcomeLabels[t.outcome]}
-                      </span>
-                    )}
-                  </div>
-                  {s.record && (
-                    <span className="matchRecord" role="status">
-                      {s.record.saved
-                        ? `전적 저장 · ${outcomeLabels[s.record.outcome]} · +${rewards[s.record.outcome]} XP`
-                        : "전적 저장을 재시도하고 있어요."}
-                    </span>
-                  )}
-                  <div className="verdictActions">
-                    {next}
-                    {mine && (
-                      <button
-                        className="light"
-                        disabled={locked}
-                        onClick={cancel}
-                      >
-                        대기실
-                      </button>
-                    )}
-                  </div>
-                </section>
+                <MatchFinish
+                  key={s.boardVersion}
+                  s={s}
+                  board={board}
+                  headingRef={verdict}
+                  fresh={!!activeCue?.finish}
+                  mine={mine}
+                  solo={solo}
+                  locked={locked}
+                  replayDisabled={more > 0 || missing || locked}
+                  next={next}
+                  start={start}
+                  cancel={cancel}
+                />
               )
             }
           />
@@ -397,22 +416,19 @@ export function Room({
             </div>
           </section>
         )}
-        <aside className="panel rosterPanel">
-          <h3>
-            <Users size={17} />
-            {t ? "테이블 정보" : "참여자"}{" "}
-            <span>
-              {players.length} / {g.max}
-            </span>
-          </h3>
-          {!t && <Roster s={s} send={send} />}
-          {!immersive && <Rules game={game} inPlay={!!active} />}
-          {mine && active && (
-            <button className="ghost wide" disabled={locked} onClick={cancel}>
-              현재 판 중단하기
-            </button>
-          )}
-        </aside>
+        {!t && (
+          <aside className="panel rosterPanel">
+            <h3>
+              <Users size={17} />
+              참여자{" "}
+              <span>
+                {players.length} / {g.max}
+              </span>
+            </h3>
+            <Roster s={s} send={send} />
+            <Rules game={game} />
+          </aside>
+        )}
       </main>
     </div>
   );
