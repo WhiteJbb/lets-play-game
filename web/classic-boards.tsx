@@ -14,8 +14,9 @@ import {
   yutRoutes,
 } from "../shared/classics.ts";
 import { Card } from "./cards-art.tsx";
+import { SeatAvatar } from "./seat-avatar.tsx";
 import type { ActiveCue } from "./cues.ts";
-import { MotionCard, MovingPiece } from "./table-motion.tsx";
+import { MovingPiece } from "./table-motion.tsx";
 import { YutThrow } from "./yut-throw.tsx";
 import "./classic-boards.css";
 import "./physical-boards.css";
@@ -707,7 +708,7 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
     </div>
   );
 }
-function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
+function MaidBoard({ s, t, move, locked, capture }: Props) {
   const draw = t.moves.length > 0;
   const target = t.maid && s.players[t.maid.target];
   const count = t.maid?.count ?? 0;
@@ -722,13 +723,12 @@ function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
       ) : (
         <>
           <header className="maidMarquee">
-            <span className="maidCrest" aria-hidden="true">
-              {[...target.name][0]}
-            </span>
+            <SeatAvatar avatar={target.avatar} className="maidCrest" />
             <div>
-              <strong>{target.name}의 손패</strong>
-              <small>{count}장</small>
+              <small>{draw ? "여기서 한 장 뽑아요" : t.maid?.target === s.me ? "지금 내 패에서 뽑는 중" : "지금 뽑는 패"}</small>
+              <strong>{target.name}님의 패</strong>
             </div>
+            <span className="maidCount">{count}장</span>
           </header>
           <div className="maidPickBay" data-motion-anchor="deck">
             <div
@@ -747,6 +747,7 @@ function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
                     disabled={locked}
                     key={m.key}
                     aria-label={m.label}
+                    data-draw-position={i + 1}
                     onClick={(event) => {
                       capture(event.currentTarget);
                       move(m.key);
@@ -758,12 +759,8 @@ function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
                     <small>{String(i + 1).padStart(2, "0")}</small>
                   </button>
                 ) : (
-                  <span className="maidWatching" key={i} style={style}>
-                    {cue?.kind === "draw" && i === count - 1 ? (
-                      <MotionCard value={-1} kind="draw" />
-                    ) : (
-                      <Card c={-1} />
-                    )}
+                  <span className="maidWatching" key={i} style={style} data-draw-position={i + 1}>
+                    <Card c={-1} />
                   </span>
                 );
               })}

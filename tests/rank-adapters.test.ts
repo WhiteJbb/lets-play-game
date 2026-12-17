@@ -183,8 +183,7 @@ test("Old Maid: last joker holder only, survivors are not fictitious winner rank
   g.hands = [[16], [52, 3], []];
   g.turn = 0;
   g.target = 1;
-  g.order = [1, 0];
-  move(g, "draw:0");
+  move(g, g.view(0).moves[1].key);
   const f = close("oldmaid", g);
   assert.equal(f.shape, "lastOnly");
   assert.deepEqual(

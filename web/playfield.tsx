@@ -31,6 +31,7 @@ import "./pc-turn-actions.css";
 const MarketBoard = lazy(() => import("./market-board.tsx"));
 const NightMarketSession = lazy(() => import("./night-market-ui.tsx"));
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
+const MaidOwnHand = lazy(() => import("./maid-own-hand.tsx").then((module) => ({ default: module.MaidOwnHand })));
 const JourneyBoard = lazy(() => import("./journey-board.tsx"));
 const JourneyCitySession = lazy(() => import("./journey-city-session.tsx"));
 type Play = (key: string) => void;
@@ -416,7 +417,14 @@ export function Playfield({
           {t.receipt}
         </p>
       )}
-      {t.hand && (
+      {s.game === "oldmaid" && t.hand ? (
+        <Suspense fallback={<p role="status">내 패를 펼치고 있어요…</p>}>
+          <MaidOwnHand key={s.boardVersion + ":" + s.me} hand={t.hand}
+            arrangeKey={t.maid?.arrangeKey} offered={t.maid?.target === s.me}
+            locked={locked} move={move} player={s.players[t.turn]?.name}
+            cue={cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined} />
+        </Suspense>
+      ) : t.hand && (
         <Cards
           hand={t.hand}
           compactMeta={
@@ -449,8 +457,8 @@ export function Playfield({
           <Suspense fallback={<p role="status">게임판을 불러오고 있어요…</p>}>
             <ClassicBoards
               key={
-                s.game === "yut"
-                  ? "yut:" + s.boardVersion + ":" + s.me
+                s.game === "yut" || s.game === "oldmaid"
+                  ? s.game + ":" + s.boardVersion + ":" + s.me
                   : s.rev + ":" + s.me
               }
               t={t}

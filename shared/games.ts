@@ -155,6 +155,7 @@ export const catalog = {
     rules: [
       "카드 52장과 조커 1장을 나눠 갖고, 같은 숫자나 글자 두 장씩 자동으로 버려요.",
       "내 다음 사람의 뒷면 중 한 장을 골라요. 짝이 맞으면 버리고, 손을 비우면 차례에서 빠져요.",
+      "내 패를 정리하면 상대는 같은 순서의 뒷면을 봐요. 내 패에서 뽑는 중에는 순서를 바꿀 수 없어요.",
       "조커 한 장이 남은 사람만 패배, 나머지는 모두 승리예요.",
     ],
   },
@@ -268,7 +269,13 @@ export type Table = {
   market?: import("./market.ts").MarketView;
   nightMarket?: import("./night-market.ts").NightMarketView;
   receipt?: string;
-  maid?: { target: number; count: number };
+  maid?: {
+    target: number;
+    count: number;
+    // Private capability for rearranging this viewer's own current slots.
+    // Target cards always travel only as a numeric count.
+    arrangeKey?: string;
+  };
   duel?: import("./classics.ts").Duel;
   yut?: import("./classics.ts").YutView;
   journeyCity?: import("./journey-city.ts").JourneyCityView;
