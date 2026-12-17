@@ -88,3 +88,27 @@
     gap: 13px;
   }
 }
+
+.entrySummary .entryGamePace {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  margin: 1px 0;
+  color: var(--sheet-muted);
+  font-size: 12px;
+}
+.entryGamePace strong {
+  display: inline-block;
+  padding: 1px 6px;
+  color: #e5ecd7;
+  border: 1px solid #788c75;
+  border-radius: 2px;
+  background: #35463a;
+  font-size: 12px;
+}
+.entryGamePace strong[data-pace="long"] {
+  color: #f7dcaa;
+  border-color: #a48861;
+  background: #443727;
+}

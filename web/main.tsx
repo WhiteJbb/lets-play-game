@@ -5,14 +5,18 @@ import {
   ChevronLeft,
   ChevronRight,
   DoorOpen,
+  GalleryHorizontalEnd,
+  LayoutGrid,
   Users,
   UserRound,
 } from "lucide-react";
 import { useAccount } from "./account-model.ts";
 import { catalog, ids } from "../shared/games.ts";
-import type { Id, Request } from "../shared/games.ts";
+import type { EntryIssue, Id, Request } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
+import { editionPace } from "./edition-pace.ts";
 import { hasRoomSeat, invite, useSession } from "./session.ts";
+import { roomEntryCode } from "./room-entry.ts";
 import { Rules, seats } from "./rules.tsx";
 import { Brand } from "./brand.tsx";
 import "./style.css";
@@ -33,7 +37,6 @@ const EntryDialog = lazy(() =>
   import("./entry-dialog.tsx").then((m) => ({ default: m.EntryDialog })),
 );
 type Entry = { type: "game"; game: Id } | { type: "join"; code: string };
-const roomCode = /^[A-HJ-NP-Z2-9]{6}$/;
 const cleanName = (value: string) => value.trim().normalize("NFC");
 const AccountDialog = lazy(() =>
   import("./account.tsx").then((m) => ({ default: m.AccountDialog })),
@@ -44,14 +47,24 @@ const Waiting = () => (
   </div>
 );
 function Edition({ game, photos }: { game: Id; photos: boolean }) {
+  const { pace, label } = editionPace(game);
   return (
     <>
       <Jacket game={game} allowPhoto={photos} />
       <span className="editionCaption">
         <strong>{catalog[game].name}</strong>
-        <span>
-          <Users aria-hidden size={14} />
-          {seats(game)}
+        <span className="editionFacts">
+          <span className="editionSeats">
+            <Users aria-hidden size={13} />
+            {seats(game)}
+          </span>
+          <span
+            className="editionPace"
+            data-pace={pace}
+            id={"edition-pace-" + game}
+          >
+            {label}
+          </span>
         </span>
       </span>
     </>
@@ -64,6 +77,7 @@ function Home({
   online,
   username,
   error,
+  entryIssue,
   openLogin,
   accountOpen,
 }: {
@@ -73,6 +87,7 @@ function Home({
   online: boolean;
   username?: string;
   error: string;
+  entryIssue?: EntryIssue;
   openLogin: () => void;
   accountOpen: boolean;
 }) {
@@ -83,18 +98,21 @@ function Home({
     window.matchMedia("(min-width: 701px)").matches ? heroWide : heroSmall,
   );
   const [kind, filter] = useState("전체");
+  const [expanded, expand] = useState(false);
+  const compactOffset = useRef(0);
   const [name, nick] = useState(
     () => localStorage.getItem("hanpan.name") ?? "",
   );
   const [code, edit] = useState(() => invite() ?? "");
   const [entry, showEntry] = useState<Entry | undefined>(() => {
-    const linked = invite();
-    return linked && roomCode.test(linked) && !hasRoomSeat(linked)
+    const linked = roomEntryCode(invite() ?? "", location);
+    return linked && !hasRoomSeat(linked)
       ? { type: "join", code: linked }
       : undefined;
   });
   const [continueGame, setContinueGame] = useState<Id>();
   const [submitted, setSubmitted] = useState<"quick" | "modal">();
+  const [localCodeError, setLocalCodeError] = useState("");
   const codeEl = useRef<HTMLInputElement>(null);
   const initiator = useRef<HTMLElement>(null);
   const previousError = useRef("");
@@ -112,12 +130,13 @@ function Home({
   }
   useEffect(() => {
     const node = rail.current;
-    if (!node) return;
+    if (!node || expanded) return;
+    node.scrollTo({ left: compactOffset.current, behavior: "instant" });
     const observer = new ResizeObserver(updateEdges);
     observer.observe(node);
     updateEdges();
     return () => observer.disconnect();
-  }, [kind]);
+  }, [kind, expanded]);
   useEffect(() => {
     if (continueGame && !accountOpen) {
       showEntry({ type: "game", game: continueGame });
@@ -125,10 +144,19 @@ function Home({
     }
   }, [continueGame, accountOpen]);
   useEffect(() => {
-    if (submitted === "quick" && !busy && error.includes("닉네임")) {
-      showEntry({ type: "join", code });
+    if (!submitted || busy || !error || previousError.current === error) return;
+    if (entryIssue === "roomCode") {
+      showEntry(undefined);
+      setSubmitted("quick");
+      const frame = requestAnimationFrame(() => {
+        codeEl.current?.focus({ preventScroll: true });
+        codeEl.current?.select();
+      });
+      return () => cancelAnimationFrame(frame);
     }
-  }, [submitted, busy, error, code]);
+    if (submitted === "quick" && entryIssue === "nickname")
+      showEntry({ type: "join", code });
+  }, [submitted, busy, error, entryIssue, code]);
   function closeEntry() {
     previousError.current = error;
     showEntry(undefined);
@@ -138,17 +166,27 @@ function Home({
     );
   }
   function submitCode() {
-    if (!roomCode.test(code) || locked) return;
+    if (locked) return;
+    const parsed = roomEntryCode(code, location);
+    if (!parsed) {
+      setLocalCodeError(
+        "6자리 방 코드나 이 사이트의 초대 링크를 입력해 주세요.",
+      );
+      codeEl.current?.focus();
+      codeEl.current?.select();
+      return;
+    }
+    setLocalCodeError("");
+    edit(parsed);
     initiator.current = codeEl.current;
     previousError.current = "";
-    const remembered = cleanName(localStorage.getItem("hanpan.name") ?? "");
-    if (remembered) {
-      nick(remembered);
+    const draft = cleanName(name);
+    if (draft) {
       setSubmitted("quick");
-      send({ kind: "join", code, name: remembered });
+      send({ kind: "join", code: parsed, name: draft });
     } else {
       setSubmitted(undefined);
-      showEntry({ type: "join", code });
+      showEntry({ type: "join", code: parsed });
     }
   }
   function submitEntry() {
@@ -156,7 +194,6 @@ function Home({
     if (!entry || !nickname || locked || (entry.type === "game" && !username))
       return;
     previousError.current = "";
-    localStorage.setItem("hanpan.name", nickname);
     setSubmitted("modal");
     send(
       entry.type === "game"
@@ -164,11 +201,24 @@ function Home({
         : { kind: "join", code: entry.code, name: nickname },
     );
   }
+  function chooseKind(next: string) {
+    if (kind !== next) compactOffset.current = 0;
+    filter(next);
+  }
+  function toggleCollection() {
+    if (!expanded) compactOffset.current = rail.current?.scrollLeft ?? 0;
+    expand(!expanded);
+  }
   function browse(direction: number) {
     const node = rail.current;
     if (node)
       node.scrollBy({ left: direction * Math.round(0.82 * node.clientWidth) });
   }
+  const codeError =
+    localCodeError ||
+    (!entry && submitted === "quick" && error && previousError.current !== error
+      ? error
+      : "");
   return (
     <main className="clubLobby">
       <section className="hero titleStage" aria-labelledby="lobbyTitle">
@@ -191,32 +241,41 @@ function Home({
           </h1>
           <form
             className="titleJoin"
+            noValidate
             onSubmit={(event) => {
               event.preventDefault();
               submitCode();
             }}
           >
-            <label htmlFor="roomCodeInput">
-              방 코드 <span>6자리</span>
-            </label>
+            <label htmlFor="roomCodeInput">방 코드 또는 초대 링크</label>
             <div className="titleJoinControls">
               <input
                 ref={codeEl}
                 className="code"
                 id="roomCodeInput"
                 value={code}
-                maxLength={6}
-                pattern="[A-HJ-NP-Z2-9]{6}"
-                autoCapitalize="characters"
+                aria-invalid={
+                  !!localCodeError ||
+                  (entryIssue === "roomCode" && !!codeError) ||
+                  undefined
+                }
+                aria-describedby={codeError ? "roomCodeError" : undefined}
+                autoCapitalize="off"
                 autoComplete="off"
                 spellCheck={false}
-                title="친구에게 받은 6자리 방 코드"
+                title="친구에게 받은 6자리 방 코드나 초대 링크"
                 placeholder="ABCD23"
-                required
                 onChange={(event) => {
+                  const value = event.target.value;
+                  setLocalCodeError("");
                   setSubmitted(undefined);
                   previousError.current = error;
-                  edit(event.target.value.toUpperCase().replace(/\s/g, ""));
+                  edit(
+                    roomEntryCode(value, location) ??
+                      (/^[a-z0-9\s]{0,6}$/i.test(value)
+                        ? value.toUpperCase().replace(/\s/g, "")
+                        : value),
+                  );
                 }}
               />
               <button className="heroCta" disabled={locked}>
@@ -224,18 +283,14 @@ function Home({
                 {busy && submitted === "quick" ? "연결 중…" : "입장"}
               </button>
             </div>
-            {!entry &&
-            submitted === "quick" &&
-            error &&
-            previousError.current !== error ? (
-              <p className="titleJoinError" role="alert">
-                {error}
+            {codeError && (
+              <p className="titleJoinError" id="roomCodeError" role="alert">
+                {codeError}
               </p>
-            ) : (
-              <a className="collectionLink" href="#games">
-                게임 둘러보기 <ArrowRight size={13} />
-              </a>
             )}
+            <a className="collectionLink" href="#games">
+              게임 둘러보기 <ArrowRight size={13} />
+            </a>
           </form>
         </div>
       </section>
@@ -243,43 +298,60 @@ function Home({
         className="gameShelf collection"
         id="games"
         aria-labelledby="gameShelfHeading"
+        data-expanded={expanded}
       >
         <div className="sectionTitle">
           <div className="collectionHeading">
             <h2 id="gameShelfHeading">게임 고르기</h2>
             <span aria-live="polite">{games.length}종</span>
           </div>
+          <button
+            type="button"
+            className="shelfToggle"
+            aria-expanded={expanded}
+            aria-controls="gameRail"
+            onClick={toggleCollection}
+          >
+            {expanded ? (
+              <GalleryHorizontalEnd size={15} aria-hidden="true" />
+            ) : (
+              <LayoutGrid size={15} aria-hidden="true" />
+            )}
+            {expanded ? "선반 보기" : "전체 보기"}
+          </button>
           <nav aria-label="게임 종류">
             {["전체", "카드", "주사위", "보드"].map((k) => (
               <button
                 key={k}
                 aria-pressed={k === kind}
-                onClick={() => filter(k)}
+                onClick={() => chooseKind(k)}
               >
                 {k}
               </button>
             ))}
           </nav>
-          <div className="browseButtons">
-            <button
-              type="button"
-              aria-label="이전 게임 보기"
-              aria-controls="gameRail"
-              disabled={edges.start}
-              onClick={() => browse(-1)}
-            >
-              <ChevronLeft size={19} />
-            </button>
-            <button
-              type="button"
-              aria-label="다음 게임 보기"
-              aria-controls="gameRail"
-              disabled={edges.end}
-              onClick={() => browse(1)}
-            >
-              <ChevronRight size={19} />
-            </button>
-          </div>
+          {!expanded && (
+            <div className="browseButtons">
+              <button
+                type="button"
+                aria-label="이전 게임 보기"
+                aria-controls="gameRail"
+                disabled={edges.start}
+                onClick={() => browse(-1)}
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <button
+                type="button"
+                aria-label="다음 게임 보기"
+                aria-controls="gameRail"
+                disabled={edges.end}
+                onClick={() => browse(1)}
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
+          )}
         </div>
         <div
           key={kind}
@@ -298,6 +370,7 @@ function Home({
               <button
                 className="tile"
                 aria-label={catalog[i].name + " " + seats(i)}
+                aria-describedby={"edition-pace-" + i}
                 aria-haspopup="dialog"
                 onClick={(event) => {
                   initiator.current = event.currentTarget;
@@ -325,7 +398,10 @@ function Home({
             key={entry.type === "game" ? entry.game : entry.code}
             entry={entry}
             name={name}
-            changeName={nick}
+            changeName={(value) => {
+              previousError.current = error;
+              nick(value);
+            }}
             joinOrCreate={submitEntry}
             close={closeEntry}
             login={() => {
@@ -337,7 +413,14 @@ function Home({
             locked={locked}
             busy={busy}
             photos={online}
-            error={submitted && previousError.current !== error ? error : ""}
+            error={
+              submitted &&
+              previousError.current !== error &&
+              entryIssue !== "roomCode"
+                ? error
+                : ""
+            }
+            entryIssue={entryIssue}
           />
         </Suspense>
       )}
@@ -350,13 +433,22 @@ function Home({
   );
 }
 function App() {
-  const { state, online, busy, error, errorSource, request, friends } =
-    useSession();
+  const {
+    state,
+    online,
+    busy,
+    error,
+    errorSource,
+    entryIssue,
+    request,
+    friends,
+  } = useSession();
   const tableError = errorSource === "table" ? error : "";
   const locked = !online || busy;
   const account = useAccount();
   const [accountOpen, setAccountOpen] = useState(false);
   const accountTrigger = useRef<HTMLButtonElement>(null);
+  const [inviteAnchor, setInviteAnchor] = useState<HTMLButtonElement>();
   const profile = account.data?.profile;
   const saved = state?.record?.saved;
   const refresh = account.refresh;
@@ -379,6 +471,8 @@ function App() {
             <Friends
               key={friends.username}
               list={friends}
+              inviteAnchor={inviteAnchor}
+              clearInviteAnchor={() => setInviteAnchor(undefined)}
               room={state}
               send={request}
               locked={locked}
@@ -421,6 +515,11 @@ function App() {
             locked={locked}
             error={tableError}
             reconnecting={!online}
+            openFriendInvite={
+              friends && friends.username === profile?.username
+                ? setInviteAnchor
+                : undefined
+            }
           />
         </Suspense>
       ) : (
@@ -431,6 +530,7 @@ function App() {
           online={online}
           username={profile?.username}
           error={tableError}
+          entryIssue={errorSource === "table" ? entryIssue : undefined}
           openLogin={openLogin}
           accountOpen={accountOpen}
         />

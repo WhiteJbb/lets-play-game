@@ -44,6 +44,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
   page: a,
   browser,
 }, info) => {
+  await a.setViewportSize({ width: 1280, height: 720 });
   const original = start.one,
     originalEights = start.eights;
   start.one = (names) => {
@@ -111,6 +112,13 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await a.keyboard.press("Enter");
     await expect(picker(a)).toBeVisible();
     await expect(suit(a, "클로버")).toBeFocused();
+    await expect(picker(a)).toBeInViewport({ ratio: 1 });
+    await expect(a.locator(".oneCircle .suitRouting span")).toHaveCount(0);
+    await expect(picker(a).locator("..")).toHaveClass("suitAtDiscard");
+    await a.screenshot({
+      path: info.outputPath("one-suit-pc.png"),
+      timeout: 20_000,
+    });
     for (const name of suites) {
       const swatch = suit(a, name);
       await expect(swatch).toBeEnabled();
@@ -123,11 +131,9 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     }
     await expect(picker(b)).toHaveCount(0);
     await expect(b.locator(".fieldTop")).toContainText("다음 무늬 선택");
-    await a
-      .locator(".dock")
-      .screenshot({ path: info.outputPath("one-suit-pc.png") });
     await a.reload();
-    await expect(picker(a)).toBeVisible();
+    await expect(picker(a)).toBeInViewport({ ratio: 1 });
+    await expect(suit(a, "클로버")).toBeFocused();
     await suit(a, "다이아몬드").focus();
     await a.keyboard.press("Tab");
     await expect(suit(a, "하트")).toBeFocused();
@@ -148,9 +154,10 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await b
-      .locator(".dock")
-      .screenshot({ path: info.outputPath("one-suit-phone.png") });
+    await picker(b).screenshot({
+      path: info.outputPath("one-suit-phone.png"),
+      timeout: 20_000,
+    });
     await b.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
     await expect(suit(b, "다이아몬드")).toBeVisible();
     await suit(b, "다이아몬드").tap();

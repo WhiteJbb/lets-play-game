@@ -191,9 +191,6 @@
   justify-content: center;
   gap: 6px;
 }
-.roomStage .play[data-card-table] .felt > .dock .buttons:has(.suitPicker) {
-  width: 100%;
-}
 .roomStage .play[data-card-table] .felt > .dock .buttons > span {
   color: var(--card-dim);
   font-size: 12px;

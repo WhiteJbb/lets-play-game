@@ -274,11 +274,16 @@ export function ShedScene({
   s,
   cue,
   stockAction,
+  suitChoice,
   locked,
   move,
   capture,
 }: Props &
-  Actions & { stockAction?: Move; capture: (node: HTMLElement) => void }) {
+  Actions & {
+    stockAction?: Move;
+    suitChoice?: ReactNode;
+    capture: (node: HTMLElement) => void;
+  }) {
   const row = t.shedding!;
   const eights = s.game === "eights";
   const top = t.center?.[0];
@@ -352,26 +357,26 @@ export function ShedScene({
           </div>
         )}
       </div>
-      <div className="suitRouting">
-        <strong>
-          {row.choosing
-            ? eights
-              ? "8을 냈어요 · 무늬 고르는 중"
-              : "무늬 고르는 중"
-            : "현재 무늬 · " + suitNames[row.suit]}
-        </strong>
-        <div aria-hidden="true">
-          {suits.map((symbol, i) => (
-            <span
-              key={symbol}
-              data-on={!row.choosing && i === row.suit}
-              data-suit={i}
-            >
-              {symbol}
-            </span>
-          ))}
+      {suitChoice ? (
+        <div className="suitAtDiscard">{suitChoice}</div>
+      ) : (
+        <div className="suitRouting">
+          <strong>
+            {row.choosing
+              ? `${s.players[t.turn].name} 님이 다음 무늬를 고르고 있어요.`
+              : "현재 무늬 · " + suitNames[row.suit]}
+          </strong>
+          {!row.choosing && (
+            <div aria-hidden="true">
+              {suits.map((symbol, i) => (
+                <span key={symbol} data-on={i === row.suit} data-suit={i}>
+                  {symbol}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+      )}
     </section>
   );
 }

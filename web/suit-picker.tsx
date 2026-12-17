@@ -6,22 +6,42 @@ export const suitNames = ["클로버", "다이아몬드", "하트", "스페이�
 export function SuitPicker({
   moves,
   locked,
-  focus,
   move,
 }: {
   moves: readonly Move[];
   locked: boolean;
-  focus: boolean;
   move: (key: string) => void;
 }) {
   const first = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!locked && focus && !document.querySelector("dialog[open]"))
-      first.current?.focus({ preventScroll: true });
-  }, [focus, locked]);
+    if (locked) return;
+    const id = window.requestAnimationFrame(() => {
+      const button = first.current,
+        control = row.current;
+      if (!button || !control || document.querySelector("dialog[open]")) return;
+      const v = window.visualViewport;
+      const bounds = control.getBoundingClientRect();
+      const top = v?.offsetTop ?? 0;
+      const bottom = top + (v?.height ?? window.innerHeight);
+      button.focus({ preventScroll: true });
+      if (bounds.top < top + 8 || bounds.bottom > bottom - 8)
+        control.scrollIntoView({
+          block: "nearest",
+          inline: "nearest",
+          behavior: "instant",
+        });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [locked]);
 
   return (
-    <div className="suitPicker" role="group" aria-label="다음에 낼 카드 무늬">
+    <div
+      ref={row}
+      className="suitPicker"
+      role="group"
+      aria-label="다음에 낼 카드 무늬"
+    >
       <strong>다음 무늬를 선택하세요</strong>
       <div className="suitPickerRail">
         {moves.map((option, i) => {

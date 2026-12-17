@@ -1,8 +1,12 @@
-.roomStage .play .dock[data-choose-suit] .turn {
-  display: none;
-}
-.roomStage .play .dock[data-choose-suit] .buttons {
+/* The four real suit controls occupy the same location as the printed status. */
+.suitAtDiscard {
+  display: grid;
+  place-items: center;
   width: 100%;
+  padding: 1px 3px 4px;
+}
+.suitAtDiscard .suitPicker {
+  scroll-margin-block: 58px 18px;
 }
 .suitPicker {
   display: grid;

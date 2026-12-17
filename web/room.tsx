@@ -5,6 +5,8 @@ import {
   LogOut,
   Maximize,
   Minimize,
+  Plus,
+  UserPlus,
   Users,
   Play,
   Volume2,
@@ -45,7 +47,16 @@ const colors = [
   "#dbc1e9",
   "#d7e2a5",
 ];
-function Roster({ s, send }: { s: Snapshot; send: Send }) {
+type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
+function Roster({
+  s,
+  send,
+  invite,
+}: {
+  s: Snapshot;
+  send: Send;
+  invite?: OpenFriendInvite;
+}) {
   return (
     <div className="roster">
       {s.players.map((p, i) => (
@@ -98,6 +109,17 @@ function Roster({ s, send }: { s: Snapshot; send: Send }) {
               {String(s.players.length + i + 1).padStart(2, "0")}
             </span>
             <span>빈 자리</span>
+            {invite && (
+              <button
+                type="button"
+                className="seatInvite"
+                aria-haspopup="dialog"
+                aria-label={`빈 자리 ${s.players.length + i + 1} · 친구 초대`}
+                onClick={(event) => invite(event.currentTarget)}
+              >
+                <Plus size={20} aria-hidden="true" />
+              </button>
+            )}
           </div>
         ),
       )}
@@ -111,6 +133,7 @@ export type RoomViewProps = {
   solo?: boolean;
   error?: string;
   reconnecting?: boolean;
+  openFriendInvite?: OpenFriendInvite;
 };
 export function Room({
   s,
@@ -119,6 +142,7 @@ export function Room({
   solo = false,
   error,
   reconnecting,
+  openFriendInvite,
 }: RoomViewProps) {
   const { table: t, me, players, game } = s;
   const board = useId();
@@ -205,6 +229,10 @@ export function Room({
   }, [activeCue?.id, activeCue?.finish]);
   const mine = s.host === me,
     g = catalog[game];
+  const invite =
+    !solo && !t && mine && players.length < g.max
+      ? openFriendInvite
+      : undefined;
   const more =
     (playerCounts(game).find((n) => n >= players.length) ?? g.max) -
     players.length;
@@ -287,7 +315,21 @@ export function Room({
             </small>
           </div>
         </div>
-        {!solo && !t && <Share code={s.code} />}
+        {!solo && !t && (
+          <div className="waitingInviteTools">
+            {invite && (
+              <button
+                type="button"
+                className="roomInvite"
+                aria-haspopup="dialog"
+                onClick={(event) => invite(event.currentTarget)}
+              >
+                <UserPlus size={17} aria-hidden="true" /> 친구 초대
+              </button>
+            )}
+            <Share code={s.code} />
+          </div>
+        )}
         <div className="roomTools" role="group" aria-label="테이블 도구">
           {t && <Rules game={game} inPlay={!!active} />}
           {mine && active && (
@@ -354,8 +396,10 @@ export function Room({
       )}
       {missing && (
         <div className="warn">
-          연결이 끊긴 자리는 2분 동안 남겨 둬요. 돌아오지 않으면 이 판은
-          종료돼요.
+          연결이 끊긴 자리는 2분 동안 남겨 둬요.{" "}
+          {active
+            ? "돌아오지 않으면 이 판이 종료돼요."
+            : "그 안에 돌아오지 않으면 자리가 비워져요."}
         </div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}
@@ -401,7 +445,7 @@ export function Room({
         ) : (
           <section className="lounge waitingDesk">
             <div className="waitingJacket">
-              <Jacket game={game} />
+              <Jacket key={game} game={game} allowPhoto={!solo} />
             </div>
             <div className="waitingGuide">
               <span className="waitingProgress">
@@ -450,9 +494,11 @@ export function Room({
                 {players.length} / {g.max}
               </span>
             </h3>
-            <Roster s={s} send={send} />
-            <Rules game={game} />
-            {hintSwitch}
+            <Roster s={s} send={send} invite={invite} />
+            <div className="waitingRosterTools">
+              <Rules game={game} />
+              {hintSwitch}
+            </div>
           </aside>
         )}
       </main>

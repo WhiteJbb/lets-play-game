@@ -35,23 +35,29 @@ export function useSession() {
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [entryIssue, setEntryIssue] = useState<Reply["entryIssue"]>();
   const [errorSource, setErrorSource] = useState<"table" | "friends">("table");
   function clear(reason = "") {
     sessionStorage.removeItem(cache);
     setState(undefined);
     setErrorSource("table");
+    setEntryIssue(undefined);
     setError(reason);
     history.replaceState(null, "", location.pathname);
     updateTitle("TABLE NO. 5 · 친구랑 즐기는 테이블 게임");
   }
-  function request(msg: Request) {
-    if (!socket?.connected || busy) return;
+  function request(msg: Request, onReply?: (reply: Reply) => void) {
+    if (!socket?.connected || busy) {
+      onReply?.({ error: "연결된 뒤 다시 시도해 주세요." });
+      return;
+    }
     setErrorSource(
       msg.kind === "friends" || msg.kind === "acceptInvite"
         ? "friends"
         : "table",
     );
     setError("");
+    setEntryIssue(undefined);
     setBusy(true);
     const rev = state?.rev;
     socket
@@ -59,14 +65,20 @@ export function useSession() {
       .emit("request", { ...msg, rev }, (err, reply: Reply) => {
         setBusy(false);
         if (err) {
-          setError("연결이 지연돼요. 상태를 다시 맞추는 중입니다.");
+          const error = "연결이 지연돼요. 상태를 다시 맞추는 중입니다.";
+          setError(error);
+          onReply?.({ error });
           socket?.disconnect().connect();
           return;
         }
         if (reply.error) {
           if (reply.reauth) reauth(reply.error);
           else if (msg.kind === "resume") clear(reply.error);
-          else setError(reply.error);
+          else {
+            setError(reply.error);
+            setEntryIssue(reply.entryIssue);
+          }
+          onReply?.(reply);
           return;
         }
         if (msg.kind === "leave") clear();
@@ -76,13 +88,25 @@ export function useSession() {
             JSON.stringify({ code: reply.code, token: reply.token }),
           );
           history.replaceState(null, "", "?room=" + reply.code);
+          if (msg.name) {
+            try {
+              localStorage.setItem(
+                "hanpan.name",
+                msg.name.trim().normalize("NFC"),
+              );
+            } catch {
+              // Playing is still possible when local preferences are blocked.
+            }
+          }
         }
+        onReply?.(reply);
       });
   }
   function reauth(reason: string) {
     setState(undefined);
     setBusy(false);
     setErrorSource("table");
+    setEntryIssue(undefined);
     setError(reason);
   }
   useEffect(() => {
@@ -100,6 +124,7 @@ export function useSession() {
             setState({ ...s, silent: first });
             first = false;
             setError("");
+            setEntryIssue(undefined);
             updateTitle(
               (s.table?.turn === s.me && !s.table.result ? "내 차례! · " : "") +
                 "TABLE NO. 5 · " +
@@ -150,5 +175,14 @@ export function useSession() {
       current?.off().close();
     };
   }, []);
-  return { state, online, busy, error, errorSource, request, friends };
+  return {
+    state,
+    online,
+    busy,
+    error,
+    errorSource,
+    entryIssue,
+    request,
+    friends,
+  };
 }

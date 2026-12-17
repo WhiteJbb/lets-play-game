@@ -1,7 +1,8 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { ArrowRight, DoorOpen, UserRound, X } from "lucide-react";
-import { catalog, type Id } from "../shared/games.ts";
+import { catalog, type EntryIssue, type Id } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
+import { editionPace } from "./edition-pace.ts";
 import { Rules, seats } from "./rules.tsx";
 import "./entry-dialog.css";
 
@@ -17,6 +18,7 @@ type Props = {
   locked: boolean;
   busy: boolean;
   error: string;
+  entryIssue?: EntryIssue;
   photos: boolean;
 };
 
@@ -79,10 +81,20 @@ export function EntryDialog({
   locked,
   busy,
   error,
+  entryIssue,
   photos,
 }: Props) {
   const game = entry.type === "game" ? catalog[entry.game] : undefined;
   const joining = entry.type === "join";
+  const nameField = useRef<HTMLInputElement>(null);
+  const wrongName = !!error && entryIssue === "nickname";
+  useEffect(() => {
+    if (wrongName) {
+      nameField.current?.focus({ preventScroll: true });
+      nameField.current?.select();
+    }
+  }, [error, wrongName]);
+  const tempo = entry.type === "game" ? editionPace(entry.game) : undefined;
   return (
     <Reader title={game?.name ?? "방 입장"} close={close}>
       {entry.type === "game" ? (
@@ -91,6 +103,10 @@ export function EntryDialog({
           <div className="entrySummary">
             <p className="entryGameMeta">
               {catalog[entry.game].kind} · {seats(entry.game)}
+            </p>
+            <p className="entryGamePace">
+              플레이 길이{" "}
+              <strong data-pace={tempo?.pace}>{tempo?.label}</strong>
             </p>
             <p id="entryIntro" data-entry-focus tabIndex={-1}>
               {catalog[entry.game].tag}
@@ -124,9 +140,10 @@ export function EntryDialog({
           <label>
             닉네임
             <input
+              ref={nameField}
               className="sheetField"
-              aria-invalid={!!error || undefined}
-              aria-describedby={error ? "entryError" : undefined}
+              aria-invalid={wrongName || undefined}
+              aria-describedby={wrongName ? "entryError" : undefined}
               autoComplete="nickname"
               data-entry-focus={joining ? "" : undefined}
               maxLength={10}

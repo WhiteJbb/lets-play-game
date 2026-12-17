@@ -40,7 +40,8 @@ const mint = () =>
   Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join(
     "",
   );
-const fail = (error: string) => ({ error });
+const fail = (error: string, entryIssue?: Reply["entryIssue"]): Reply =>
+  entryIssue ? { error, entryIssue } : { error };
 
 export function rooms(
   server: Http,
@@ -112,6 +113,10 @@ export function rooms(
           me,
           host: r.players.indexOf(r.host),
           players,
+          seatedFriends:
+            !r.board && p.userId !== undefined
+              ? friends.seatedFriends(r, p.userId)
+              : undefined,
           table: withoutCardHints(r.game, r.board?.view(me), r.cardHints),
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
@@ -276,7 +281,7 @@ export function rooms(
         const name =
           typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
         if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}]/u.test(name))
-          return fail("닉네임은 1~10자로 입력해 주세요.");
+          return fail("닉네임은 1~10자로 입력해 주세요.", "nickname");
         const p: Player = {
           name,
           token: randomBytes(24).toString("hex"),
@@ -305,21 +310,23 @@ export function rooms(
             ? friends.invitedRoom(user, m.invitation)
             : list.get(m.code ?? "");
         if (!r || list.get(r.code) !== r)
-          return fail(
-            invited
-              ? friends.invalid
-              : "방을 찾지 못했어요. 코드를 확인해 주세요.",
-          );
+          return invited
+            ? fail(friends.invalid)
+            : fail("방을 찾지 못했어요. 코드를 확인해 주세요.", "roomCode");
+        const roomIssue = invited ? undefined : "roomCode";
         if (r.board)
-          return fail("게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.");
+          return fail(
+            "게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.",
+            roomIssue,
+          );
         if (r.players.some((t) => t.name === name))
-          return fail("이미 사용 중인 닉네임이에요.");
+          return fail("이미 사용 중인 닉네임이에요.", "nickname");
         if (user && r.players.some((t) => t.userId === user.id))
           return fail(
             "이 계정으로 이미 입장했어요. 원래 탭에서 복귀해 주세요.",
           );
         if (r.players.length >= catalog[r.game].max)
-          return fail("방이 꽉 찼어요.");
+          return fail("방이 꽉 찼어요.", roomIssue);
         r.players.push(p);
         r.rev++;
         r.notice = undefined;

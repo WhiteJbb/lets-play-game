@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, UserPlus, Users, X } from "lucide-react";
-import { catalog, type Request, type Snapshot } from "../shared/games.ts";
+import {
+  catalog,
+  type Reply,
+  type Request,
+  type Snapshot,
+} from "../shared/games.ts";
 import type {
   FriendCommand,
   FriendList,
@@ -11,14 +16,28 @@ import "./friends.css";
 type Props = {
   list: FriendList;
   room?: Snapshot;
-  send: (request: Request) => void;
+  send: (request: Request, onReply?: (reply: Reply) => void) => void;
+  inviteAnchor?: HTMLButtonElement;
+  clearInviteAnchor: () => void;
   locked: boolean;
   error: string;
 };
 
-export default function Friends({ list, room, send, locked, error }: Props) {
+export default function Friends({
+  list,
+  room,
+  send,
+  locked,
+  error,
+  inviteAnchor,
+  clearInviteAnchor,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const initiatingButton = useRef<HTMLButtonElement>(null);
+  const addField = useRef<HTMLInputElement>(null);
+  const [inviteOnly, setInviteOnly] = useState(false);
+  const [targetError, setTargetError] = useState("");
   const [opened, setOpen] = useState(false);
   const [target, setTarget] = useState("");
   const [name, nickname] = useState(
@@ -28,7 +47,12 @@ export default function Friends({ list, room, send, locked, error }: Props) {
   const [requested, setRequested] = useState(false);
   const { friends, outgoing, incoming, invitations } = list;
   const pending = incoming.length + invitations.length;
-  const waiting = room && !room.table;
+  const waiting = !!room && !room.table;
+  const canOpenSeatInvite = waiting && room.me === room.host;
+  const present = new Set(room?.seatedFriends);
+  const available = friends.filter(
+    (friend) => friend.online && !present.has(friend.username),
+  );
   const full = room && room.players.length >= catalog[room.game].max;
   const online = friends.filter((f) => f.online).length;
   const invitation = invitations[0];
@@ -44,7 +68,19 @@ export default function Friends({ list, room, send, locked, error }: Props) {
     nickname(localStorage.getItem("hanpan.name") ?? "");
   }, [room?.code, !!room?.table]);
 
-  function show() {
+  useEffect(() => {
+    if (!inviteAnchor || !canOpenSeatInvite || full || dialog.current?.open)
+      return;
+    initiatingButton.current = inviteAnchor;
+    setInviteOnly(true);
+    setRequested(false);
+    setOpen(true);
+    dialog.current?.showModal();
+  }, [inviteAnchor, canOpenSeatInvite, full]);
+
+  function show(anchor: HTMLButtonElement) {
+    initiatingButton.current = anchor;
+    setInviteOnly(false);
     setRequested(false);
     setOpen(true);
     dialog.current?.showModal();
@@ -71,7 +107,6 @@ export default function Friends({ list, room, send, locked, error }: Props) {
             onSubmit={(e) => {
               e.preventDefault();
               if (!name.trim() || locked) return;
-              localStorage.setItem("hanpan.name", name.trim());
               setRequested(true);
               send({ kind: "acceptInvite", invitation: card.id, name });
             }}
@@ -112,11 +147,11 @@ export default function Friends({ list, room, send, locked, error }: Props) {
         ref={trigger}
         className="friendTrigger"
         aria-haspopup="dialog"
-        onClick={show}
-        aria-label={waiting ? "친구 초대" : "친구"}
+        onClick={(event) => show(event.currentTarget)}
+        aria-label="친구"
       >
         <Users aria-hidden size={17} />
-        <span>{waiting ? "친구 초대" : "친구"}</span>
+        <span>친구</span>
         {pending > 0 ? (
           <b aria-label={`알림 ${pending}개`}>{pending}</b>
         ) : (
@@ -136,7 +171,11 @@ export default function Friends({ list, room, send, locked, error }: Props) {
                 : invitations.length + "개의 초대"}
             </small>
           </div>
-          <button type="button" className="sheetAction" onClick={show}>
+          <button
+            type="button"
+            className="sheetAction"
+            onClick={(event) => show(event.currentTarget)}
+          >
             초대 보기 <ArrowRight size={14} aria-hidden="true" />
           </button>
         </section>
@@ -148,14 +187,19 @@ export default function Friends({ list, room, send, locked, error }: Props) {
         onClose={() => {
           setOpen(false);
           remove("");
-          requestAnimationFrame(() =>
-            trigger.current?.focus({ preventScroll: true }),
-          );
+          clearInviteAnchor();
+          const anchor = initiatingButton.current;
+          requestAnimationFrame(() => {
+            if (document.querySelector("dialog[open]")) return;
+            (anchor?.isConnected ? anchor : trigger.current)?.focus({
+              preventScroll: true,
+            });
+          });
         }}
       >
         <div className="friendTitle">
-          <h2 id="friendHeading">친구</h2>
-          <span>내 아이디 @{list.username}</span>
+          <h2 id="friendHeading">{inviteOnly ? "친구 초대" : "친구"}</h2>
+          {!inviteOnly && <span>내 아이디 @{list.username}</span>}
           <button
             className="sheetClose"
             aria-label="친구 창 닫기"
@@ -170,8 +214,8 @@ export default function Friends({ list, room, send, locked, error }: Props) {
               {error}
             </p>
           )}
-          {opened && invitations.map(offer)}
-          {incoming.length > 0 && (
+          {!inviteOnly && opened && invitations.map(offer)}
+          {!inviteOnly && incoming.length > 0 && (
             <>
               <h3>받은 친구 요청</h3>
               {incoming.map((username) => (
@@ -197,10 +241,12 @@ export default function Friends({ list, room, send, locked, error }: Props) {
           <h3>
             내 친구{" "}
             <span>
-              온라인 {online} / {friends.length}
+              {inviteOnly
+                ? "초대 가능 " + available.length
+                : "온라인 " + online + " / " + friends.length}
             </span>
           </h3>
-          {friends.length > 0 && (
+          {!inviteOnly && friends.length > 0 && (
             <p>
               {waiting
                 ? full
@@ -211,102 +257,152 @@ export default function Friends({ list, room, send, locked, error }: Props) {
                   : "방에 들어간 뒤 친구를 초대할 수 있어요."}
             </p>
           )}
-          {!friends.length && (
+          {!inviteOnly && !friends.length && (
             <p>친구 아이디로 요청을 보내세요. 친구에게만 접속 상태가 보여요.</p>
           )}
-          {friends.map(({ username, online, invited }) => (
-            <div key={username} className="friendRow">
-              <div className="friendEntry">
-                <span className="friendChip" aria-hidden>
-                  {username[0].toUpperCase()}
-                </span>
-                <div>
-                  <strong>@{username}</strong>
-                  <small className={online ? "friendOnline" : ""}>
-                    {online ? "온라인" : "오프라인"}
-                  </small>
+          {inviteOnly && (!available.length || full) && (
+            <p className="inviteEmpty">
+              {full
+                ? "빈자리가 없어요."
+                : !friends.length
+                  ? "아직 추가한 친구가 없어요. 대기실에서 초대 링크를 복사해 보내세요."
+                  : online
+                    ? "접속 중인 친구들은 이미 이 방에 있어요. 다른 친구에게는 초대 링크를 보내세요."
+                    : "지금 접속 중인 친구가 없어요. 대기실에서 초대 링크를 복사해 보내세요."}
+            </p>
+          )}
+          {(inviteOnly ? available : friends).map(
+            ({ username, online, invited }) => (
+              <div key={username} className="friendRow">
+                <div className="friendEntry">
+                  <span className="friendChip" aria-hidden>
+                    {username[0].toUpperCase()}
+                  </span>
+                  <div>
+                    <strong>@{username}</strong>
+                    <small className={online ? "friendOnline" : ""}>
+                      {present.has(username)
+                        ? "이 방에 있음"
+                        : online
+                          ? "온라인"
+                          : "오프라인"}
+                    </small>
+                  </div>
                 </div>
-              </div>
-              {removing === username ? (
-                <>
-                  <button
-                    className="friendDanger"
-                    disabled={locked}
-                    onClick={() => {
-                      command({ action: "remove", username });
-                      remove("");
-                    }}
-                  >
-                    친구 삭제
-                  </button>
-                  <button onClick={() => remove("")}>취소</button>
-                </>
-              ) : (
-                <>
-                  {waiting && online && !full && (
+                {removing === username ? (
+                  <>
                     <button
-                      className="friendAction sheetAction"
-                      disabled={locked || invited}
-                      onClick={() => command({ action: "invite", username })}
+                      className="friendDanger"
+                      disabled={locked}
+                      onClick={() => {
+                        command({ action: "remove", username });
+                        remove("");
+                      }}
                     >
-                      {invited ? "초대 보냄" : "초대하기"}
+                      친구 삭제
                     </button>
-                  )}
-                  <button
-                    aria-label={username + " 친구 삭제"}
-                    onClick={() => remove(username)}
-                  >
-                    <X size={15} />
-                  </button>
+                    <button onClick={() => remove("")}>취소</button>
+                  </>
+                ) : (
+                  <>
+                    {waiting && online && !full && !present.has(username) && (
+                      <button
+                        className="friendAction sheetAction"
+                        disabled={locked || invited}
+                        onClick={() => command({ action: "invite", username })}
+                      >
+                        {invited ? "초대 보냄" : "초대하기"}
+                      </button>
+                    )}
+                    {!inviteOnly && (
+                      <button
+                        aria-label={username + " 친구 삭제"}
+                        onClick={() => remove(username)}
+                      >
+                        <X size={15} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            ),
+          )}
+          {!inviteOnly && (
+            <>
+              <h3>친구 추가</h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const username = target.trim().replace(/^@/, "");
+                  if (locked || !username) return;
+                  setRequested(false);
+                  setTargetError("");
+                  send(
+                    { kind: "friends", friend: { action: "add", username } },
+                    (reply) => {
+                      if (reply.error) {
+                        setTargetError(reply.error);
+                        addField.current?.focus();
+                      } else
+                        setTarget((current) =>
+                          current.trim().replace(/^@/, "") === username
+                            ? ""
+                            : current,
+                        );
+                    },
+                  );
+                }}
+              >
+                <input
+                  className="sheetField"
+                  aria-label="친구 아이디"
+                  ref={addField}
+                  aria-invalid={!!targetError}
+                  aria-describedby={
+                    targetError ? "friendTargetError" : undefined
+                  }
+                  value={target}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="off"
+                  maxLength={21}
+                  required
+                  placeholder="친구 아이디"
+                  onChange={(e) => {
+                    setTarget(e.target.value);
+                    setTargetError("");
+                  }}
+                />
+                <button
+                  className="friendAction sheetAction"
+                  disabled={locked || !target.trim()}
+                >
+                  <UserPlus size={16} />
+                  요청 보내기
+                </button>
+              </form>
+              {targetError && (
+                <p className="sheetError" id="friendTargetError" role="alert">
+                  {targetError}
+                </p>
+              )}
+              {outgoing.length > 0 && (
+                <>
+                  <h3>보낸 친구 요청</h3>
+                  {outgoing.map((username) => (
+                    <div key={username} className="friendRow">
+                      <strong>@{username}</strong>
+                      <button
+                        disabled={locked}
+                        onClick={() => command({ action: "cancel", username })}
+                      >
+                        요청 취소
+                      </button>
+                    </div>
+                  ))}
                 </>
               )}
-            </div>
-          ))}
-          <h3>친구 추가</h3>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const username = target.trim().replace(/^@/, "");
-              if (locked || !username) return;
-              command({ action: "add", username });
-              setTarget("");
-            }}
-          >
-            <input
-              className="sheetField"
-              aria-label="친구 아이디"
-              value={target}
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              autoComplete="off"
-              maxLength={21}
-              required
-              placeholder="친구 아이디"
-              onChange={(e) => setTarget(e.target.value)}
-            />
-            <button
-              className="friendAction sheetAction"
-              disabled={locked || !target.trim()}
-            >
-              <UserPlus size={16} />
-              요청 보내기
-            </button>
-          </form>
-          {outgoing.length > 0 && (
-            <>
-              <h3>보낸 친구 요청</h3>
-              {outgoing.map((username) => (
-                <div key={username} className="friendRow">
-                  <strong>@{username}</strong>
-                  <button
-                    disabled={locked}
-                    onClick={() => command({ action: "cancel", username })}
-                  >
-                    요청 취소
-                  </button>
-                </div>
-              ))}
             </>
           )}
         </div>

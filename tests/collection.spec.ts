@@ -136,7 +136,7 @@ test("the shelf uses local printed type and defers photos until a cover is on sc
   ).toBe(true);
 });
 
-test("mobile code entry is the only lobby form and keeps the nickname and error in the join step", async ({
+test("narrow lobby returns a rejected code to the editable field without saving the nickname", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
@@ -154,12 +154,17 @@ test("mobile code entry is the only lobby form and keeps the nickname and error 
   await page.keyboard.press("Escape");
   await expect(code).toBeFocused();
   await expect(code).toHaveValue("ZZZZZZ");
+  // A draft typed in this visit can be sent with the code without asking for
+  // it a second time; it still isn't a remembered name until the room opens.
   await join.click();
-  await expect(name).toHaveValue("체리");
-  await sheet.getByRole("button", { name: "입장하기", exact: true }).click();
-  await expect(sheet.getByRole("alert")).toContainText("방을 찾지 못했어요");
-  await expect(name).toHaveValue("체리");
-  await expect(sheet).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("방을 찾지 못했어요");
+  await expect(sheet).toHaveCount(0);
+  await expect(code).toBeFocused();
+  await expect(code).toHaveValue("ZZZZZZ");
+  await expect(code).toHaveAttribute("aria-invalid", "true");
+  expect(
+    await page.evaluate(() => localStorage.getItem("hanpan.name")),
+  ).toBeNull();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );

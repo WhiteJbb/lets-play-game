@@ -215,3 +215,46 @@
   background: var(--sheet-raised);
   opacity: 1;
 }
+
+.roomStage .waitingInviteTools,
+.roomStage .waitingRosterTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+.roomStage .waiting .waitingRosterTools {
+  margin-top: 12px;
+}
+.roomStage .waiting .rosterPanel .waitingRosterTools :is(.ruleTrigger, .cardHintSwitch) {
+  margin: 0;
+  min-height: 44px;
+}
+.roomStage .waitingInviteTools .roomInvite,
+.roomStage .waiting .seatInvite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border: 1px solid #b5cbb0;
+  border-radius: 6px;
+  background: #dce7cd;
+  color: #14261c;
+  font-weight: 700;
+}
+.roomStage .waiting .seatInvite {
+  margin-left: auto;
+  min-width: 44px;
+  flex: 0 0 44px;
+  padding: 0;
+}
+.roomStage .waitingInviteTools .roomInvite:hover,
+.roomStage .waiting .seatInvite:hover {
+  background: #f0f5e5;
+}
+.roomStage :is(.roomInvite, .seatInvite):focus-visible {
+  outline: 2px solid #fff2ad;
+  outline-offset: 3px;
+}

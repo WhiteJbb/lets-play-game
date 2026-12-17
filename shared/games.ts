@@ -316,6 +316,8 @@ export type Snapshot = {
   me: number;
   host: number;
   players: { name: string; online: boolean }[];
+  // Private to this viewer: mutual friend accounts already in this waiting room.
+  seatedFriends?: string[];
   table?: Table;
   boardVersion?: number;
   cardHints?: boolean;
@@ -348,8 +350,10 @@ export type Request = {
   seat?: number;
   cardHints?: boolean;
 };
+export type EntryIssue = "roomCode" | "nickname";
 export type Reply = {
   error?: string;
+  entryIssue?: EntryIssue;
   reauth?: boolean;
   token?: string;
   code?: string;

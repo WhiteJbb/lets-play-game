@@ -226,6 +226,23 @@ export function friendService(
       if (valid(offer)) return offer.room;
       removeIf((o) => o === offer);
     },
+    seatedFriends(room: Room, viewer: number) {
+      const seats = new Set(room.players.map((player) => player.userId));
+      if (![...seats].some((id) => id !== undefined && id !== viewer)) return;
+      try {
+        const present = store
+          .list(viewer)
+          .flatMap((friend) =>
+            friend.status === "friend" && seats.has(friend.id)
+              ? [friend.username]
+              : [],
+          );
+        return present.length ? present : undefined;
+      } catch {
+        // A contact-list failure must never prevent a room snapshot.
+        return undefined;
+      }
+    },
     // Called after membership/phase changes, including successful joins.
     // A failed nickname check does not consume an otherwise valid offer.
     roomChanged(room: Room) {
