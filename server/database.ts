@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Counts, Outcome, Profile } from "../shared/account.ts";
+import type { Counts, Outcome, Profile, Role } from "../shared/account.ts";
 import type { Id } from "../shared/games.ts";
 
 const revisions = [
@@ -33,6 +33,11 @@ const revisions = [
   ) STRICT;
   CREATE INDEX results_user ON results(user_id, match_id, outcome);
 `,
+  `
+  ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'player'
+    CHECK(role IN ('player', 'admin'));
+  CREATE UNIQUE INDEX users_single_admin ON users(role) WHERE role = 'admin';
+`,
 ];
 
 export type MatchRecord = {
@@ -41,7 +46,9 @@ export type MatchRecord = {
   endedAt: number;
   players: { userId: number; outcome: Outcome }[];
 };
-export type User = { id: number; username: string };
+export type User = { id: number; username: string; role: Role };
+type ExistingAdminResult = "already" | "occupied" | "another-admin";
+export type BootstrapResult = ExistingAdminResult | "created";
 
 export function openDatabase(path: string) {
   if (path !== ":memory:") {
@@ -80,13 +87,24 @@ export function openDatabase(path: string) {
   }
 
   const create = db.prepare(
-    "INSERT INTO users(username, password, created_at) VALUES (?, ?, ?) ON CONFLICT(username) DO NOTHING RETURNING id, username",
+    "INSERT INTO users(username, password, created_at) VALUES (?, ?, ?) ON CONFLICT(username) DO NOTHING RETURNING id, username, role",
   );
   const find = db.prepare(
-    "SELECT id, username, password FROM users WHERE username = ?",
+    "SELECT id, username, role, password FROM users WHERE username = ?",
   );
+  const existingAdmin = db.prepare(
+    "SELECT username FROM users WHERE role = 'admin'",
+  );
+  const insertAdmin = db.prepare(
+    "INSERT INTO users(username, password, created_at, role) VALUES (?, ?, ?, 'admin')",
+  );
+  function adminStatus(username: string): ExistingAdminResult | "available" {
+    const admin = existingAdmin.get();
+    if (admin) return admin.username === username ? "already" : "another-admin";
+    return find.get(username) ? "occupied" : "available";
+  }
   const sessionUser = db.prepare(`
-    SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id
+    SELECT u.id, u.username, u.role FROM sessions s JOIN users u ON u.id = s.user_id
     WHERE s.key = ? AND s.expires_at > ?
   `);
   const deleteSession = db.prepare("DELETE FROM sessions WHERE key = ?");
@@ -111,6 +129,15 @@ export function openDatabase(path: string) {
   const empty = (): Counts => ({ win: 0, draw: 0, loss: 0 });
 
   return {
+    adminStatus,
+    bootstrapAdmin(username: string, password: string): BootstrapResult {
+      return transaction(() => {
+        const status = adminStatus(username);
+        if (status !== "available") return status;
+        insertAdmin.run(username, password, Date.now());
+        return "created";
+      });
+    },
     createUser: (username: string, password: string) =>
       create.get(username, password, Date.now()) as User | undefined,
     findUser: (username: string) =>
@@ -152,6 +179,7 @@ export function openDatabase(path: string) {
       }
       return {
         username: user.username,
+        role: user.role,
         stats,
         byGame,
         recent: history.all(user.id) as Profile["recent"],

@@ -16,8 +16,10 @@ export const tiers = [
   { name: "다이아", xp: 700 },
 ] as const;
 export type Counts = Record<Outcome, number>;
+export type Role = "player" | "admin";
 export type Profile = {
   username: string;
+  role: Role;
   stats: Counts;
   byGame: Partial<Record<Id, Counts>>;
   recent: { game: Id; outcome: Outcome; endedAt: number }[];

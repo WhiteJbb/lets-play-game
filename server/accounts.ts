@@ -1,13 +1,19 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { TLSSocket } from "node:tls";
 import express from "express";
 import type { Express, RequestHandler, ErrorRequestHandler } from "express";
 import type { AccountResponse } from "../shared/account.ts";
 import type { Database } from "./database.ts";
+import {
+  defaultAdminName,
+  hashPassword,
+  usernamePattern,
+  validPassword,
+  verifyPassword,
+} from "./passwords.ts";
 
 const sessionMs = 14 * 24 * 60 * 60 * 1000;
-const usernamePattern = /^[A-Za-z0-9_]{3,20}$/;
 const validInvite = (code: string) =>
   code.length >= 32 && code.length <= 128 && !/[^A-Za-z0-9_-]/.test(code);
 const inviteHash = (code: string) => createHash("sha256").update(code).digest();
@@ -15,22 +21,6 @@ const windowMs = 10 * 60 * 1000;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
-const dummySalt = randomBytes(16);
-const dummyHash = Buffer.alloc(32);
-
-function hash(password: string, salt: Buffer) {
-  // Async scrypt using the OWASP 64 MiB configuration.
-  return new Promise<Buffer>((resolve, reject) =>
-    scrypt(
-      password,
-      salt,
-      32,
-      { N: 2 ** 16, r: 8, p: 2, maxmem: 80 * 1024 * 1024 },
-      (error, key) => (error ? reject(error) : resolve(key)),
-    ),
-  );
-}
-
 function attempts() {
   const entries = new Map<string, { count: number; expires: number }>();
   return {
@@ -160,11 +150,9 @@ export function accounts(
       const { username: raw, password, inviteCode } = req.body ?? {};
       if (register) {
         if (!inviteDigest) {
-          res
-            .status(403)
-            .json({
-              error: "지금은 회원가입이 닫혀 있어요. 운영자에게 문의해 주세요.",
-            });
+          res.status(403).json({
+            error: "지금은 회원가입이 닫혀 있어요. 운영자에게 문의해 주세요.",
+          });
           return;
         }
         const supplied =
@@ -173,29 +161,27 @@ export function accounts(
           !validInvite(supplied) ||
           !timingSafeEqual(inviteDigest, inviteHash(supplied))
         ) {
-          res
-            .status(403)
-            .json({
-              error: supplied
-                ? "가입 초대 코드가 맞지 않아요."
-                : "가입 초대 코드를 입력해 주세요.",
-            });
+          res.status(403).json({
+            error: supplied
+              ? "가입 초대 코드가 맞지 않아요."
+              : "가입 초대 코드를 입력해 주세요.",
+          });
           return;
         }
       }
       const typed = typeof raw === "string" ? raw.trim() : "";
       const username = typed.toLowerCase();
-      if (
-        !usernamePattern.test(typed) ||
-        typeof password !== "string" ||
-        [...password].length < 12 ||
-        Buffer.byteLength(password) > 128 ||
-        /\p{Cs}/u.test(password)
-      ) {
+      if (!usernamePattern.test(typed) || !validPassword(password)) {
         res.status(400).json({
           error:
             "아이디는 영문·숫자·밑줄 3~20자, 비밀번호는 12자 이상(최대 128바이트)으로 입력해 주세요.",
         });
+        return;
+      }
+      if (register && username === defaultAdminName) {
+        res
+          .status(409)
+          .json({ error: "예약된 아이디예요. 다른 아이디를 사용해 주세요." });
         return;
       }
       if (
@@ -215,30 +201,14 @@ export function accounts(
       try {
         let user;
         if (register) {
-          const salt = randomBytes(16);
-          const key = await hash(password, salt);
-          user = db.createUser(
-            username,
-            "scrypt-v1:" + salt.toString("hex") + ":" + key.toString("hex"),
-          );
+          user = db.createUser(username, await hashPassword(password));
           if (!user) {
             res.status(409).json({ error: "이미 사용 중인 아이디예요." });
             return;
           }
         } else {
           user = db.findUser(username);
-          const stored = user?.password.match(
-            /^scrypt-v1:([a-f0-9]{32}):([a-f0-9]{64})$/,
-          );
-          const key = await hash(
-            password,
-            stored ? Buffer.from(stored[1], "hex") : dummySalt,
-          );
-          const matches = timingSafeEqual(
-            key,
-            stored ? Buffer.from(stored[2], "hex") : dummyHash,
-          );
-          if (!matches || !stored || !user) {
+          if (!(await verifyPassword(password, user?.password)) || !user) {
             res
               .status(401)
               .json({ error: "아이디 또는 비밀번호가 맞지 않아요." });

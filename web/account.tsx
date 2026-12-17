@@ -222,7 +222,12 @@ export function AccountDialog({
         <div>
           <small>HANPAN GAME CLUB</small>
           <h2 id="accountHeading">{profile ? "내 전적" : "한판 계정"}</h2>
-          {profile && <p>@{profile.username}</p>}
+          {profile && (
+            <p>
+              @{profile.username}
+              {profile.role === "admin" ? " · 관리자" : ""}
+            </p>
+          )}
         </div>
         <button
           type="button"

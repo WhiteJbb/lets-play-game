@@ -11,6 +11,7 @@
     "preview:solo": "vite --host 127.0.0.1 --strictPort",
     "build": "npm run check && vite build",
     "start": "node server/index.ts",
+    "admin:bootstrap": "node server/admin.ts",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "smoke": "playwright test"
