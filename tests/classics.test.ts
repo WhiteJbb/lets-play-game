@@ -68,14 +68,17 @@ test("Yut: normal capture earns a throw without losing the remaining result", ()
     ["roll"],
   );
 });
-test("Old Maid: 51 cards, no pairs in hand; concealed, stable positional choices", () => {
+test("Old Maid: 52 regular cards and one joker, no pairs in hand; concealed, stable positional choices", () => {
   const g = new OldMaid([...names, "봄", "달"]);
   const cards = g.hands.flat();
-  assert(!cards.includes(37));
-  assert.equal(cards.filter((c) => c % 13 === 11).length % 2, 1);
+  assert.equal(cards.filter((c) => c === 52).length, 1);
+  assert.equal(cards.filter((c) => c % 13 === 11).length % 2, 0);
   assert.equal(new Set(cards).size, cards.length);
   for (const hand of g.hands)
-    assert.equal(new Set(hand.map((c) => c % 13)).size, hand.length);
+    assert.equal(
+      new Set(hand.map((c) => (c === 52 ? c : c % 13))).size,
+      hand.length,
+    );
   const v = g.view(g.turn);
   assert.equal(v.moves.length, g.hands[g.target].length);
   assert.deepEqual(v.moves, g.view(g.turn).moves);
@@ -88,13 +91,13 @@ test("Old Maid: 51 cards, no pairs in hand; concealed, stable positional choices
 });
 test("Old Maid: position maps to private draw, empty hands skip and only one player loses", () => {
   const g = new OldMaid([...names, "봄"]);
-  g.hands = [[16], [11, 3], []];
+  g.hands = [[16], [52, 3], []];
   g.turn = 0;
   g.target = 1;
   g.order = [1, 0];
   assert(!g.act(0, "draw:2"));
   assert(g.act(0, "draw:0"));
-  assert.deepEqual(g.hands, [[], [11], []]);
+  assert.deepEqual(g.hands, [[], [52], []]);
   assert.deepEqual(g.outcomes, ["win", "loss", "win"]);
   assert.match(g.view(0).receipt!, /♣4/);
   assert.equal(g.view(2).receipt, undefined);

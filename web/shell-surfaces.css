@@ -120,3 +120,23 @@ body:has(dialog.shellSheet[open]) {
   font-size: 13px;
   line-height: 1.55;
 }
+
+/* Utility type works for mixed Hangul/Latin input; local print type stays on
+   visible headings only. Numeric fields and tables do not jump when updating. */
+:where(dialog.shellSheet, .friendToast) {
+  font-family: var(--type-utility);
+  font-variant-numeric: tabular-nums;
+}
+dialog.shellSheet :is(button, input, select, summary) {
+  font-family: var(--type-utility);
+}
+dialog.shellSheet
+  :is(.accountHead h2, .entryTitle h2, .ruleTitle h2, .friendTitle h2) {
+  font-family: var(--type-print);
+  font-weight: 700;
+}
+.loading.panel {
+  border-color: var(--sheet-divider);
+  background: var(--sheet);
+  color: var(--sheet-ink);
+}

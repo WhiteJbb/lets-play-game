@@ -1,0 +1,350 @@
+/* The lounge and its overlays share one neutral green hierarchy. The actual
+   ivory cards, dice pips and wooden boards retain their game materials. */
+.roomStage {
+  --room-ink: #f0f2e9;
+  --room-muted: #c4d0c3;
+  --room-surface: #26332b;
+  --room-raised: #324239;
+  --room-inset: #1c2721;
+  --room-divider: #53695a;
+  --room-edge: #7d9485;
+  --room-primary: #d8e9d5;
+  --room-primary-ink: #18291e;
+  color: var(--room-ink);
+  color-scheme: dark;
+  font-family: var(--type-utility);
+}
+:root:has(.roomStage),
+body:has(.roomStage) {
+  background: #19261f;
+}
+.frame:has(.roomStage) > :is(header, footer),
+.frame:has(.roomStage)
+  > header
+  :is(.clubBrand strong, .connection, .accountButton) {
+  color: #d7e4d6;
+}
+.frame:has(.roomStage) > header .accountButton {
+  background: #23332a;
+  border-color: #73887a;
+}
+.frame:has(.roomStage) > header .accountButton:hover {
+  background: #34463b;
+  color: #f0f2e9;
+}
+.roomStage .roomTitle,
+.roomStage:is([data-phase="playing"], [data-phase="result"]) .roomTitle {
+  background: var(--room-surface);
+  color: var(--room-ink);
+  border-color: var(--room-divider);
+}
+.roomStage .roomTitle :is(.roomName h1, .roomName small) {
+  color: var(--room-ink);
+}
+.roomStage .roomTitle :is(.copy, .invite, .soundToggle),
+.roomStage .waiting .rosterPanel .ghost {
+  background: var(--room-raised);
+  color: var(--room-ink);
+  border-color: var(--room-edge);
+  box-shadow: none;
+}
+.roomStage .roomTitle .copy b {
+  color: var(--room-ink);
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .roomTitle .sessionToken {
+  color: var(--room-primary);
+  border-color: var(--room-edge);
+  box-shadow:
+    inset 0 0 0 3px var(--room-surface),
+    inset 0 0 0 4px var(--room-divider);
+}
+.roomStage .roomTitle :is(.roomName h1, .waitingGuide h2) {
+  font-family: var(--type-print);
+  font-weight: 700;
+}
+.roomStage .roomTitle .roomTools :is(button, summary),
+.roomStage:is([data-phase]) .roomTitle .roomTools :is(button, summary) {
+  color: var(--room-ink);
+}
+.roomStage:is([data-phase]) .roomTools .soundToggle[aria-pressed="true"] {
+  color: var(--room-primary);
+}
+.roomStage .waiting :is(.waitingDesk, .rosterPanel) {
+  background: var(--room-surface);
+  color: var(--room-ink);
+  border-color: var(--room-divider);
+  box-shadow: 0 2px #121b16;
+}
+.roomStage .waiting .waitingDesk {
+  background:
+    radial-gradient(ellipse at 20% 35%, #35483a 0%, transparent 58%),
+    var(--room-surface);
+}
+.roomStage .waiting .waitingGuide :is(p, label, .waitingProgress),
+.roomStage .waiting .rosterPanel .seat :is(span, small) {
+  color: var(--room-muted);
+}
+.roomStage .waiting .waitingGuide .waitingProgress,
+.roomStage .waiting .rosterPanel :is(.seat, .openToken) {
+  border-color: var(--room-divider);
+}
+.roomStage .waiting .rosterPanel .seat :is(strong, .openToken) {
+  color: var(--room-ink);
+}
+.roomStage .waiting .rosterPanel .rules summary {
+  color: var(--room-ink);
+  background: var(--room-raised);
+  border-color: var(--room-edge);
+  box-shadow: none;
+}
+.roomStage .waiting .waitingGuide select,
+.roomStage .play .dock .bid select {
+  min-height: 44px;
+  color: var(--room-ink);
+  background: var(--room-inset);
+  border-color: var(--room-edge);
+}
+.roomStage .waiting .waitingGuide .primary,
+.roomStage .play .dock .buttons > .gold,
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.gold,
+.roomStage .play .winner.matchFinish .finishPrimary {
+  color: var(--room-primary-ink);
+  background: var(--room-primary);
+  border: 1px solid #aac4ad;
+  box-shadow: none;
+}
+.roomStage .waiting .waitingGuide .primary:hover:not(:disabled),
+.roomStage .play .dock .buttons > .gold:hover:not(:disabled),
+.roomStage
+  .play[data-card-table]
+  .felt
+  > .dock
+  .buttons
+  > button.gold:hover:not(:disabled),
+.roomStage .play .winner.matchFinish .finishPrimary:hover:not(:disabled) {
+  background: #f0f7ea;
+}
+.roomStage .waiting .waitingGuide .primary:disabled,
+.roomStage .play .winner.matchFinish .finishPrimary:disabled {
+  color: var(--room-muted);
+  background: var(--room-raised);
+  border-color: var(--room-divider);
+  opacity: 1;
+}
+.roomStage .play .dock .buttons > .light,
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.light,
+.roomStage .play .winner.matchFinish .finishLink {
+  color: var(--room-ink);
+  background: var(--room-raised);
+  border: 1px solid var(--room-edge);
+  box-shadow: none;
+}
+.roomStage .play .dock .buttons > .light:hover:not(:disabled),
+.roomStage
+  .play[data-card-table]
+  .felt
+  > .dock
+  .buttons
+  > button.light:hover:not(:disabled),
+.roomStage .play .winner.matchFinish .finishLink:hover:not(:disabled) {
+  background: #415748;
+}
+.roomStage .play[data-game] .felt > .fieldTop .turn,
+.roomStage .play[data-game] .felt > .fieldTop strong {
+  color: var(--room-ink);
+}
+.roomStage .play[data-game] .felt > .fieldTop .turn.your {
+  color: var(--room-primary);
+}
+.roomStage .play[data-game] .felt > .fieldTop .turn.your::before {
+  background: #afd7ad;
+  box-shadow: 0 0 0 2px #afd7ad45;
+}
+.roomStage .play[data-game] .felt > .fieldTop .matchNote {
+  color: var(--room-muted);
+}
+.roomStage .play .dock .buttons > span,
+.roomStage .play .suitPicker strong {
+  color: var(--room-ink);
+}
+.roomStage .play .suitTile {
+  color: var(--room-ink);
+  background: var(--room-raised);
+  border-color: var(--room-edge);
+  box-shadow: none;
+}
+.roomStage .play .suitTile:not(:disabled):hover {
+  color: var(--room-ink);
+  background: #415748;
+  border-color: var(--room-primary);
+}
+.roomStage .play .suitTile .suitTileMark {
+  color: #edf4ed;
+}
+.roomStage .play .suitTile:is([data-suit="1"], [data-suit="2"]) .suitTileMark {
+  color: #ffc2cb;
+}
+.roomStage .play .suitTile:disabled {
+  background: var(--room-inset);
+  color: var(--room-muted);
+}
+/* The Yacht scorecard is a digital control, unlike the rolling tray. */
+.roomStage .play.yacht .sheet {
+  background: var(--room-surface);
+  color: var(--room-ink);
+  border-color: var(--room-divider);
+  box-shadow: none;
+}
+.roomStage
+  .play.yacht
+  .sheet
+  :is(.sheetHead, .sheetHead span, table, th, td, tfoot) {
+  color: var(--room-ink);
+  border-color: var(--room-divider);
+}
+.roomStage .play.yacht .sheet :is(thead, tfoot, .mark) {
+  background: var(--room-raised);
+  color: var(--room-ink);
+}
+.roomStage .play.yacht .sheet tbody td button {
+  background: var(--room-primary);
+  color: var(--room-primary-ink);
+  box-shadow: none;
+}
+.roomStage .play.yacht .sheet tbody td button.zero {
+  background: var(--room-raised);
+  border-color: var(--room-edge);
+  color: var(--room-ink);
+}
+.roomStage .play .winner.matchFinish {
+  --stamp-ink: #bbcfc1;
+  color: var(--room-ink);
+  background: var(--room-surface);
+  border: 1px solid var(--room-divider);
+  border-top: 3px solid var(--stamp-ink);
+}
+.roomStage .play .winner.matchFinish[data-outcome="win"] {
+  --stamp-ink: #bce5bb;
+}
+.roomStage .play .winner.matchFinish[data-outcome="draw"] {
+  --stamp-ink: #c8d5c6;
+}
+.roomStage .play .winner.matchFinish[data-outcome="loss"] {
+  --stamp-ink: #f3bebb;
+}
+.roomStage .play .winner.matchFinish .finishVerdict h2 {
+  color: var(--room-ink);
+  font-family: var(--type-print);
+  font-weight: 700;
+}
+.roomStage
+  .play
+  .winner.matchFinish
+  :is(.finishVerdict p, .finishTally li small, .finishRecord) {
+  color: var(--room-muted);
+}
+.roomStage .play .winner.matchFinish .finishTally li,
+.roomStage .play .winner.matchFinish .finishActions {
+  border-color: var(--room-divider);
+}
+.roomStage .play .winner.matchFinish .finishTally li[data-you="true"] {
+  color: var(--room-ink);
+  background: var(--room-raised);
+}
+.roomStage .play .winner.matchFinish .finishTally li b {
+  color: var(--room-ink);
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play .winner.matchFinish .finishLink {
+  white-space: normal;
+}
+.roomStage .play .winner.matchFinish :is(button, summary):focus-visible,
+.roomStage .play :is(.dock button, .suitTile):focus-visible,
+.roomStage .waiting :is(button, select, summary):focus-visible {
+  outline: 2px solid #dcf1d9;
+  outline-offset: 2px;
+}
+.roomStage .play[data-card-table] .cardCourt {
+  --court-cloth: #2a3c33;
+  --court-shadow: #1c2c25;
+  --court-lip: #4e594c;
+  --court-mark: #92a58f;
+  --court-cream: #e8eee3;
+}
+.roomStage .play[data-card-table] .cardCourt .blackjackScene {
+  padding: 8px 9px;
+  width: min(100%, 390px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(13px, 4vw, 43px);
+  color: var(--room-ink);
+}
+.blackjackSeal {
+  width: clamp(64px, 20vw, 120px);
+  min-width: 64px;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  border: 1px solid #a3b7a2;
+  outline: 1px dashed #8fa58c;
+  outline-offset: -6px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.blackjackSeal span,
+.roomStage .play .tableBody .blackjackScore > span {
+  font-size: 12px;
+  color: var(--room-muted);
+}
+.blackjackSeal strong,
+.blackjackScore strong {
+  font: 700 clamp(30px, 8vw, 59px)/1 var(--type-press);
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play .tableBody .blackjackScore {
+  display: grid;
+  gap: 3px;
+  text-align: start;
+}
+.blackjackScore strong small {
+  font: 700 15px/1 var(--type-utility);
+}
+.blackjackScene[data-bust="true"] .blackjackScore strong {
+  color: #ffc9c2;
+}
+@media (max-width: 600px) {
+  .roomStage .play .winner.matchFinish .finishActions > div {
+    width: 100%;
+  }
+  .roomStage .play .winner.matchFinish .finishActions .finishPrimary,
+  .roomStage .waiting .waitingGuide .primary {
+    flex: 1 1 125px;
+    min-height: 44px;
+  }
+}
+
+/* Touch gets the same brief state as a pointer, not the browser's cyan wash. */
+.roomStage :is(button, summary, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+.roomStage .play .dock .buttons > .gold:active:not(:disabled),
+.roomStage
+  .play[data-card-table]
+  .felt
+  > .dock
+  .buttons
+  > button.gold:active:not(:disabled) {
+  background: #bdd5bf;
+}
+.roomStage .play .winner.matchFinish .finishTally li > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+}
+.roomStage .play .winner.matchFinish .finishTally li > span small {
+  margin-inline-start: 0;
+}

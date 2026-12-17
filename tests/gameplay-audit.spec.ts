@@ -10,7 +10,7 @@ const scene = {
   yacht: ".yachtStation",
   one: ".oneCircle",
   stud: ".studScene",
-  blackjack: ".dealerScene",
+  blackjack: ".blackjackScene",
   liar: ".liarScene",
   gomoku: ".woodGrid",
   hearts: ".heartScene",
@@ -127,7 +127,8 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
   } else if (id === "blackjack") {
     for (let i = 0; i < 5 && (await p.locator(".winner").count()); i++)
       await button(p, "다시 하기").click();
-    await expect(p.locator(".dealerScene .card.back")).toHaveCount(1);
+    await expect(p.locator(".tableSeats .card.back").first()).toBeVisible();
+    await expect(p.locator(".tableSeats .card[data-rank]")).toHaveCount(0);
     for (let i = 0; i < 2 && !(await p.locator(".winner").count()); i++) {
       await actor(p);
       await measure();
@@ -140,8 +141,11 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
         rev!,
       );
     }
-    await expect(p.locator(".dealerScene .card.back")).toHaveCount(0);
     await expect(p.locator(".winner")).toBeVisible();
+    await expect(p.locator(".tableSeats .card.back")).toHaveCount(0);
+    await expect(
+      p.locator(".tableSeats .card[data-rank]").first(),
+    ).toBeVisible();
   } else if (id === "hearts" || id === "sevens") {
     for (let i = 0; i < (id === "hearts" ? 4 : 1); i++) {
       await actor(p);

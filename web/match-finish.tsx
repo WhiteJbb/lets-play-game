@@ -2,7 +2,6 @@ import { ArrowDown, ArrowUp, ChevronRight, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactNode, Ref } from "react";
 import { rewards, type Outcome } from "../shared/account.ts";
-import { catalog } from "../shared/games.ts";
 import type { Snapshot } from "../shared/games.ts";
 import { resultLabels } from "./table-scenes.tsx";
 
@@ -104,7 +103,6 @@ export function MatchFinish({
           <div className="finishHeadline">
             <EngravedSeal outcome={t.outcome} />
             <div className="finishVerdict" role="status" aria-atomic="true">
-              <small>{catalog[s.game].name} · 게임 종료</small>
               <h2>{t.outcome ? labels[t.outcome] : "게임 종료"}</h2>
               <p>{t.result}</p>
             </div>

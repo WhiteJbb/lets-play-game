@@ -152,7 +152,7 @@ html.roomFocusOn .frame > :not(.roomStage) {
 .roomStage.immersive
   .play
   :is(
-    .dealerScene,
+    .blackjackScene,
     .studScene,
     .sevenScene,
     .shedScene,
@@ -161,7 +161,7 @@ html.roomFocusOn .frame > :not(.roomStage) {
   ) {
   width: min(100%, clamp(450px, calc(65dvh + 240px), 1140px));
 }
-.roomStage.immersive .play :is(.dealerScene, .shedScene) .center .card {
+.roomStage.immersive .play .shedScene .center .card {
   width: clamp(49px, min(6.4vw, 10dvh), 98px);
 }
 .roomStage.immersive .play :is(.shedScene) :is(.stackedDeck, .discardPad) {
