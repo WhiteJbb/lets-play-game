@@ -1,0 +1,550 @@
+/* Physical tables: engraved marks, dishes and racks are tied to game state. */
+:is(.chessFrame, .janggiFrame) {
+  position: relative;
+}
+.duelTaken {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: 1fr 1fr;
+  order: 3;
+  text-align: start;
+}
+.takenWell {
+  min-width: 0;
+  padding: 4px 7px;
+  border: 1px solid #987d58;
+  border-radius: 5px;
+  background: #332925;
+  color: #f8e5bd;
+  box-shadow: inset 0 2px 4px #200f0c9c;
+}
+.janggiFrame .takenWell {
+  background: #302820;
+  border-color: #a77d4b;
+}
+.takenCaption {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.takenCaption .duelSeal {
+  width: 17px;
+  font-size: 10px;
+}
+.takenCaption strong {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.takenCaption > span:last-child {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.takenWell ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  padding: 2px 0 0;
+  margin: 0;
+  list-style: none;
+}
+.takenWell li {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 20px;
+  aspect-ratio: 1;
+}
+.takenWell li .man {
+  width: 100% !important;
+}
+.felt[data-game="janggi"] .takenWell li .man b {
+  font-size: 11px;
+}
+.duelFrame .duelNotation {
+  font-size: 13px;
+}
+.duelFrame .duelNotation > div strong {
+  font-family: inherit;
+}
+.duelFrame .duelCell.target.take::after {
+  width: 88%;
+  height: 88%;
+  background: transparent;
+  border: 3px double #8a3426;
+  box-shadow: 0 0 0 1px #fff3d0;
+  border-radius: 4px;
+}
+.felt[data-game="chess"] .chessFrame .duelCell:is(.cedar, .maple) {
+  background-image:
+    url("./media/engraved-grain.svg"), linear-gradient(138deg, #ecd6af, #cda674);
+  background-size:
+    180% 180%,
+    100% 100%;
+}
+.felt[data-game="chess"] .chessFrame .duelCell.cedar {
+  background-image:
+    url("./media/engraved-grain.svg"), linear-gradient(140deg, #9a6c52, #754c36);
+}
+.felt[data-game="chess"] .chessFrame .duelCell:nth-child(3n) {
+  background-position: 17% 78%;
+}
+.felt[data-game="chess"] .chessFrame .duelCell:nth-child(5n) {
+  background-position: 48% 35%;
+}
+.felt[data-game="chess"] .chessFrame .duelCell.danger {
+  background:
+    radial-gradient(#b84430b5, #9c4b3d55 67%, transparent 72%), #c78e78;
+}
+.chessFrame .promotion {
+  inset: 50% auto auto 50%;
+  width: min(94%, 328px);
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, -50%);
+  border-radius: 7px;
+  background: #332720;
+  border: 2px solid #d5af75;
+  box-shadow:
+    inset 0 0 0 3px #281c16,
+    0 8px 20px #241710b5;
+  gap: 5px;
+  padding: 9px;
+  color: #ffedd1;
+}
+.chessFrame .promotion > strong {
+  margin: 0 0 2px;
+}
+.chessFrame .promotion > button {
+  min-height: 36px;
+}
+.chessFrame .duelGrid:has(.promotion) .duelCell:not(.selected):not(.target) {
+  filter: brightness(0.77);
+}
+.chessFrame .promotion .promotionPieces {
+  display: flex;
+  gap: 4px;
+}
+.chessFrame .promotion .promotionPieces button {
+  min-width: 49px;
+  min-height: 49px;
+}
+.felt[data-game="janggi"] .janggiFrame .duelGrid {
+  background-image:
+    url("./media/engraved-grain.svg"),
+    linear-gradient(90deg, #d2a475, #eccb91 35%, #e4b97f 70%, #cfa171);
+  background-size:
+    100% 59%,
+    100% 100%;
+}
+.janggiLines .facingKings {
+  stroke: #922a2c;
+  stroke-width: 1px;
+  stroke-dasharray: 2 1.25;
+  stroke-linecap: round;
+}
+@media (min-width: 1080px) {
+  /* A place for each side's pieces, not a second HUD. The lower-right of
+     Janggi stays free for the dock's pass button and the board keeps its size. */
+  .roomStage:not(.immersive) .duelTaken {
+    display: contents;
+  }
+  .roomStage:not(.immersive) .takenWell {
+    position: absolute;
+    width: clamp(110px, 13vw, 137px);
+    min-height: 99px;
+    max-height: 240px;
+    top: 27%;
+    padding: 8px;
+  }
+  .roomStage:not(.immersive) .takenWell[data-self="true"] {
+    left: calc(100% + 18px);
+  }
+  .roomStage:not(.immersive) .takenWell[data-self="false"] {
+    right: calc(100% + 18px);
+  }
+  .roomStage:not(.immersive) .takenCaption {
+    border-bottom: 1px solid #ba9b645e;
+    padding-bottom: 5px;
+  }
+  .roomStage:not(.immersive) .takenCaption .duelSeal {
+    width: 22px;
+  }
+}
+@media (max-height: 790px) and (min-width: 1040px) {
+  .roomStage:not(.immersive) .takenWell {
+    min-height: 64px;
+    top: 20%;
+  }
+}
+@media (max-width: 660px) {
+  .duelFrame .duelNotation {
+    padding-block: 1px;
+    min-height: 30px;
+  }
+  .duelFrame .duelNotation .duelSeal {
+    width: 23px;
+  }
+  .duelFrame .duelNotation .positionHelp {
+    font-size: 12px;
+  }
+  .duelFrame {
+    gap: 7px;
+  }
+}
+
+.felt[data-game="yut"] .yutBoard > svg .yutPaper {
+  fill: #e8c894;
+}
+.felt[data-game="yut"] .yutBoard > svg {
+  background-image: url("./media/engraved-grain.svg");
+}
+.yutRouteInk {
+  fill: none;
+  stroke: #30604a;
+  opacity: 0.95;
+  stroke-width: 1.5px;
+  stroke-dasharray: 1 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: routeInk 0.37s ease-out both;
+}
+@keyframes routeInk {
+  from {
+    stroke-dashoffset: 11;
+    opacity: 0.2;
+  }
+}
+.yutNode b {
+  position: relative;
+}
+.yutNode b[data-stack="true"] {
+  box-shadow:
+    0 2px #4a3326,
+    0 3px #d7b783,
+    0 4px #573a28;
+}
+.yutNode b > sup {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: -30% -25% auto auto;
+  min-width: 14px;
+  height: 14px;
+  color: #30261f;
+  background: #ffebbf;
+  border: 1px solid #573b24;
+  border-radius: 3px;
+  font-size: 9px;
+}
+.felt[data-game="yut"] .throwStation strong {
+  font-size: 14px;
+}
+.felt[data-game="yut"] .yutCourseHead p {
+  text-align: end;
+}
+
+/* Position marks are on the board margin and the selected lines only appear
+   while the precision mode is choosing a point, never as automatic hints. */
+.roomStage .gomokuScene .woodGrid {
+  --board-edge: clamp(12px, 2vw, 22px);
+  background-image:
+    url("./media/engraved-grain.svg"),
+    linear-gradient(126deg, #f3d28f, #ddb174 58%, #eabf83);
+  background-size:
+    100% auto,
+    100% 100%;
+  border-color: #92623d;
+  box-shadow:
+    inset 0 0 0 2px #f3cb8b,
+    0 6px #805335,
+    0 9px #362317,
+    0 13px 23px #152516ac;
+}
+.woodGrid :is(.stoneFile, .stoneRank) {
+  display: block;
+  position: absolute;
+  font-size: clamp(8px, 1.4vw, 12px);
+  font-weight: 700;
+  color: #603e25;
+  line-height: 1;
+  pointer-events: none;
+}
+.woodGrid .stoneFile {
+  bottom: 101%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.woodGrid .stoneRank {
+  right: 103%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.woodLines .aimRails {
+  stroke: #8f372b;
+  stroke-width: 1.4px;
+  stroke-dasharray: 2.5 3.5;
+}
+.woodGrid[data-aim="true"] button[data-preview="true"] {
+  outline: 2px solid #8a2e39;
+  outline-offset: -2px;
+}
+.felt[data-game="gomoku"] .woodGrid .stonePreview {
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #252727;
+  opacity: 0.5;
+  border: 2px solid #642f26;
+}
+.felt[data-game="gomoku"] .woodGrid[data-stone="white"] .stonePreview {
+  background: #fff4d4;
+}
+.felt[data-game="gomoku"] .woodGrid [data-hit="true"] .recent {
+  box-shadow:
+    inset 0 0 0 2px #b57a43,
+    0 1px 3px #291f16b8;
+}
+.felt[data-game="gomoku"] .woodGrid [data-winning="true"] .recent {
+  box-shadow: 0 1px 3px #291f16b8;
+}
+.gomokuFoot {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 7px;
+  color: #ffebc6;
+  text-align: start;
+}
+.gomokuFoot > span {
+  font-size: 12px;
+}
+.gomokuFoot button {
+  min-height: 42px;
+  padding: 4px 9px;
+  color: #ffe9bf;
+  border: 1px solid #c29a68;
+  background: #38291e;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.gomokuFoot button[aria-pressed="true"] {
+  color: #392820;
+  background: #f1d5a4;
+  box-shadow: inset 0 0 0 2px #ac7749;
+}
+.gomokuFoot button:focus-visible {
+  outline: 2px solid #ffe8b5;
+  outline-offset: 3px;
+}
+.gomokuKey > span {
+  font-size: 13px;
+}
+
+/* Tile rack, actual pip orientation on the ghosts, and felt under the chain. */
+.roomStage .felt[data-game="domino"] .dominoTrack {
+  align-items: center;
+  min-height: clamp(92px, 15vh, 134px);
+  border: 1px solid #81998f;
+  background:
+    linear-gradient(
+      transparent calc(50% - 1px),
+      #a7bd9c55 50%,
+      transparent calc(50% + 1px)
+    ),
+    repeating-linear-gradient(45deg, #9aa79312 0 1px, transparent 1px 4px),
+    #223531;
+}
+.felt[data-game="domino"] .boneRail {
+  padding: 8px 11px 9px;
+  border: 1px solid #a17c53;
+  border-bottom: 5px solid #754f32;
+  background:
+    url("./media/engraved-grain.svg") center / 100% auto,
+    #5e4131;
+  box-shadow:
+    inset 0 -2px #a6794b,
+    0 3px 5px #171d14a8;
+}
+.dominoRackHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 13px;
+  color: #fff0d0;
+}
+.dominoStock {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.dominoStock i {
+  width: 13px;
+  height: 18px;
+  background: #d0af70;
+  border: 1px solid #f1d8a4;
+  border-radius: 3px;
+  box-shadow:
+    2px 2px #2d221c,
+    3px 3px #b07c4a;
+  transform: rotate(-12deg);
+}
+.felt[data-game="domino"] .dominoConnect {
+  font-size: 12px;
+  gap: 8px;
+}
+.dominoGhost .bone {
+  height: 24px;
+  min-width: 35px;
+  background: #fff0c2;
+  border: 1px dashed #6f4b2c;
+  box-shadow: none;
+}
+.dominoGhost .bone svg {
+  width: 14px;
+  height: 14px;
+  padding: 1px;
+  background: transparent !important;
+}
+.dominoEnds > strong {
+  color: #fff0cf;
+  text-align: center;
+}
+.felt[data-game="domino"] .boneRail .bones button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* Liar: a real cup and felt pocket, with evidence that opens seat by seat. */
+.felt[data-game="liar"] .liarScene[data-reveal="false"] {
+  background: #53372a;
+  padding: 8px;
+  border: 1px solid #b68868;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 4px #422c23,
+    0 4px #32241b;
+}
+.felt[data-game="liar"] .liarScene[data-reveal="false"] .bidSlate {
+  min-height: 68px;
+  border: 1px solid #debb90;
+  background: #ead9b7;
+  box-shadow: 0 2px #322319;
+  border-radius: 3px;
+}
+.felt[data-game="liar"] .bidSlate > div > span,
+.felt[data-game="liar"] .bidSlate .bidSpoken,
+.felt[data-game="liar"] .bidSlate .diceTotal,
+.felt[data-game="liar"] .liarScene[data-reveal="false"] .bidSlate strong {
+  color: #352821;
+}
+.felt[data-game="liar"] .bidSlate .bidSpoken {
+  font-size: inherit;
+}
+.felt[data-game="liar"] .bidSlate .diceTotal {
+  display: grid;
+  text-align: center;
+  flex: none;
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid #9e8062;
+  white-space: nowrap;
+}
+.diceTotal b {
+  font-size: 19px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.felt[data-game="liar"] .liarMyCup {
+  min-height: clamp(86px, 14vh, 120px);
+  border: 1px dashed #b9916c;
+  border-radius: 4px;
+  padding: 6px;
+  background:
+    repeating-linear-gradient(37deg, #7b5f411f 0 1px, transparent 1px 5px),
+    #2a3a30;
+  box-shadow: inset 0 1px 8px #132019;
+}
+.liarCoaster {
+  width: clamp(42px, 14vw, 84px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  border: 1px solid #9d7e5e;
+  background: #5a4132;
+  border-radius: 50%;
+}
+.liarCoaster .leatherCup {
+  max-width: none;
+  width: 90%;
+  transform: rotate(-14deg) translateY(-12%);
+}
+.liarCupOpen {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+.felt[data-game="liar"] .liarCupOpen > strong {
+  font-size: 15px;
+  color: #ffeed1;
+}
+.liarCupOpen > small {
+  font-size: 11px;
+  color: #f3ddb1;
+}
+.felt[data-game="liar"] .reveals {
+  background: #3d2b21;
+  box-shadow: inset 0 0 0 2px #624c3b;
+}
+.felt[data-game="liar"] .liarEvidenceRow {
+  animation: evidenceOpen 0.24s calc(var(--row, 0) * 45ms) both ease-out;
+}
+.felt[data-game="liar"] .liarEvidenceRow[data-lost="true"] {
+  box-shadow: inset 4px 0 #f0a774;
+}
+@keyframes evidenceOpen {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (max-width: 392px) {
+  .felt[data-game="liar"] .liarScene[data-reveal="false"] {
+    padding: 5px;
+  }
+  .felt[data-game="liar"] .bidSlate {
+    padding-inline: 6px;
+  }
+  .felt[data-game="domino"] .dominoConnect {
+    gap: 3px;
+  }
+  .dominoGhost .bone {
+    min-width: 30px;
+  }
+  .dominoGhost .bone svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .yutRouteInk,
+  .woodLines .aimRails,
+  .janggiLines .facingKings {
+    stroke: Highlight;
+  }
+  .takenWell,
+  .dominoGhost .bone {
+    border: 1px solid CanvasText;
+  }
+  .gomokuFoot button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yutRouteInk,
+  .felt[data-game="liar"] .liarEvidenceRow {
+    animation: none;
+  }
+}

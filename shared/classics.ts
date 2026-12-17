@@ -4,6 +4,11 @@ export type Duel = {
   pieces: string[];
   last?: [number, number];
   check?: number;
+  /** Pieces taken by each player; public and never inferred from starting material. */
+  captures: [string[], string[]];
+  ply: number;
+  resting?: boolean;
+  facing?: [number, number];
 };
 export const chessPieces: Record<string, string> = {
   k: "킹",
@@ -47,6 +52,25 @@ export type YutView = {
   last?: number;
 };
 export const YUT_DONE = 30;
+// 1–20 run counterclockwise from the gate. A shortcut is chosen at the
+// START of a move; landing at the centre can turn onto the exit diagonal.
+const yutPaths = [
+  [...Array.from({ length: 21 }, (_, i) => i), YUT_DONE],
+  [5, 21, 22, 23, 24, 25, 15, 16, 17, 18, 19, 20, YUT_DONE],
+  [10, 26, 27, 23, 28, 29, 20, YUT_DONE],
+];
+export function yutRoutes(from: number, steps: number) {
+  const paths =
+    from === 23
+      ? [yutPaths[2]]
+      : from <= 20
+        ? yutPaths.filter((path, i) => !i || path[0] === from)
+        : yutPaths.slice(1).filter((path) => path.includes(from));
+  return paths.map((path) => {
+    const offset = path.indexOf(from);
+    return path.slice(offset, offset + steps + 1);
+  });
+}
 export const yutLabels = ["", "도", "개", "걸", "윷", "모"];
 export const team = (seat: number) => (seat % 2 === 0 ? "청팀" : "홍팀");
 export function spaceName(at: number) {

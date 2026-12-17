@@ -109,6 +109,8 @@ test("chess: castling, forbidden attacked transit, en passant and four promotion
   const ep = new ChessTable(names, "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2");
   assert(ep.act(0, "put:28:19"));
   assert.equal(ep.view(1).duel?.pieces[27], "");
+  assert.deepEqual(ep.view(1).duel?.captures, [["p"], []]);
+  assert.equal(ep.view(0).duel?.ply, 1);
   const promo = new ChessTable(names, "4k3/P7/8/8/8/8/8/4K3 w - - 0 1");
   assert.deepEqual(
     promo
@@ -136,7 +138,7 @@ test("chess: mate, stalemate, repetition and automatic 50-move draw", () => {
   for (let i = 0; i < 2; i++)
     for (const move of ["62:45", "6:21", "45:62", "21:6"])
       assert(repeated.act(repeated.turn, "put:" + move));
-  assert.match(repeated.result!, /같은 위치/);
+  assert.match(repeated.result!, /같은 배치/);
   const fifty = new ChessTable(names, "4k3/8/8/8/8/8/8/R3K3 w - - 99 52");
   assert(fifty.act(0, "put:56:48"));
   assert.match(fifty.result!, /50수/);
@@ -205,7 +207,7 @@ test("janggi: bikjang can be broken or accepted; repeated states and passes draw
   for (let i = 0; i < 2; i++)
     for (const move of ["54:55", "27:28", "55:54", "28:27"])
       assert(repeated.act(repeated.turn, "put:" + move));
-  assert.match(repeated.result!, /같은 위치/);
+  assert.match(repeated.result!, /같은 배치/);
   const passed = new Janggi(names);
   assert(passed.act(0, "pass"));
   assert(passed.act(1, "pass"));

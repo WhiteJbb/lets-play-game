@@ -1,5 +1,5 @@
 import { Game, action, seq } from "./core.ts";
-import { pieceName, square } from "../shared/classics.ts";
+import { pieceName, square, type Duel } from "../shared/classics.ts";
 
 const directions = [
   [1, 0],
@@ -114,6 +114,7 @@ export function facing(b: string[]) {
 export class Janggi extends Game {
   board: string[];
   last?: [number, number];
+  captures: Duel["captures"] = [[], []];
   passes = 0;
   ply = 0;
   seen = new Map<string, number>();
@@ -136,7 +137,7 @@ export class Janggi extends Game {
       this.winners([1 - this.turn], " · 외통장군");
     else if (wasFacing && facing(this.board)) this.winners([], " · 빅장");
     else if (this.passes === 2) this.winners([], " · 양쪽 한 수 쉼");
-    else if (repeats >= 3) this.winners([], " · 같은 위치 3회");
+    else if (repeats >= 3) this.winners([], " · 같은 배치 3회");
   }
   legal() {
     const b = this.board,
@@ -162,6 +163,7 @@ export class Janggi extends Game {
             (b[to] ? " · 잡기" : "");
           return [
             action("put:" + from + ":" + to, label, () => {
+              if (b[to]) this.captures[who].push(b[to]);
               this.board = next;
               this.last = [from, to];
               this.note = label;
@@ -177,7 +179,7 @@ export class Janggi extends Game {
           "pass",
           ahead ? "빅장 수락" : this.passes ? "한 수 쉼 · 무승부" : "한 수 쉼",
           () => {
-            this.note = this.names[who] + " · 한 수 쉼";
+            this.note = `${this.names[who]} 님이 ${ahead ? "빅장을 받았어요" : "한 수 쉬었어요"}`;
             this.last = undefined;
             this.passes++;
             this.finishMove(ahead);
@@ -194,7 +196,17 @@ export class Janggi extends Game {
       (check !== undefined ? "장군! " : "") +
       (facing(this.board) ? "빅장 제안 · " : "");
     return {
-      duel: { pieces: this.board.slice(), last: this.last, check },
+      duel: {
+        pieces: this.board.slice(),
+        last: this.last,
+        check,
+        ply: this.ply,
+        resting: this.passes > 0,
+        facing: facing(this.board)
+          ? [king(this.board, 0), king(this.board, 1)]
+          : undefined,
+        captures: [[...this.captures[0]], [...this.captures[1]]],
+      } satisfies Duel,
       headline: this.result
         ? "대국 종료"
         : warning + (this.turn ? "한" : "초") + " · " + (this.ply + 1) + "수",

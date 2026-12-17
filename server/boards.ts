@@ -24,7 +24,7 @@ export class Gomoku extends Game {
               ]) {
                 const line = [i];
                 for (const d of [-1, 1]) {
-                  for (let j = 1; j <= 4; j++) {
+                  for (let j = 1; j < 15; j++) {
                     const a = x + dx * d * j,
                       b = y + dy * d * j;
                     if (
@@ -106,12 +106,12 @@ export class Domino extends Game {
     if (options.length) return options;
     if (this.stock.length)
       return [
-        action("draw", "한 개 뽑기", () => {
+        action("draw", "패 하나 뽑기", () => {
           hand.push(this.stock.pop()!);
         }),
       ];
     return [
-      action("pass", "패스", () => {
+      action("pass", "차례 넘기기", () => {
         this.passes++;
         if (this.passes === this.n)
           this.best(
@@ -133,7 +133,7 @@ export class Domino extends Game {
       stats: this.stats((i) => ({
         hidden: this.hands[i].length,
         value: this.result
-          ? "잔여 " + sum(this.hands[i].flat()) + "점"
+          ? "남은 눈 " + sum(this.hands[i].flat()) + "점"
           : this.hands[i].length + "개",
       })),
     };

@@ -135,17 +135,7 @@ export class Liar extends Game {
         action("doubt", "도전!", () => {
           const real = this.cups.flat().filter((d) => d === b.face).length;
           const loser = real >= b.qty ? this.turn : b.by;
-          this.note =
-            this.names[b.by] +
-            " 선언: " +
-            b.face +
-            " 눈 " +
-            b.qty +
-            "개 / 실제 " +
-            real +
-            "개 → " +
-            this.names[loser] +
-            " 주사위 −1";
+          this.note = `${b.face} 눈, 선언 ${b.qty}개 · 실제 ${real}개. ${this.names[loser]} 님이 주사위 1개를 잃었어요.`;
           this.reveal = this.cups.map((c) => [...c]);
           this.challenge = { qty: b.qty, face: b.face, actual: real, loser };
           this.cups[loser].pop();
@@ -171,7 +161,7 @@ export class Liar extends Game {
     const b = this.bid;
     return {
       headline: this.reveal
-        ? "전체 주사위 공개"
+        ? "주사위를 모두 열었어요"
         : b
           ? this.names[b.by] + " · " + b.face + " 눈 " + b.qty + "개 이상"
           : "첫 선언을 해 주세요",
