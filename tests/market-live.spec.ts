@@ -11,7 +11,13 @@ test("live property turn from roll through acquisition and rent, then reconnect"
   browser,
 }, info) => {
   const old = start.market;
-  start.market = (names) => new Market(names, () => 1);
+  start.market = (names) => {
+    const market = new Market(names, () => 1);
+    market.titles[4] = { owner: 0, tier: 1 };
+    market.titles[7] = { owner: 1, tier: 2 };
+    market.titles[9] = { owner: 0, tier: 3 };
+    return market;
+  };
   const invite = randomBytes(32).toString("base64url");
   const { app, server, stop } = createApp({
     dbPath: ":memory:",
@@ -57,6 +63,14 @@ test("live property turn from roll through acquisition and rent, then reconnect"
     const roll = (p: typeof page) =>
       p.getByRole("button", { name: "주사위 굴리기", exact: true });
     await expect(b.locator(".marketTile")).toHaveCount(16);
+    await expect(b.locator(".marketParcelArt")).toHaveCount(16);
+    for (const [i, stage] of [
+      [4, "가판대"],
+      [7, "상점"],
+      [9, "랜드마크"],
+    ] as const)
+      await expect(b.locator(`[data-market-tile="${i}"]`)).toContainText(stage);
+    await expect(b.locator(".marketClockwise")).toContainText("시계 방향");
     await expect(roll(b)).toHaveCount(0);
     await roll(page).click();
     await expect(page.locator(".marketTile[data-landed=true]")).toHaveAttribute(
@@ -71,6 +85,10 @@ test("live property turn from roll through acquisition and rent, then reconnect"
       .click();
     await expect(b.locator('[data-market-tile="1"]')).toHaveAttribute(
       "data-owner",
+      "0",
+    );
+    await expect(b.locator('[data-market-tile="1"]')).toHaveAttribute(
+      "data-building",
       "0",
     );
     await b.reload();

@@ -29,6 +29,81 @@ const positions: readonly [number, number][] = [
   [4, 5],
 ];
 const hues = ["#ffdda1", "#96dbcb", "#f7a49a", "#aabfff", "#d6a6ef"];
+const routeArrow = (i: number) =>
+  i === 0
+    ? 180
+    : i === 4
+      ? -90
+      : i === 8
+        ? 0
+        : i === 12
+          ? 90
+          : i < 4
+            ? 180
+            : i < 8
+              ? -90
+              : i < 12
+                ? 0
+                : 90;
+const parcelMarks: Record<string, string> = {
+  bread: "M3 12c-3-4 1-9 6-9s9 5 6 9H3Zm4-4 2-3m1 4 2-3",
+  paper: "M4 2h8l2 3v11H4Zm3 6h4m-4 3h4",
+  wood: "m2 13 8-9 4 3-8 9Zm6-6 3 3",
+  tea: "M3 6h10v4q0 4-5 4t-5-4Zm10 1h2q4 2-2 4M2 16h13",
+  radio: "M2 7h14v8H2Zm3 2h3v4H5zm6 2h3m-3 2h3M5 7l8-5",
+  photo: "M2 6h4l2-2h4l2 2h2v9H2Zm10 4a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
+  record: "M16 9a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM9 8v2",
+  plant: "M6 11h6l-1 5H7ZM9 11V5m0 4q-6 0-5-5 5 2 5 5Zm0-2q5 0 6-4-4 0-6 4Z",
+  film: "M4 2h10v14H4ZM4 6h10M4 12h10M7 2v4m4-4v4m-4 6v4m4-4v4",
+  book: "M2 4q4-2 7 1 3-3 7-1v11q-4-2-7 1-3-3-7-1Zm7 1v11",
+  gate: "M3 16V5h12v11M2 5 9 2l7 3M6 16v-5q0-3 3-3t3 3v5",
+  fair: "m9 1 2 6 6 2-6 2-2 6-2-6-6-2 6-2Zm0 7v2",
+  tree: "M9 16v-5m-4 0c-3 0-3-3-1-5-1-6 9-6 10 0 2 2 2 5-1 5Z",
+  lamp: "M7 15h4m-2-1V4q0-3 3-3h2M13 3h3l-1 3h-1Zm-8 8 3-3m-3 0 3 3",
+  rain: "M2 10h14m-12 2h10m-7 2h4M9 2C4 7 8 10 9 8c3 0 3-3 0-6Z",
+};
+function ParcelArt({ icon, tier }: { icon: string; tier?: number }) {
+  return (
+    <svg className="marketParcelArt" viewBox="0 0 18 18" aria-hidden="true">
+      {tier === undefined ? (
+        <path
+          d={parcelMarks[icon]}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      ) : (
+        <g
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        >
+          {tier === 0 && (
+            <>
+              <path d="M2 8h14v8H2Zm-1 0 8-6 8 6M6 16v-4h6v4" />
+              <path
+                d={parcelMarks[icon]}
+                transform="translate(6 8) scale(.33)"
+              />
+            </>
+          )}
+          {tier === 1 && (
+            <path d="M2 7h14l-2-4H4ZM4 7v9m10-9v9M3 11h12M7 3v4m4-4v4" />
+          )}
+          {tier === 2 && (
+            <path d="M2 4h14v12H2zm-1 0 8-3 8 3M2 9h14M5 6v2m4-2v2m4-2v2m-6 8v-4h4v4" />
+          )}
+          {tier === 3 && (
+            <path d="M2 16h14M4 16V7h10v9M3 7l6-5 6 5M9 2V0M6 10v3m6-3v3m-4 3v-3h2v3M2 16v-4m14 4v-4" />
+          )}
+        </g>
+      )}
+    </svg>
+  );
+}
 export default function MarketBoard({
   s,
   t,
@@ -66,6 +141,9 @@ export default function MarketBoard({
           <small>TABLE NO. 5</small>
           <strong>골목 상권</strong>
           <span>BLOCK MARKET</span>
+          <i className="marketClockwise">
+            <span aria-hidden="true">↻</span> 시계 방향
+          </i>
         </div>
         {marketTiles.map((land, i) => {
           const [row, col] = positions[i],
@@ -80,6 +158,7 @@ export default function MarketBoard({
               data-kind={land.kind}
               data-district={land.kind === "plot" ? land.district : undefined}
               data-owner={owner?.owner}
+              data-building={owner?.tier}
               data-active={selected === i}
               data-landed={v.landed === i}
               aria-label={
@@ -98,25 +177,31 @@ export default function MarketBoard({
                 } as CSSProperties
               }
             >
-              <span className="marketTileIndex">
-                {String(i + 1).padStart(2, "0")}
+              <span className="marketParcelHead">
+                <ParcelArt icon={land.icon} tier={owner?.tier} />
+                {owner && (
+                  <span className="marketDeedSeal" aria-hidden="true">
+                    {owner.owner + 1}
+                  </span>
+                )}
+                <span
+                  className="marketRoute"
+                  style={{ rotate: routeArrow(i) + "deg" }}
+                  aria-hidden="true"
+                >
+                  ➝
+                </span>
               </span>
               <strong>{land.name}</strong>
-              {owner?.tier ? (
-                <span aria-hidden="true" className="marketBuild">
-                  {Array.from({ length: owner.tier }, (_, k) => (
-                    <i key={k} />
-                  ))}
-                </span>
-              ) : (
-                <small>
-                  {land.kind === "plot"
-                    ? land.price
-                    : land.kind === "park"
-                      ? "쉼터"
-                      : (land.kind === "fee" ? "–" : "+") + land.amount}
-                </small>
-              )}
+              <small>
+                {land.kind === "plot"
+                  ? owner
+                    ? marketTiers[owner.tier]
+                    : land.price + "칩"
+                  : land.kind === "park"
+                    ? "쉼터"
+                    : (land.kind === "fee" ? "−" : "+") + land.amount + "칩"}
+              </small>
               <span className="marketPawns" aria-hidden="true">
                 {pawns.map((j) => (
                   <b key={j} style={{ "--pawn": hues[j] } as CSSProperties}>
