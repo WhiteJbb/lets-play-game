@@ -521,3 +521,78 @@
     0 0 0 1px #fce9be,
     0 2px 3px #302119ad;
 }
+
+.mileAction {
+  grid-row: 3;
+}
+.mileAtlas {
+  grid-row: 2;
+}
+.mileLocation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 7px;
+  padding: 3px 5px 7px;
+  color: #d3e9db;
+  font-size: 12px;
+}
+.mileLocation > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 7px;
+}
+.mileLocation strong {
+  color: #f2f7ed;
+}
+.journeyBoard .mileLocation button {
+  min-height: 44px;
+  padding: 2px 7px;
+  color: #f2f7ed;
+  background: #325344;
+  border: 1px solid #93bb9f;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 750;
+}
+.mileStop[data-current="true"] .mileIcon {
+  outline: 2px solid #fff7dc;
+  outline-offset: 2px;
+}
+.mileLastMove {
+  display: grid;
+  text-align: center;
+  gap: 1px;
+}
+.mileLastMove > span {
+  color: #c9dece;
+  font-size: 10px;
+  font-weight: 750;
+}
+.mileOrigins button[aria-label] small,
+.mileOptions button[aria-label] small {
+  color: #e0eee3;
+}
+.mileOptions small .mileBlocked {
+  display: block;
+  color: #f6ccda;
+}
+@media (max-width: 740px) {
+  .mileAction {
+    grid-row: 2;
+  }
+  .mileAtlas {
+    grid-row: 3;
+  }
+  .journeyBoard .mileTabs button {
+    min-height: 44px;
+  }
+  .mileLocation {
+    font-size: 11px;
+  }
+  .mileLocation > span > strong {
+    display: block;
+  }
+}

@@ -1,0 +1,74 @@
+/*
+ * Board-family sheets register --stage-photo on their .play[data-game] only.
+ * URL values remain inert outside their painted game. Functional geometry,
+ * player information and pointer/focus surfaces stay the existing DOM.
+ */
+.roomStage
+  .play[data-game]:where(
+    :not([data-card-table], [data-game="market"], [data-game="journey"])
+  )
+  .felt
+  > .tableBody {
+  position: relative;
+  isolation: isolate;
+}
+.roomStage
+  .play[data-game]:where(
+    :not([data-card-table], [data-game="market"], [data-game="journey"])
+  )
+  .felt
+  > .tableBody::before {
+  position: absolute;
+  content: "";
+  z-index: -1;
+  inset: 0;
+  border-radius: 5px;
+  background-image:
+    var(
+      --stage-shade,
+      linear-gradient(
+        var(--stage-veil, #15251d55),
+        var(--stage-veil, #15251d55)
+      )
+    ),
+    var(--stage-photo, none);
+  background-position: center, var(--stage-focus, center);
+  background-size:
+    100% 100%,
+    cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.roomStage .play[data-card-table] .cardCourt::before {
+  background-image:
+    var(
+      --stage-shade,
+      linear-gradient(
+        var(--stage-veil, #13231a80),
+        var(--stage-veil, #13231a80)
+      )
+    ),
+    var(--stage-photo, var(--material-felt)), var(--material-walnut);
+  background-size:
+    100% 100%,
+    cover,
+    285px 285px;
+  background-position: center, var(--stage-focus, center), center;
+  background-origin: padding-box, padding-box, border-box;
+  background-clip: padding-box, padding-box, border-box;
+  background-repeat: no-repeat, no-repeat, repeat;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .roomStage .play[data-game] .felt > .tableBody::before,
+  .roomStage .play[data-card-table] .cardCourt::before {
+    background-position:
+      center, var(--stage-focus-mobile, var(--stage-focus, center)), center;
+  }
+}
+@media (forced-colors: active) {
+  .roomStage .play[data-game] .felt > .tableBody::before,
+  .roomStage .play[data-card-table] .cardCourt::before {
+    background-image: none;
+  }
+}

@@ -14,7 +14,9 @@ test("materials are route-scoped and every hidden card uses one anonymous print"
     .poll(() => paths.some((path) => /felt-green.*\.webp$/.test(path)))
     .toBeTruthy();
   expect(
-    paths.some((path) => /board-maple|card-back|book-cloth/.test(path)),
+    paths.some((path) =>
+      /board-maple|card-back|book-cloth|stage-pearwood/.test(path),
+    ),
   ).toBeFalsy();
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCSS(
@@ -24,7 +26,9 @@ test("materials are route-scoped and every hidden card uses one anonymous print"
   await expect
     .poll(() => paths.some((path) => /book-cloth.*\.webp$/.test(path)))
     .toBeTruthy();
-  expect(paths.some((path) => /board-maple|card-back/.test(path))).toBeFalsy();
+  expect(
+    paths.some((path) => /board-maple|card-back|stage-pearwood/.test(path)),
+  ).toBeFalsy();
 
   await page.goto("http://127.0.0.1:4318/debug");
   const begin = async (game: string) => {
@@ -56,15 +60,24 @@ test("materials are route-scoped and every hidden card uses one anonymous print"
   expect(paths.filter((path) => /card-back.*\.webp$/.test(path))).toHaveLength(
     1,
   );
-  expect(paths.some((path) => /board-maple/.test(path))).toBeFalsy();
+  expect(
+    paths.some((path) => /board-maple|stage-pearwood/.test(path)),
+  ).toBeFalsy();
   await begin("gomoku");
   await expect(page.locator(".woodGrid")).toHaveCSS(
     "background-image",
-    /board-maple/,
+    /stage-pearwood/,
   );
+  await expect
+    .poll(
+      () => paths.filter((path) => /stage-pearwood.*\.webp$/.test(path)).length,
+    )
+    .toBe(1);
 });
 
-test("every game uses the generated table finish at 390px", async ({ page }) => {
+test("every game uses the generated table finish at 390px", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://127.0.0.1:4318/debug");
   const chooser = page.getByLabel("미리볼 게임");

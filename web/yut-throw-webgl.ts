@@ -21,7 +21,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import woodUrl from "./media/materials/board-maple.webp";
+import woodUrl from "./media/stages/stage-pearwood.webp";
 
 const radius = 0.153;
 const length = 1.65;

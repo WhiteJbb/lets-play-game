@@ -25,7 +25,20 @@ test("live property turn from roll through acquisition and rent, then reconnect"
     signupInviteCode: invite,
   });
   app.use(express.static("dist"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    Reflect.set(window, "marketWalks", []);
+    Element.prototype.animate = function (keyframes, options) {
+      if (this.matches(".marketTravelPawn") && Array.isArray(keyframes))
+        Reflect.get(window, "marketWalks").push(
+          keyframes.map((frame) => frame.offset),
+        );
+      return original.call(this, keyframes, options);
+    };
+  });
   const b = await browser.newPage({
+    reducedMotion: "reduce",
     viewport: { width: 320, height: 770 },
     isMobile: true,
     hasTouch: true,
@@ -73,17 +86,41 @@ test("live property turn from roll through acquisition and rent, then reconnect"
       await expect(b.locator(`[data-market-tile="${i}"]`)).toContainText(stage);
     await expect(b.locator(".marketClockwise")).toContainText("시계 방향");
     await expect(roll(b)).toHaveCount(0);
+    await expect(page.locator(".fieldTop")).not.toContainText("1 / 8 라운드");
+    await expect(page.locator(".marketDeskHeader")).toHaveText("1 / 8 라운드");
+    expect(
+      await b
+        .locator(".marketTurn")
+        .evaluate((el) => el.getBoundingClientRect().bottom),
+    ).toBeLessThanOrEqual(
+      await b
+        .locator(".marketMap")
+        .evaluate((el) => el.getBoundingClientRect().top),
+    );
     await roll(page).click();
     await expect(page.locator(".marketTile[data-landed=true]")).toHaveAttribute(
       "data-market-tile",
       "1",
     );
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(() => Reflect.get(window, "marketWalks")),
+      )
+      .toEqual([[0, 0.5, 1]]);
+    await expect(b.locator(".marketMap")).not.toHaveAttribute("data-walking");
+    const buy = page.getByRole("button", { name: "매입 · 52칩", exact: true });
+    await page.locator('[data-market-tile="7"]').click();
+    await expect(page.locator(".marketDeed")).toContainText("둘러보기");
+    await expect(page.locator(".marketDeed h3")).toHaveText("라디오 골목");
+    await expect(buy).toHaveAccessibleDescription("도착: 빵 굽는 길");
+    await page.getByRole("button", { name: "도착한 칸 보기" }).click();
+    await expect(page.locator('[data-market-tile="1"]')).toBeFocused();
+    await expect(page.locator(".marketDeed h3")).toHaveText("빵 굽는 길");
     await page
       .locator(".marketGame")
       .screenshot({ path: info.outputPath("market-buy-desktop.png") });
-    await page
-      .getByRole("button", { name: "매입 · 52칩", exact: true })
-      .click();
+    await buy.click();
     await expect(b.locator('[data-market-tile="1"]')).toHaveAttribute(
       "data-owner",
       "0",
@@ -93,7 +130,9 @@ test("live property turn from roll through acquisition and rent, then reconnect"
       "0",
     );
     await b.reload();
+    await expect(b.locator(".marketMap")).not.toHaveAttribute("data-walking");
     await roll(b).tap();
+    await expect(b.locator(".marketMap")).not.toHaveAttribute("data-walking");
     await expect(b.locator(".fieldTop")).toContainText("9칩 지급");
     await expect(b.locator(".marketLedger")).toContainText("257칩");
     await expect(b.locator(".marketLedger")).toContainText("291칩");

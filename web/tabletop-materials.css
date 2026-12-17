@@ -1,0 +1,324 @@
+/* Original photographic surfaces. Printed rules and hit targets remain the DOM. */
+.play[data-game="yacht"] {
+  --stage-photo: url("./media/stages/stage-spruce-felt.webp");
+  --stage-shade: linear-gradient(180deg, #17261b32, #071e16a0);
+  --tray-rail: url("./media/stages/stage-smoked-oak.webp");
+  --tray-floor: url("./media/stages/stage-spruce-felt.webp");
+}
+.play[data-game="liar"] {
+  --stage-photo: url("./media/stages/stage-ink-baize.webp");
+  --stage-shade: linear-gradient(155deg, #161a1977, #1a1914b0);
+}
+.play[data-game="yut"] {
+  --stage-photo: url("./media/stages/stage-oxblood-cloth.webp");
+  --stage-shade: linear-gradient(165deg, #2d211a60, #2a211cc0);
+}
+.play[data-game="gomoku"] {
+  --stage-photo: url("./media/stages/stage-ink-baize.webp");
+  --stage-shade: linear-gradient(175deg, #121c2044, #17211ec9);
+}
+.play[data-game="chess"] {
+  --stage-photo: url("./media/stages/stage-smoked-oak.webp");
+  --stage-shade: linear-gradient(165deg, #241a12a0, #121c18b2);
+}
+.play[data-game="janggi"] {
+  --stage-photo: url("./media/stages/stage-spruce-felt.webp");
+  --stage-shade: linear-gradient(165deg, #19281e81, #2820148f);
+}
+.play[data-game="domino"] {
+  --stage-photo: url("./media/stages/stage-oxblood-cloth.webp");
+  --stage-shade: linear-gradient(165deg, #2a201b6a, #251b16ba);
+}
+
+/* Build distinct play surfaces on top of the shared table painter. */
+.roomStage .play[data-game="yacht"] .yachtStation .dice.yachtPlayTray {
+  background:
+    linear-gradient(168deg, #9a593c4a, #331a125f),
+    var(--tray-rail) center / cover #473123;
+  border-color: #332018;
+  box-shadow:
+    inset 0 1px 0 #deae8a9c,
+    inset 0 -4px 3px #2b140ca8,
+    0 5px 0 #3a271e,
+    0 10px 18px #0e1b1586;
+}
+.roomStage .play[data-game="yacht"] .yachtPlayTray .yachtRollWell {
+  background:
+    radial-gradient(ellipse at 47% 38%, #60876b18, #0f211a55),
+    var(--tray-floor) center / cover #36523f;
+  border-color: #18291f;
+}
+.roomStage .play[data-game="yacht"] .yachtKeepBay {
+  background:
+    linear-gradient(180deg, #180e09d7 0%, #30211984 80%),
+    var(--tray-rail) center / auto 155px #31231c;
+  border-color: #64432f;
+}
+.roomStage
+  .play[data-game="yacht"]
+  :is(
+    .diceCourt:not([data-dice-renderer="webgl"])
+      .yachtKeepBay[data-occupied="true"],
+    .diceCourt[data-dice-renderer="webgl"] .yachtKeepBay[data-arrived]
+  ) {
+  background:
+    linear-gradient(#202719b2, #38261d85),
+    var(--tray-rail) center / auto 155px #3f3322;
+}
+
+/* Same cup photograph for opponents and owned cup: only the public count is rendered. */
+.roomStage .play[data-game="liar"] .felt .leatherCup {
+  background: none;
+}
+.leatherCup .cupPhoto {
+  position: absolute;
+  pointer-events: none;
+  inset: -12% 0 -8%;
+  background: url("./media/stages/prop-saddle-cup.webp") center / contain
+    no-repeat;
+}
+.roomStage .play[data-game="liar"] .leatherCup > b {
+  color: #fff0d5;
+  background: #3a251b;
+  bottom: 7%;
+  outline: 1px solid #a9744f;
+  box-shadow: 0 2px 2px #0f100d50;
+}
+.roomStage .play[data-game="liar"] .felt .liarCoaster {
+  background:
+    linear-gradient(#241b1338, #38201463),
+    url("./media/stages/stage-smoked-oak.webp") center / 150px 150px #523827;
+}
+.roomStage .play[data-game="liar"] .felt .liarMyCup {
+  background:
+    linear-gradient(110deg, #20291d38, #24221b65),
+    url("./media/stages/stage-ink-baize.webp") center / cover #2b302a;
+}
+
+.roomStage .play[data-game="gomoku"] .felt .gomokuScene .woodGrid {
+  background: url("./media/stages/stage-pearwood.webp") center / cover #d9ac74;
+  border-color: #8a5b39;
+}
+.roomStage .play[data-game="gomoku"] .woodGrid .woodLines {
+  color: #4c3422;
+}
+.roomStage .play[data-game="gomoku"] :is(.woodGrid, .gomokuKey) i.dark,
+.roomStage
+  .play[data-game="gomoku"]
+  .woodGrid[data-stone="black"]
+  .stonePreview {
+  background: url("./media/stages/prop-slate-stone.webp") center / contain
+    no-repeat;
+}
+.roomStage .play[data-game="gomoku"] :is(.woodGrid, .gomokuKey) i.white,
+.roomStage
+  .play[data-game="gomoku"]
+  .woodGrid[data-stone="white"]
+  .stonePreview {
+  background: url("./media/stages/prop-shell-stone.webp") center / contain
+    no-repeat;
+}
+.roomStage .play[data-game="gomoku"] .woodGrid button[data-hit="true"] .recent {
+  box-shadow:
+    inset 0 0 0 1.5px #bf813a,
+    0 1px 3px #291f164f;
+}
+
+/* Exact chess types in a two-row atlas, each centred with equal safe edges. */
+.chessPhoto {
+  --sprite-x: 0%;
+  --sprite-y: 0%;
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 1;
+  background: url("./media/stages/prop-chess-atlas.webp") var(--sprite-x)
+    var(--sprite-y) / 300% 200% no-repeat;
+  filter: drop-shadow(0 1px 0 #231a17) drop-shadow(0 1px 1px #39271b74);
+  pointer-events: none;
+}
+.chessPhoto:is([data-figure="q"], [data-figure="r"]) {
+  --sprite-x: 50%;
+}
+.chessPhoto:is([data-figure="b"], [data-figure="p"]) {
+  --sprite-x: 100%;
+}
+.chessPhoto:is([data-figure="n"], [data-figure="r"], [data-figure="p"]) {
+  --sprite-y: 100%;
+}
+:is(.man.darkArmy, .duelSeal.reverse) .chessPhoto {
+  filter: brightness(0.43) saturate(0.56) drop-shadow(0 1px 0 #d3b48b)
+    drop-shadow(0 -1px 0 #d8bf954f);
+}
+.roomStage .play[data-game="chess"] .felt .duelFrame .woodRim {
+  background:
+    linear-gradient(165deg, #9c6a434f, #32190d4d),
+    url("./media/stages/stage-smoked-oak.webp") center / cover #523524;
+}
+.roomStage .play[data-game="chess"] .felt .chessFrame .duelCell.maple {
+  background:
+    linear-gradient(#fae8ca43, #fff6e22b),
+    url("./media/stages/stage-pearwood.webp") center / 235px 235px #d8b382;
+}
+.roomStage .play[data-game="chess"] .felt .chessFrame .duelCell.cedar {
+  background:
+    linear-gradient(#aa715250, #a96b5149),
+    url("./media/stages/stage-smoked-oak.webp") center / 245px 245px #76523f;
+}
+.roomStage .play[data-game="chess"] .felt .chessFrame .duelCell.danger {
+  background-color: #a63e34;
+  background-blend-mode: multiply, luminosity;
+}
+.roomStage .play[data-game="chess"] .duelNotation .duelSeal .chessPhoto {
+  width: 85%;
+}
+
+.roomStage .play[data-game="janggi"] .felt .janggiFrame .janggiLines {
+  background:
+    linear-gradient(#ffdda2a6, #ffdfae50),
+    url("./media/stages/stage-pearwood.webp") center / cover #dcac79;
+  stroke: #553c29;
+}
+.roomStage .play[data-game="janggi"] .janggiFrame .man {
+  background: url("./media/stages/prop-janggi-wood.webp") center / contain
+    no-repeat;
+  clip-path: none;
+  filter: drop-shadow(0 1.5px 1px #43291578);
+}
+.roomStage .play[data-game="janggi"] .janggiFrame .man b {
+  inset: 0 2% 8%;
+  background: none;
+  clip-path: none;
+  text-shadow: 0 1px 0 #ffedc7c0;
+}
+
+.roomStage .play[data-game="yut"] .felt .yutBoard {
+  background:
+    linear-gradient(#ffde9e49, #fff1d314),
+    url("./media/stages/stage-pearwood.webp") center / cover #dbad75;
+}
+.roomStage .play[data-game="yut"] .felt .yutBoard > svg {
+  background: transparent;
+}
+.roomStage .play[data-game="yut"] .felt .throwTray {
+  background-image:
+    linear-gradient(155deg, #2d1c1442, #2a171c48),
+    url("./media/stages/stage-smoked-oak.webp");
+  background-size: cover;
+}
+.roomStage .play[data-game="yut"] .felt .yutNode :is(.bluePawn, .redPawn) {
+  isolation: isolate;
+  color: #fff5da;
+  background: #2f553d;
+  border-color: #264d35;
+  text-shadow: 0 1px 1px #131a13;
+}
+.roomStage .play[data-game="yut"] .felt .yutNode .redPawn {
+  background-color: #803c32;
+  border-color: #67302a;
+}
+.roomStage
+  .play[data-game="yut"]
+  .felt
+  .yutNode
+  :is(.bluePawn, .redPawn)::before {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  inset: 0;
+  background: url("./media/stages/prop-yut-pawn.webp") center / cover;
+  border-radius: 50%;
+  opacity: 0.6;
+  mix-blend-mode: luminosity;
+}
+
+.roomStage .play[data-game="domino"] .felt .dominoTrack {
+  background:
+    linear-gradient(#301f154a, #2a161450),
+    url("./media/stages/stage-oxblood-cloth.webp") center / cover #4c2a25;
+}
+.roomStage .play[data-game="domino"] .felt .boneRail {
+  background:
+    linear-gradient(#5e42221e, #22180e85),
+    url("./media/stages/stage-smoked-oak.webp") center / cover #533823;
+}
+.roomStage .play[data-game="domino"] .felt .materialBone {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  padding: 0;
+  aspect-ratio: 2;
+  vertical-align: middle;
+  border-radius: 3px;
+  background: #6b4e38;
+  color: #22211b;
+  box-shadow:
+    0 2px #362416,
+    0 3px 4px #24140f65;
+}
+.boneHalf {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  place-items: center;
+  aspect-ratio: 1;
+  background: url("./media/stages/prop-domino-bone.webp") center / 100% 100%
+    no-repeat;
+}
+.materialBone .boneHalf:nth-child(2) {
+  transform: rotate(180deg);
+}
+.bonePips {
+  width: 68%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+}
+.bonePips i {
+  width: 53%;
+  aspect-ratio: 1;
+  display: block;
+  border-radius: 50%;
+}
+.bonePips i[data-pip] {
+  background: currentColor;
+  box-shadow:
+    inset 0 1px 1px #0007,
+    0 1px 0.5px #fff8;
+}
+
+@media (forced-colors: active) {
+  .chessPhoto,
+  .leatherCup .cupPhoto,
+  .boneHalf,
+  .roomStage .play[data-game="gomoku"] .woodGrid i {
+    forced-color-adjust: none;
+  }
+}
+
+.roomStage
+  .play:is([data-game="yacht"], [data-game="liar"])
+  .felt
+  .diceCourt:not([data-dice-renderer="webgl"])
+  .diceToken:not(.empty) {
+  background:
+    linear-gradient(#fff3d767, #c5a57c23),
+    url("./media/stages/prop-dice-ivory.webp") center / cover #eee0c5;
+}
+.roomStage .play[data-game="yut"] .felt .yutThrow {
+  background:
+    radial-gradient(#405d3e2f, #111c15a1),
+    url("./media/stages/stage-spruce-felt.webp") center / cover #2b483a;
+}
+.roomStage .play[data-game="yut"] .felt .yutThrowStill .flatStick {
+  background:
+    linear-gradient(90deg, #80503134, #fff0b24d, #7d402a2c),
+    url("./media/stages/stage-pearwood.webp") center / auto 100% #d9ae70;
+}
+.roomStage .play[data-game="yut"] .felt .yutThrowStill .roundStick {
+  background:
+    linear-gradient(90deg, #2e1b128f, #a3753626, #251a15b8),
+    url("./media/stages/stage-smoked-oak.webp") center / auto 100% #8d613a;
+}

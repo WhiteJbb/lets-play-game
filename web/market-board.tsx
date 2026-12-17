@@ -1,6 +1,13 @@
-import { useId, useState, type CSSProperties } from "react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { ArrowRight, Dices, MapPin, Store } from "lucide-react";
 import type { Snapshot, Table } from "../shared/games.ts";
+import type { ActiveCue } from "./cues.ts";
 import {
   marketTiles,
   marketDistricts,
@@ -109,26 +116,173 @@ export default function MarketBoard({
   t,
   locked,
   move,
+  cue,
 }: {
   s: Snapshot;
   t: Table;
   locked: boolean;
   move: (key: string) => void;
+  cue?: ActiveCue;
 }) {
   const v = t.market!;
+  const map = useRef<HTMLDivElement>(null);
+  const walkingPawn = useRef<HTMLSpanElement>(null);
+  const lastRoll = useRef<number>(-1);
+  useLayoutEffect(() => {
+    const board = map.current,
+      token = walkingPawn.current;
+    const seat = cue?.actor;
+    const fromFace = v.face,
+      to = v.landed;
+    if (
+      !board ||
+      !token ||
+      cue?.kind !== "roll" ||
+      seat === undefined ||
+      fromFace === undefined ||
+      to === undefined ||
+      lastRoll.current === cue.id
+    )
+      return;
+    lastRoll.current = cue.id;
+    const pref = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (
+      pref.matches ||
+      document.visibilityState === "hidden" ||
+      typeof token.animate !== "function"
+    )
+      return;
+    const anchor = board.querySelector<HTMLElement>(
+      `[data-market-tile="${to}"] [data-market-pawn="${seat}"]`,
+    );
+    if (!anchor) return;
+    const ground = board.getBoundingClientRect();
+    const end = anchor.getBoundingClientRect();
+    const along = Array.from({ length: fromFace + 1 }, (_, step) => {
+      const i =
+        (to - fromFace + step + marketTiles.length) % marketTiles.length;
+      return board
+        .querySelector<HTMLElement>(`[data-market-tile="${i}"]`)
+        ?.getBoundingClientRect();
+    });
+    if (along.some((p) => !p) || !ground.width || !ground.height) return;
+    const locations = along.map((p, step) =>
+      step === fromFace
+        ? [end.left + end.width / 2, end.top + end.height / 2]
+        : [p!.left + p!.width * 0.68, p!.top + p!.height * 0.75],
+    );
+    const pose = (x: number, y: number, raise: number) =>
+      `translate3d(${x - ground.left - board.clientLeft - token.offsetWidth / 2}px, ${y - ground.top - board.clientTop - token.offsetHeight / 2 - raise}px, 0)`;
+    const frames: Keyframe[] = locations.flatMap(([x, y], i) => {
+      const next = locations[i + 1];
+      const at = { transform: pose(x, y, 0), offset: i / fromFace };
+      return next
+        ? [
+            at,
+            {
+              transform: pose((x + next[0]) / 2, (y + next[1]) / 2, 5),
+              offset: (i + 0.5) / fromFace,
+            },
+          ]
+        : [at];
+    });
+    token.textContent = String(seat + 1);
+    token.style.setProperty("--pawn", hues[seat]);
+    board.dataset.walking = "true";
+    anchor.dataset.walking = "true";
+    const travel = token.animate(frames, {
+      duration: 142 + fromFace * 65,
+      fill: "backwards",
+    });
+    const endTravel = () => {
+      delete board.dataset.walking;
+      delete anchor.dataset.walking;
+    };
+    const reduce = () => {
+      travel.cancel();
+      endTravel();
+    };
+    travel.onfinish = endTravel;
+    pref.addEventListener("change", reduce);
+    return () => {
+      reduce();
+      pref.removeEventListener("change", reduce);
+    };
+  }, [cue, v.face, v.landed]);
   const [browse, setBrowse] = useState<{ index: number; revision: number }>();
-  const selected =
-    browse?.revision === s.rev
-      ? browse.index
-      : (v.landed ?? v.positions[t.turn]);
+  const current = v.landed ?? v.positions[t.result ? s.me : t.turn];
+  const selected = browse?.revision === s.rev ? browse.index : current;
   const tile = marketTiles[selected],
     title = v.titles[selected];
   const district =
     tile.kind === "plot" ? marketDistricts[tile.district] : "동네 시설";
   const statusId = useId();
+  const actionId = useId();
+  const ownTurn = !t.result && t.turn === s.me;
+  const target = marketTiles[current];
+  const browsing = selected !== current;
+  const remember = (index: number) => setBrowse({ index, revision: s.rev });
   return (
     <section className="marketGame" aria-label="골목 상권 게임판">
-      <div className="marketMap" role="group" aria-label="골목 경로 · 16칸">
+      {!t.result && (
+        <section className="marketTurn" aria-labelledby={actionId}>
+          <header className="marketDeskHeader">
+            <span>
+              {v.round} / {v.rounds} 라운드
+            </span>
+            {v.face !== undefined && (
+              <span className="marketFace" aria-label={"주사위 " + v.face}>
+                <Dices size={15} aria-hidden="true" />
+                {v.face}칸 이동
+              </span>
+            )}
+          </header>
+          <div className="marketActionHeading">
+            <strong id={actionId}>
+              {v.phase === "resolve" ? "도착" : "현재 위치"}: {target.name}
+            </strong>
+            <small>
+              {ownTurn
+                ? `내 자금 ${v.wallets[s.me]}칩`
+                : `${s.players[t.turn].name} 님 차례`}
+            </small>
+          </div>
+          <div className="marketActions" aria-label="골목 행동">
+            {t.moves.map((m) => (
+              <button
+                type="button"
+                key={m.key}
+                disabled={locked}
+                className={
+                  m.key === "marketNext" ? "marketSecondary" : "marketPrimary"
+                }
+                aria-describedby={actionId}
+                onClick={() => move(m.key)}
+              >
+                {m.key === "roll" ? (
+                  <Dices size={16} aria-hidden="true" />
+                ) : m.key === "marketNext" ? (
+                  <ArrowRight size={16} aria-hidden="true" />
+                ) : (
+                  <Store size={16} aria-hidden="true" />
+                )}
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      <div
+        className="marketMap"
+        ref={map}
+        role="group"
+        aria-label="골목 경로 · 16칸"
+      >
+        <span
+          ref={walkingPawn}
+          className="marketTravelPawn"
+          aria-hidden="true"
+        />
         <div className="marketCenter">
           <img
             className="marketSceneArt"
@@ -169,7 +323,8 @@ export default function MarketBoard({
                   : "")
               }
               aria-pressed={selected === i}
-              onClick={() => setBrowse({ index: i, revision: s.rev })}
+              aria-controls={statusId + "-detail"}
+              onClick={() => remember(i)}
               style={
                 {
                   gridArea: `${row} / ${col}`,
@@ -204,7 +359,11 @@ export default function MarketBoard({
               </small>
               <span className="marketPawns" aria-hidden="true">
                 {pawns.map((j) => (
-                  <b key={j} style={{ "--pawn": hues[j] } as CSSProperties}>
+                  <b
+                    key={j}
+                    data-market-pawn={j}
+                    style={{ "--pawn": hues[j] } as CSSProperties}
+                  >
                     {j + 1}
                   </b>
                 ))}
@@ -214,21 +373,44 @@ export default function MarketBoard({
         })}
       </div>
       <div className="marketDesk">
-        <header className="marketDeskHeader">
-          <span>
+        {t.result && (
+          <p className="marketDeskHeader marketFinalRound">
             {v.round} / {v.rounds} 라운드
-          </span>
-          {v.face !== undefined && (
-            <span className="marketFace" aria-label={"주사위 " + v.face}>
-              <Dices size={15} />
-              {v.face}
-            </span>
-          )}
-        </header>
-        <article className="marketDeed" aria-labelledby={statusId}>
+          </p>
+        )}
+        <article
+          className="marketDeed"
+          id={statusId + "-detail"}
+          aria-labelledby={statusId}
+        >
           <div className="marketDeedTitle">
             <MapPin size={16} aria-hidden="true" />
-            <small>{district}</small>
+            <small>
+              {browsing
+                ? "둘러보기"
+                : t.result
+                  ? "내 마지막 칸"
+                  : v.phase === "resolve"
+                    ? "도착한 칸"
+                    : "현재 칸"}{" "}
+              · {district}
+            </small>
+            {browsing && (
+              <button
+                type="button"
+                className="marketBackToLive"
+                onClick={() => {
+                  setBrowse(undefined);
+                  map.current
+                    ?.querySelector<HTMLElement>(
+                      `[data-market-tile="${current}"]`,
+                    )
+                    ?.focus({ preventScroll: true });
+                }}
+              >
+                {v.phase === "resolve" ? "도착한 칸 보기" : "현재 칸 보기"}
+              </button>
+            )}
           </div>
           <h3 id={statusId}>{tile.name}</h3>
           {tile.kind === "plot" ? (
@@ -271,38 +453,6 @@ export default function MarketBoard({
             </p>
           )}
         </article>
-        {v.landed !== undefined &&
-          v.landed !== selected &&
-          !!t.moves.length && (
-            <small className="marketActionTarget">
-              현재 도착: {marketTiles[v.landed].name}
-            </small>
-          )}
-        <div className="marketActions" aria-label="골목 행동">
-          {t.moves.map((m) => (
-            <button
-              type="button"
-              key={m.key}
-              disabled={locked}
-              className={
-                m.key === "marketNext" ? "marketSecondary" : "marketPrimary"
-              }
-              onClick={() => move(m.key)}
-            >
-              {m.key === "roll" ? (
-                <Dices size={16} />
-              ) : m.key === "marketNext" ? (
-                <ArrowRight size={16} />
-              ) : (
-                <Store size={16} />
-              )}
-              {m.label}
-            </button>
-          ))}
-          {!t.moves.length && !t.result && (
-            <small>다음 차례를 기다리는 중</small>
-          )}
-        </div>
         <ul className="marketLedger" aria-label="플레이어 골목 자산">
           {s.players.map((p, i) => (
             <li

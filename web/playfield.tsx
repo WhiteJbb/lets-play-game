@@ -23,6 +23,7 @@ import { SuitPicker } from "./suit-picker.tsx";
 import { YachtScorebook } from "./yacht-scorebook.tsx";
 import "./card-table.css";
 import "./card-court.css";
+import "./tabletop-materials.css";
 
 const MarketBoard = lazy(() => import("./market-board.tsx"));
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
@@ -456,8 +457,8 @@ export function Playfield({
           <div className="fieldTop" aria-live="polite" aria-atomic="true">
             <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
             <div className="tableBrief">
-              <strong>{t.headline}</strong>
-              {t.note && t.note !== t.headline && (
+              {!t.market && <strong>{t.headline}</strong>}
+              {t.note && (t.market || t.note !== t.headline) && (
                 <small className="matchNote">{t.note}</small>
               )}
             </div>

@@ -28,33 +28,13 @@ type Props = {
   cue?: ActiveCue;
   capture: (node: HTMLElement) => void;
 };
-const figures: Record<string, string> = {
-  p: "M17 35Q21 31 21 25Q16 23 16 17A8 8 0 1 1 32 17Q32 23 27 25Q27 31 31 35Z",
-  b: "M14 35Q20 31 19 27Q5 18 24 6Q43 18 29 27Q28 31 34 35Z M19 27H29 M19 11L25 18",
-  n: "M12 35Q12 25 24 19L20 16L13 23L7 21L8 16L17 8L18 4L24 8L30 6Q41 11 36 35Z M21 12H22 M29 10Q34 18 30 26",
-  r: "M12 35L16 30V18L11 15V6H17V11H21V6H27V11H31V6H37V15L32 18V30L36 35Z M16 18H32 M16 30H32",
-  q: "M14 35L15 28L7 11L18 20L16 7L24 18L32 7L30 20L41 11L33 28L34 35Z M15 28H33",
-  k: "M24 3V15M19 8H29 M14 35L15 29Q1 10 17 13L24 18L31 13Q47 10 33 29L34 35Z M15 29H33 M24 18V28",
-};
 function Figure({ p }: { p: string }) {
   return (
-    <svg
+    <span
       aria-hidden="true"
-      viewBox="0 0 48 48"
-      strokeWidth="2"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    >
-      <path d={figures[p.toLowerCase()]} />
-      <path d="M12 35H36L39 42H9Z" />
-      {p.toLowerCase() === "q" &&
-        [
-          [7, 11],
-          [16, 7],
-          [32, 7],
-          [41, 11],
-        ].map(([x, y]) => <circle key={x} cx={x} cy={y} r="2" />)}
-    </svg>
+      className="chessPhoto"
+      data-figure={p.toLowerCase()}
+    />
   );
 }
 function BoardPiece({ chess, p }: { chess: boolean; p: string }) {

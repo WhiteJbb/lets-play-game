@@ -58,6 +58,10 @@ test("journey live: two starting paths, authoritative pay, a replay-safe event a
     await bt(b, "입장하기").tap();
     await bt(a, "게임 시작").click();
     await expect(a.locator(".journeyBoard")).toBeVisible();
+    await expect(bt(a, "공부하고 일 시작")).toHaveAccessibleDescription(
+      /첫 2년은 급여 없음/,
+    );
+    await expect(a.locator(".mileLocation")).toContainText("내 위치");
     await show(a, "journey-start-1440.png");
     await bt(a, "공부하고 일 시작").click();
     await bt(a, "길 룰렛 돌리기").click();
@@ -68,7 +72,22 @@ test("journey live: two starting paths, authoritative pay, a replay-safe event a
     await expect(bt(a, "바닷가에서 하루 보내기")).toBeEnabled();
     await bt(a, "바닷가에서 하루 보내기").click();
     await bt(b, "바로 일 시작").tap();
+    const browse = b
+      .getByRole("group", { name: "지도의 구간" })
+      .getByRole("button")
+      .last();
+    await browse.tap();
+    await expect(browse).toHaveAttribute("aria-pressed", "true");
     await bt(b, "길 룰렛 돌리기").tap();
+    await expect(browse).toHaveAttribute("aria-pressed", "true");
+    await expect(b.locator(".mileLocation")).toContainText("4번째 정류장");
+    await bt(b, "진행 위치 따라가기").tap();
+    await expect(b.locator('[data-mile-tab="0"]')).toBeFocused();
+    await expect(browse).toHaveAttribute("aria-pressed", "false");
+    await expect(b.locator('[data-motion-square="journey-4"]')).toHaveAttribute(
+      "data-current",
+      "true",
+    );
     await expect(
       b.getByText("별 님 · 4칸 · 자금 +4", { exact: true }),
     ).toBeVisible();

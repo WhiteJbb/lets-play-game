@@ -1,0 +1,149 @@
+/* Photograph the stock and the court engravings, not the gameplay metadata.
+   Rank, pip count and suit layout are still composed from the actual card ID. */
+.card.cardPrinted {
+  position: relative;
+  forced-color-adjust: none;
+}
+.card.cardPrinted > .cardPrintCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  container-type: inline-size;
+  overflow: hidden;
+  background: #f8efdc url("./media/card-print/ivory-stock.webp") center / 100%
+    100%;
+  color: #202321;
+}
+/* SVG used to supply intrinsic width to these otherwise shrink-to-fit
+   hand wrappers. The printed paper follows the actual button instead. */
+.roomStage
+  .play[data-card-table]
+  .hand
+  .paper
+  :is(.motionCard, .motionCardPlane, .motionCardFace) {
+  width: 100%;
+}
+.card.cardPrinted.red > .cardPrintCanvas {
+  color: #a01d32;
+}
+.cardPrinted[data-suit="♣"] {
+  --print-pip: url("./media/card-print/pip-club.webp");
+}
+.cardPrinted[data-suit="♦"] {
+  --print-pip: url("./media/card-print/pip-diamond.webp");
+}
+.cardPrinted[data-suit="♥"] {
+  --print-pip: url("./media/card-print/pip-heart.webp");
+}
+.cardPrinted[data-suit="♠"] {
+  --print-pip: url("./media/card-print/pip-spade.webp");
+}
+.cardPrinted.joker {
+  --print-pip: url("./media/card-print/pip-diamond.webp");
+}
+.cardPrintIndex {
+  position: absolute;
+  z-index: 2;
+  top: 4.5%;
+  left: 2.8%;
+  width: 20%;
+  display: grid;
+  justify-items: center;
+  gap: 1cqi;
+  color: inherit;
+  font-style: normal;
+  line-height: 1;
+}
+.cardPrintIndex[data-bottom] {
+  inset: auto 2.8% 4.5% auto;
+  transform: rotate(180deg);
+}
+.card.cardPrinted .cardPrintIndex > b {
+  color: inherit;
+  font:
+    750 20cqi/0.95 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.09em;
+}
+.card.cardPrinted[data-rank="10"] .cardPrintIndex > b {
+  font-size: 17.8cqi;
+}
+.cardSuitStamp {
+  display: block;
+  width: 57%;
+  aspect-ratio: 1.0526;
+  background-color: currentColor;
+  -webkit-mask: var(--print-pip) center / contain no-repeat;
+  mask: var(--print-pip) center / contain no-repeat;
+}
+.cardPip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.cardPip[data-invert] {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
+.cardCourtPrint {
+  position: absolute;
+  inset: 12.4% 24.4%;
+  display: grid;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid #8a724999;
+  background-color: #f4e6c7;
+  border-radius: 1.1cqi;
+}
+.cardCourtPrint > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 42%;
+  mix-blend-mode: multiply;
+}
+.cardCourtPrint > img + img {
+  transform: rotate(180deg);
+}
+.card.cardPrinted.joker .cardPrintIndex {
+  width: 37%;
+}
+.card.cardPrinted.joker .cardPrintIndex > b {
+  font-size: 9.7cqi;
+  letter-spacing: 0.09em;
+}
+.card.cardPrinted.joker .cardPrintIndex > .cardSuitStamp {
+  width: 21%;
+}
+.jokerInk {
+  position: absolute;
+  inset: 17% 17%;
+  border: 1px solid #87785399;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-items: center;
+  color: inherit;
+  font-style: normal;
+}
+.jokerInk > img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+  mix-blend-mode: multiply;
+}
+.cardPrinted.monoJoker > .cardPrintCanvas {
+  filter: grayscale(1);
+}
+.cardPrinted.colorJoker > .cardPrintCanvas {
+  color: #79283b;
+}
+.card.cardPrinted .jokerInk > b {
+  margin-bottom: 2cqi;
+  color: inherit;
+  font:
+    750 12cqi/1 Georgia,
+    serif;
+  letter-spacing: 0.05em;
+}

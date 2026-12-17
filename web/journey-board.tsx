@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import type { Snapshot, Table } from "../shared/games.ts";
 import {
@@ -66,12 +66,14 @@ function MilestoneIcon({ kind }: { kind: JourneyKind }) {
 function StopMap({
   stage,
   selected,
+  activeStop,
   s,
   data,
   cue,
 }: {
   stage: number;
   selected: boolean;
+  activeStop: number;
   s: Snapshot;
   data: JourneyView;
   cue?: ActiveCue;
@@ -122,6 +124,7 @@ function StopMap({
             key={index}
             style={{ left: x + "%", top: y + "%" }}
             data-motion-square={`journey-${index}`}
+            data-current={activeStop === index}
             aria-label={`${index === 0 ? "출발점" : `${index}번째 정류장 · ${journeyKinds[kind].name}`}${visitors.length ? ` · ${visitors.map((seat) => s.players[seat].name).join(", ")}` : ""}`}
           >
             <MilestoneIcon kind={kind} />
@@ -292,11 +295,24 @@ export default function JourneyBoard({
 }) {
   const data = t.journey!;
   const actor = s.players[t.turn];
-  const [tab, chooseTab] = useState<{ rev: number; chapter: number }>();
-  const selected =
-    tab?.rev === s.rev
-      ? tab.chapter
-      : journeyChapter(data.people[t.turn].position);
+  const choiceHint = useId();
+  const tabs = useRef<HTMLDivElement>(null);
+  const [browsing, chooseChapter] = useState<{
+    edition?: number;
+    chapter: number;
+  }>();
+  const heldChapter =
+    browsing && browsing.edition === s.boardVersion
+      ? browsing.chapter
+      : undefined;
+  const focusSeat = t.result ? (data.last?.actor ?? t.turn) : t.turn;
+  const activeStop = data.people[focusSeat].position;
+  const activeChapter = journeyChapter(activeStop);
+  const selected = heldChapter ?? activeChapter;
+  const activeDescription =
+    activeStop === 0
+      ? "출발점"
+      : `${activeStop}번째 정류장 · ${journeyKinds[journeyStops[activeStop]].name}`;
   const mine = !t.result && s.me === t.turn;
   const available = (key: string) =>
     !locked && t.moves.some((a) => a.key === key);
@@ -325,39 +341,6 @@ export default function JourneyBoard({
         </div>
         <strong>{t.result ? "기록 마감" : `${data.year}년차`}</strong>
       </div>
-      <div className="mileAtlas">
-        <div className="mileTabs" role="group" aria-label="지도의 구간">
-          {journeyChapters.map((title, i) => (
-            <button
-              type="button"
-              key={title}
-              aria-pressed={selected === i}
-              onClick={() => chooseTab({ rev: s.rev, chapter: i })}
-            >
-              {i + 1}. {title}
-            </button>
-          ))}
-        </div>
-        <div className="mileStrips">
-          {journeyChapters.map((name, i) => (
-            <StopMap
-              key={name}
-              stage={i}
-              selected={selected === i}
-              s={s}
-              data={data}
-              cue={cue}
-            />
-          ))}
-        </div>
-        <div className="mileLegend" aria-label="정류장 표식">
-          {Object.entries(journeyKinds).map(([kind, { name }]) => (
-            <span key={kind}>
-              <MilestoneIcon kind={kind as JourneyKind} /> {name}
-            </span>
-          ))}
-        </div>
-      </div>
       <div className="mileAction" aria-label="이번 해 조작">
         {data.phase === "origin" ? (
           <div className="mileStart">
@@ -373,25 +356,26 @@ export default function JourneyBoard({
               <button
                 type="button"
                 aria-label="바로 일 시작"
+                aria-describedby={choiceHint + "-work"}
                 disabled={!available("origin:field")}
                 onClick={() => move("origin:field")}
               >
                 <MilestoneIcon kind="work" />
                 <strong>바로 일 시작</strong>
-                <small>첫해부터 급여 4</small>
+                <small id={choiceHint + "-work"}>첫해부터 해마다 급여 4</small>
               </button>
               <button
                 type="button"
                 aria-label="공부하고 일 시작"
+                aria-describedby={choiceHint + "-study"}
                 disabled={!available("origin:study")}
                 onClick={() => move("origin:study")}
               >
                 <MilestoneIcon kind="learn" />
                 <strong>공부하고 일 시작</strong>
-                <small>
+                <small id={choiceHint + "-study"}>
                   교육비 {JOURNEY_TUITION} · 역량 +2
-                  <br />
-                  3년차부터 급여 5
+                  <br />첫 2년은 급여 없음 · 3년차부터 급여 5
                 </small>
               </button>
             </div>
@@ -404,10 +388,15 @@ export default function JourneyBoard({
                 spinning={cue?.kind === "roll" ? cue.id : undefined}
               />
               {data.last && (
-                <small>
-                  {s.players[data.last.actor].name} 님 · {data.last.roll}칸
-                  {data.last.pay > 0 && ` · 자금 +${data.last.pay}`}
-                </small>
+                <div className="mileLastMove">
+                  {(data.phase === "travel" || t.result) && (
+                    <span>지난 이동</span>
+                  )}
+                  <small>
+                    {s.players[data.last.actor].name} 님 · {data.last.roll}칸
+                    {data.last.pay > 0 && ` · 자금 +${data.last.pay}`}
+                  </small>
+                </div>
               )}
               {data.phase === "travel" && mine && (
                 <button
@@ -437,14 +426,19 @@ export default function JourneyBoard({
                         type="button"
                         key={o.key}
                         aria-label={o.text}
+                        aria-describedby={
+                          choiceHint + "-" + o.key.replace(":", "-")
+                        }
                         disabled={!available(o.key)}
                         onClick={() => move(o.key)}
                       >
                         <strong>{o.text}</strong>
-                        <small>{delta(o.effect)}</small>
-                        {o.blocked && (
-                          <small className="mileBlocked">{o.blocked}</small>
-                        )}
+                        <small id={choiceHint + "-" + o.key.replace(":", "-")}>
+                          {delta(o.effect)}
+                          {o.blocked && (
+                            <span className="mileBlocked">{o.blocked}</span>
+                          )}
+                        </small>
                       </button>
                     ))}
                   </div>
@@ -476,6 +470,78 @@ export default function JourneyBoard({
             )}
           </>
         )}
+      </div>
+      <div className="mileAtlas">
+        <div className="mileLocation">
+          <span>
+            <strong>
+              {t.result
+                ? "마지막 이동"
+                : mine
+                  ? "내 위치"
+                  : `${actor.name} 님 위치`}
+            </strong>
+            <span>
+              {journeyChapters[activeChapter]} · {activeDescription}
+            </span>
+          </span>
+          {heldChapter !== undefined && (
+            <button
+              type="button"
+              onClick={() => {
+                chooseChapter(undefined);
+                tabs.current
+                  ?.querySelector<HTMLElement>(
+                    `[data-mile-tab="${activeChapter}"]`,
+                  )
+                  ?.focus({ preventScroll: true });
+              }}
+            >
+              진행 위치 따라가기
+            </button>
+          )}
+        </div>
+        <div
+          className="mileTabs"
+          role="group"
+          aria-label="지도의 구간"
+          ref={tabs}
+        >
+          {journeyChapters.map((title, i) => (
+            <button
+              type="button"
+              key={title}
+              data-mile-tab={i}
+              aria-pressed={selected === i}
+              aria-controls={`mile-strip-${i}`}
+              onClick={() =>
+                chooseChapter({ edition: s.boardVersion, chapter: i })
+              }
+            >
+              {i + 1}. {title}
+            </button>
+          ))}
+        </div>
+        <div className="mileStrips">
+          {journeyChapters.map((name, i) => (
+            <StopMap
+              key={name}
+              stage={i}
+              selected={selected === i}
+              activeStop={activeStop}
+              s={s}
+              data={data}
+              cue={cue}
+            />
+          ))}
+        </div>
+        <div className="mileLegend" aria-label="정류장 표식">
+          {Object.entries(journeyKinds).map(([kind, { name }]) => (
+            <span key={kind}>
+              <MilestoneIcon kind={kind as JourneyKind} /> {name}
+            </span>
+          ))}
+        </div>
       </div>
       <Passport
         person={data.people[s.me]}

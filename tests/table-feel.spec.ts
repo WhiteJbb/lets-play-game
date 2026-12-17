@@ -18,13 +18,26 @@ test("52 standard card faces, accessible indices and private backs on mobile", a
     await page.getByText("테스트용 카드 52장 보기").click();
     const deck = page.locator(".cardCatalogue .card");
     await expect(deck).toHaveCount(52);
+    await expect(page.locator(".cardCatalogue .card svg")).toHaveCount(0);
+    await expect
+      .poll(() =>
+        page
+          .locator(".cardCatalogue .cardCourtPrint img")
+          .evaluateAll(
+            (figures) =>
+              figures.filter(
+                (image) => (image as HTMLImageElement).naturalWidth > 0,
+              ).length,
+          ),
+      )
+      .toBe(24);
     const programs = await deck.evaluateAll((cards) =>
       cards.map((card) => ({
         rank: card.getAttribute("data-rank"),
         suit: card.getAttribute("data-suit"),
         count: card.querySelectorAll("[data-pip]").length,
         court: card.querySelector("[data-court]")?.getAttribute("data-court"),
-        cornerRanks: [...card.querySelectorAll("text")].map(
+        cornerRanks: [...card.querySelectorAll("[data-card-index]")].map(
           (e) => e.textContent,
         ),
       })),
@@ -37,9 +50,13 @@ test("52 standard card faces, accessible indices and private backs on mobile", a
       if (c.rank && "JQK".includes(c.rank)) expect(c.court).toEqual(c.rank);
       else expect(c.count).toEqual(c.rank === "A" ? 1 : Number(c.rank));
     }
-    await expect(
-      page.locator(".cardCatalogue [data-rank='7'][data-suit='♥'] [data-pip]"),
-    ).toHaveCount(7);
+    const hearts = page.locator(
+      ".cardCatalogue [data-rank='7'][data-suit='♥'] [data-pip]",
+    );
+    await expect(hearts).toHaveCount(7);
+    expect(
+      await hearts.first().evaluate((node) => getComputedStyle(node).maskImage),
+    ).toContain("pip-heart");
     await expect(
       page.locator(
         ".cardCatalogue [data-rank='Q'][data-suit='♠'] [data-court='Q']",

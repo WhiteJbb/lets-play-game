@@ -29,6 +29,9 @@ export type DiceRenderer = {
   dispose: () => void;
 };
 
+const ivoryUrl = new URL("./media/stages/prop-dice-ivory.webp", import.meta.url)
+  .href;
+
 const smooth = (n: number) => n * n * (3 - 2 * n);
 const up = new Vector3(0, 1, 0);
 const xAxis = new Vector3(1, 0, 0);
@@ -82,50 +85,59 @@ function textureCanvas(width: number, height: number) {
   return { canvas, context };
 }
 
-function diceAsset() {
+function diceAsset(refresh: () => void) {
   const tile = 176,
     bleed = 4;
   const width = tile * 3,
     height = tile * 2;
   const tint = textureCanvas(width, height),
     relief = textureCanvas(width, height);
-  // One continuous finish across all six faces. Only the drilled wells have color variation.
-  tint.context.fillStyle = "#ede0c4";
-  tint.context.fillRect(0, 0, width, height);
-  relief.context.fillStyle = "#a8a8a8";
-  relief.context.fillRect(0, 0, width, height);
+  function buildMap(surface?: HTMLImageElement) {
+    // One continuous finish across all six faces. Only the drilled wells have color variation.
+    tint.context.fillStyle = "#ede0c4";
+    tint.context.fillRect(0, 0, width, height);
+    if (surface) {
+      // One subtle finish over the whole map, not six separately textured squares.
+      tint.context.globalAlpha = 0.31;
+      tint.context.drawImage(surface, 0, 0, width, height);
+      tint.context.globalAlpha = 1;
+    }
+    relief.context.fillStyle = "#a8a8a8";
+    relief.context.fillRect(0, 0, width, height);
 
-  for (const [face, { number }] of sides.entries()) {
-    for (const mark of marks[number]) {
-      const cx = (face % 3) * tile + tile * (0.5 + ((mark % 3) - 1) * 0.245);
-      const cy =
-        Math.floor(face / 3) * tile +
-        tile * (0.5 + (Math.floor(mark / 3) - 1) * 0.245);
-      const r = tile * (number === 1 ? 0.094 : 0.083);
-      const well = tint.context.createRadialGradient(
-        cx + 1,
-        cy + 1,
-        0,
-        cx,
-        cy,
-        r,
-      );
-      well.addColorStop(0, "#24211c");
-      well.addColorStop(0.66, "#2d2820");
-      well.addColorStop(0.85, "#6e5c43");
-      well.addColorStop(0.96, "#baaa8c");
-      well.addColorStop(1, "#ede0c4");
-      tint.context.fillStyle = well;
-      tint.context.fillRect(cx - r, cy - r, r * 2, r * 2);
-      const pit = relief.context.createRadialGradient(cx, cy, 0, cx, cy, r);
-      pit.addColorStop(0, "#2a2a2a");
-      pit.addColorStop(0.63, "#3c3c3c");
-      pit.addColorStop(0.9, "#919191");
-      pit.addColorStop(1, "#a8a8a8");
-      relief.context.fillStyle = pit;
-      relief.context.fillRect(cx - r, cy - r, r * 2, r * 2);
+    for (const [face, { number }] of sides.entries()) {
+      for (const mark of marks[number]) {
+        const cx = (face % 3) * tile + tile * (0.5 + ((mark % 3) - 1) * 0.245);
+        const cy =
+          Math.floor(face / 3) * tile +
+          tile * (0.5 + (Math.floor(mark / 3) - 1) * 0.245);
+        const r = tile * (number === 1 ? 0.094 : 0.083);
+        const well = tint.context.createRadialGradient(
+          cx + 1,
+          cy + 1,
+          0,
+          cx,
+          cy,
+          r,
+        );
+        well.addColorStop(0, "#24211c");
+        well.addColorStop(0.66, "#2d2820");
+        well.addColorStop(0.85, "#6e5c43");
+        well.addColorStop(0.96, "#baaa8c");
+        well.addColorStop(1, surface ? "rgba(237,224,196,0)" : "#ede0c4");
+        tint.context.fillStyle = well;
+        tint.context.fillRect(cx - r, cy - r, r * 2, r * 2);
+        const pit = relief.context.createRadialGradient(cx, cy, 0, cx, cy, r);
+        pit.addColorStop(0, "#2a2a2a");
+        pit.addColorStop(0.63, "#3c3c3c");
+        pit.addColorStop(0.9, "#919191");
+        pit.addColorStop(1, "#a8a8a8");
+        relief.context.fillStyle = pit;
+        relief.context.fillRect(cx - r, cy - r, r * 2, r * 2);
+      }
     }
   }
+  buildMap();
 
   const geometry = new RoundedBoxGeometry(1, 1, 1, 5, radius);
   const uv = geometry.getAttribute("uv");
@@ -149,10 +161,26 @@ function diceAsset() {
     map,
     bumpMap,
     bumpScale: 0.035,
-    roughness: 0.45,
+    roughness: 0.54,
     metalness: 0,
   });
-  return { geometry, material, map, bumpMap };
+  const photo = new Image();
+  photo.decoding = "async";
+  photo.onload = () => {
+    buildMap(photo);
+    map.needsUpdate = true;
+    refresh();
+  };
+  photo.src = ivoryUrl;
+  return {
+    geometry,
+    material,
+    map,
+    bumpMap,
+    releasePhoto: () => {
+      photo.onload = null;
+    },
+  };
 }
 
 function contactTexture() {
@@ -207,7 +235,7 @@ export function createDiceRenderer(
   key.position.set(-3.7, 7.1, 4.8);
   fill.position.set(4, 2.5, -2.8);
   scene.add(ambient, key, fill);
-  const asset = diceAsset(),
+  const asset = diceAsset(layout),
     contact = contactTexture();
   const shadowPlane = new PlaneGeometry(1, 1);
   let frame: Frame = { values: [], kept: [], observedAt: 0 },
@@ -525,6 +553,7 @@ export function createDiceRenderer(
       for (const { shadow } of dice) shadow.material.dispose();
       contact.dispose();
       shadowPlane.dispose();
+      asset.releasePhoto();
       asset.geometry.dispose();
       asset.material.dispose();
       asset.map.dispose();

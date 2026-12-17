@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { ArrowDown, ArrowLeftRight, RotateCcw, RotateCw } from "lucide-react";
 import { cardName, ranks, suits } from "../shared/games.ts";
 import type { Id, Move, Snapshot, Table, Tile } from "../shared/games.ts";
-import { Bone, Pips } from "./art.tsx";
+import { Pips } from "./art.tsx";
+import { MaterialBone } from "./tabletop-props.tsx";
 import { Card } from "./cards-art.tsx";
 import { DiceCourt, DiceFace } from "./dice-court.tsx";
 import { YachtTray } from "./yacht-tray.tsx";
@@ -128,31 +129,7 @@ export function Cup({
       role="img"
       aria-label={count + "개 비공개 주사위"}
     >
-      <svg viewBox="0 0 54 48" aria-hidden="true">
-        <path
-          d="M8 11h38l-5 29c-1 7-27 7-28 0Z"
-          fill="#986142"
-          stroke="#42271c"
-          strokeWidth="2"
-        />
-        <path
-          d="M14 17l4 23m22-23-4 23M11 22q16 5 32 0m-30 13q14 6 28 0"
-          fill="none"
-          stroke="#edb789"
-          strokeDasharray="2.1 1.6"
-          strokeLinecap="round"
-        />
-        <ellipse
-          cx="27"
-          cy="11"
-          rx="20"
-          ry="7"
-          fill="#433023"
-          stroke="#be8d5d"
-          strokeWidth="2"
-        />
-        <ellipse cx="27" cy="11" rx="15" ry="4" fill="#261b16" />
-      </svg>
+      <span className="cupPhoto" aria-hidden="true" />
       <b aria-hidden="true">{count}</b>
     </span>
   );
@@ -713,6 +690,7 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
               )}
               {n > 0 ? (
                 <MovingPiece
+                  material="stone"
                   kind={
                     cue?.kind === "place" && t.last === i ? "pawn" : undefined
                   }
@@ -805,7 +783,7 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
         <span>{name} 끝에 붙이기</span>
         {preview && (
           <span className="dominoGhost" aria-hidden="true">
-            <Bone tile={preview} />
+            <MaterialBone tile={preview} />
           </span>
         )}
       </button>
@@ -854,16 +832,17 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
                     ? "pawn"
                     : undefined
                 }
+                material="tile"
                 from="dominoHand"
                 to={"domino" + i}
               >
-                <Bone tile={tile} />
+                <MaterialBone tile={tile} />
               </MovingPiece>
             </div>
           ))
         ) : (
           <span className="dominoEmpty" aria-hidden="true">
-            <Bone tile={[0, 0]} />
+            <MaterialBone tile={[0, 0]} />
             <ArrowDown size={16} />
           </span>
         )}
@@ -891,7 +870,7 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
                     : select(selected === i ? undefined : i)
                 }
               >
-                <Bone tile={tile} />
+                <MaterialBone tile={tile} />
               </button>
             );
           })}

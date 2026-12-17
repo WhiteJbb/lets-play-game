@@ -62,8 +62,20 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
     await expect(canvas).toHaveAttribute("data-spinning", "");
     await expect(canvas).toHaveAttribute("data-top-faces", "0,0,0,0,0");
 
+    const markSpin = () =>
+      canvas.evaluate((el) => {
+        el.setAttribute("data-test-spin", "");
+        const observer = new MutationObserver(() => {
+          const value = el.getAttribute("data-spinning");
+          if (!value) return;
+          el.setAttribute("data-test-spin", value);
+          observer.disconnect();
+        });
+        observer.observe(el, { attributeFilter: ["data-spinning"] });
+      });
+    await markSpin();
     await btn(page, "주사위 굴리기").click();
-    await expect(canvas).toHaveAttribute("data-spinning", /0,1,2,3,4/);
+    await expect(canvas).toHaveAttribute("data-test-spin", "0,1,2,3,4");
     await expect(canvas).toHaveAttribute("data-spinning", "");
     await expect(canvas).toHaveAttribute("data-top-faces", "1,2,3,4,5");
     await expect(court.locator("[data-die-slot]").first()).toHaveAttribute(
@@ -116,8 +128,9 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
     expect(placed.y + placed.height / 2).toBeGreaterThan(well.y);
     expect(placed.y + placed.height).toBeLessThan(well.y + well.height);
 
+    await markSpin();
     await btn(page, "다시 굴리기").click();
-    await expect(canvas).toHaveAttribute("data-spinning", /^(1,2,3,4)$/);
+    await expect(canvas).toHaveAttribute("data-test-spin", "1,2,3,4");
     await expect(canvas).toHaveAttribute("data-parked", "0");
     await expect(canvas).toHaveAttribute("data-spinning", "");
     await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");
