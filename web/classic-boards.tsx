@@ -15,6 +15,7 @@ import {
 import { Card } from "./cards-art.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { MotionCard, MovingPiece } from "./table-motion.tsx";
+import { YutThrow } from "./yut-throw.tsx";
 import "./classic-boards.css";
 import "./physical-boards.css";
 import "./handcrafted-tables.css";
@@ -396,8 +397,18 @@ const points = Array.from({ length: 29 }, (_, i) => {
 });
 function YutBoard({ s, t, locked, move, cue }: Props) {
   const { positions, sticks, bank, last } = t.yut!;
-  const [value, select] = useState(bank[0]);
-  const [origin, pick] = useState<number>();
+  const [choice, choose] = useState<{
+    rev: number;
+    value: number;
+    origin?: number;
+  }>();
+  // Preserve the 3D tray across consecutive snapshots; only local move
+  // selections reset on a new authoritative revision.
+  const active = choice?.rev === s.rev ? choice : undefined;
+  const value = active?.value ?? bank[0];
+  const origin = active?.origin;
+  const pick = (origin?: number) => choose({ rev: s.rev, value, origin });
+  const select = (value: number) => choose({ rev: s.rev, value });
   const moves = t.moves.filter(
     (m) => m.key.startsWith("put:") && dest(m) === value,
   );
@@ -446,44 +457,9 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
       </div>
       <div className="yutBoard" role="group" aria-label="윷판">
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <rect
-            className="yutPaper"
-            x="4"
-            y="4"
-            width="92"
-            height="92"
-            rx="1.2"
-          />
-          <path className="yutInlay" d="M6 6h88v88H6ZM8 8h84v84H8Z" />
-          <path
-            d="M10 10H90V90H10Z M10 10L90 90M90 10L10 90"
-            stroke="#906035"
-            strokeWidth=".85"
-            fill="none"
-          />
-          <g fill="none" stroke="#8d5d2a" strokeWidth=".32" opacity=".75">
-            <path
-              d="M8 15V8H15M85 8H92V15M8 85V92H15M85 92H92V85"
-              strokeWidth=".85"
-            />
-            <path
-              d="M14 11.6H86M14 88.4H86M11.6 14V86M88.4 14V86"
-              strokeDasharray="1 1.4"
-            />
-            <path d="M44 50L50 44L56 50L50 56ZM43 50L50 43L57 50L50 57Z" />
-            <circle cx="50" cy="50" r="31" strokeDasharray=".4 1.9" />
-          </g>
-          <g className="yutWind">
-            <path d="M48 19c-8-2-10 2-9 4 1 3 9 2 15 2 7 0 8 5 2 7" />
-            <path d="M48 70c8-2 15 2 11 5-2 2-10 1-14 2-5 2-4 5 1 6" />
-            <path d="M22 48c1-5 9-5 11-2 3 4-2 7-5 4M78 52c-1 5-9 5-11 2-3-4 2-7 5-4" />
-          </g>
-          <path
-            d="M88 81l2 -3 2 3 M83 8l-3 2 3 2 M8 17l2 3 2 -3 M17 88l3 2 -3 2"
-            stroke="#68441f"
-            strokeWidth=".9"
-            fill="none"
-          />
+          <path className="yutTrackOuter" d="M10 10H90V90H10Z" />
+          <path className="yutTrackInner" d="M10 10L90 90M90 10L10 90" />
+          <path className="yutDirection" d="M90 78V75m-1.5 1.5L90 75l1.5 1.5" />
           {paths.map((path) => (
             <polyline
               key={path.join("-")}
@@ -491,15 +467,8 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
               points={path.map((n) => routePoint(n).join(",")).join(" ")}
             />
           ))}
-          <text
-            x="80"
-            y="85"
-            fontSize="4"
-            fontWeight="bold"
-            textAnchor="middle"
-            fill="#734628"
-          >
-            출구
+          <text className="yutGate" x="88" y="96.5" textAnchor="end">
+            출발 · 도착
           </text>
         </svg>
         {points.map(([x, y], j) => {
@@ -551,18 +520,17 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
           );
         })}
       </div>
-      <section className="throwPanel" aria-label="윷가락과 이동">
+      <section
+        className="throwPanel"
+        data-station={roll ? "roll" : "move"}
+        aria-label="윷가락과 이동"
+      >
         <div className="throwStation">
-          <small>{sticks.length ? "나온 윷" : "윷가락"}</small>
-          <div className="throwTray" aria-hidden="true">
-            {Array.from({ length: 4 }, (_, i) => (
-              <i
-                key={i}
-                style={{ "--offset": i } as CSSProperties}
-                className={sticks[i] || !sticks.length ? "flatStick" : ""}
-              />
-            ))}
-          </div>
+          <small>던지기 판</small>
+          <YutThrow
+            sticks={sticks}
+            roll={cue?.kind === "roll" ? cue.id : undefined}
+          />
           <strong>
             {sticks.length
               ? yutLabels[score] + " · " + score + "칸"
@@ -578,7 +546,6 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
                 aria-pressed={v === value}
                 onClick={() => {
                   select(v);
-                  pick(undefined);
                 }}
               >
                 {yutLabels[v]} {v}칸

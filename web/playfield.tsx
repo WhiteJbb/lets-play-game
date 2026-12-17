@@ -462,7 +462,11 @@ export function Playfield({
         {classic && (
           <Suspense fallback={<p role="status">게임판을 불러오고 있어요…</p>}>
             <ClassicBoards
-              key={s.rev + ":" + s.me}
+              key={
+                s.game === "yut"
+                  ? "yut:" + s.boardVersion + ":" + s.me
+                  : s.rev + ":" + s.me
+              }
               t={t}
               s={s}
               locked={locked}
