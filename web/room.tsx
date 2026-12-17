@@ -331,7 +331,7 @@ export function Room({
                   {s.record && (
                     <span className="matchRecord" role="status">
                       {s.record.saved
-                        ? `전적 저장 · +${rewards[s.record.outcome]} XP`
+                        ? `전적 저장 · ${outcomeLabels[s.record.outcome]} · +${rewards[s.record.outcome]} XP`
                         : "전적 저장을 재시도하고 있어요."}
                     </span>
                   )}
