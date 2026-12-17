@@ -34,7 +34,10 @@ export function createApp(
     invitationMs: options.invitationMs,
     auth,
     record: db.record,
+    recordUnrankedCompatibility: db.recordUnrankedCompatibility,
     contacts: db.friends,
+    rank: db.rank,
+    settleRank: db.settleRank,
   });
   const maintenance = setInterval(() => {
     try {

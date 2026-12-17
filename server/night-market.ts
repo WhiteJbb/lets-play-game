@@ -81,6 +81,11 @@ export class NightMarket extends Game {
   movement?: NightMovement;
   history: NightHistory[] = [];
   #serial = 0;
+  // Match evidence is independent of the bounded public transaction log.
+  #builtLandmarks = this.names.map(() => new Set<number>());
+  rankLandmarkCount(seat: number) {
+    return this.#builtLandmarks[seat].size;
+  }
   #epoch = 0;
   #turnOrdinal = 0;
   #acquired = nightSpaces.map(() => -1);
@@ -535,6 +540,7 @@ export class NightMarket extends Game {
             ? [
                 action("marketBuild", b.name + " · " + won(b.cost), () => {
                   this.titles[city] = { owner: me, level: b.level };
+                  if (b.level === 3) this.#builtLandmarks[me].add(city);
                   this.#transaction(
                     "build",
                     b.cost,

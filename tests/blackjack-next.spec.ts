@@ -143,7 +143,7 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await expect(result(guest).locator(".finishLaurel")).toBeVisible();
     await expect(result(host).locator(".finishLaurel")).toHaveCount(0);
     await expect(button(guest, "다음 판")).toHaveCount(0);
-    await expect(result(host).locator(".finishRecord")).toHaveText("+5 XP");
+    await expect(result(host).locator(".rankExperience")).toHaveText("+20 XP");
     const firstResult = await rev(host);
     await guest.goto("about:blank");
     await expect(button(host, "다음 판")).toBeDisabled();
@@ -154,7 +154,7 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
       "내 결과: 승리",
     );
     await expect(button(host, "다음 판")).toBeEnabled();
-    await expect(result(guest).locator(".finishRecord")).toHaveText("+12 XP");
+    await expect(result(guest).locator(".rankExperience")).toHaveText("+20 XP");
     expect((await record(host))?.byGame.blackjack).toEqual({
       win: 0,
       loss: 1,
@@ -225,7 +225,7 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await expect(
       result(host).locator('[data-seat-outcome="draw"]'),
     ).toHaveCount(2);
-    await expect(result(host).locator(".finishRecord")).toHaveText("+8 XP");
+    await expect(result(host).locator(".rankExperience")).toHaveText("+20 XP");
     expect((await record(host))?.byGame.blackjack).toEqual({
       win: 1,
       loss: 1,

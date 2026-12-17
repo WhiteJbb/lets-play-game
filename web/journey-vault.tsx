@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import "./journey-vault.css";
 
@@ -55,6 +56,7 @@ type Props = {
   onJump: (cell: string) => void;
   onNext?: () => void;
   nextDisabled?: boolean;
+  rankedReplay?: ReactNode;
   onBack?: () => void;
   portrait?: string;
   portraitLoading?: boolean;
@@ -108,6 +110,7 @@ export function JourneyVault({
   onJump,
   onNext,
   nextDisabled,
+  rankedReplay,
   onBack,
   portrait,
   portraitLoading,
@@ -427,6 +430,7 @@ export function JourneyVault({
                 {passengers(subject)}
               </article>
             </div>
+            {allDone && rankedReplay}
             {onNext && allDone && (
               <button type="button" disabled={nextDisabled} onClick={onNext}>
                 다시 하기

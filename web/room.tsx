@@ -1,6 +1,6 @@
 import type { MouseEventHandler } from "react";
 import { Brand } from "./brand.tsx";
-import { useEffect, useId, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
   CircleStop,
   LogOut,
@@ -14,6 +14,7 @@ import { catalog, playerCounts } from "../shared/games.ts";
 import { cardNotAllowed, supportsCardHints } from "../shared/card-hints.ts";
 import type { Request, Snapshot } from "../shared/games.ts";
 import { WaitingTable } from "./waiting-table.tsx";
+import { canStartRanked } from "./waiting-rank.tsx";
 import { Share } from "./room-share.tsx";
 import { Playfield } from "./playfield.tsx";
 import { between } from "./cues.ts";
@@ -24,6 +25,7 @@ import { useTableSound } from "./use-table-sound.ts";
 import { soundForCue } from "./sound-cues.ts";
 import { Rules } from "./rules.tsx";
 import { MatchFinish } from "./match-finish.tsx";
+import { RankCampaignFinish, RankReplay } from "./rank-finish.tsx";
 import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
@@ -38,6 +40,8 @@ import "./stage-assets.css";
 import "./fullscreen-fit.css";
 type Send = (m: Request) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
+type OpenRankAccount = (anchor: HTMLButtonElement, tab?: "awards") => void;
+const RankRival = lazy(() => import("./rank-rival.tsx"));
 export type RoomViewProps = {
   s: LiveSnapshot;
   send: Send;
@@ -46,6 +50,7 @@ export type RoomViewProps = {
   error?: string;
   reconnecting?: boolean;
   openFriendInvite?: OpenFriendInvite;
+  openRankAccount?: OpenRankAccount;
   onHome?: MouseEventHandler<HTMLAnchorElement>;
   focusOnMount?: boolean;
 };
@@ -57,6 +62,7 @@ export function Room({
   error,
   reconnecting,
   openFriendInvite,
+  openRankAccount,
   onHome,
   focusOnMount,
 }: RoomViewProps) {
@@ -99,10 +105,65 @@ export function Room({
         ? "전체 화면 종료"
         : "전체 화면";
   const previous = useRef<Snapshot | undefined>(undefined);
+  const freshRank = useRef<string | undefined>(undefined);
   const [event, setEvent] = useState<ActiveCue>();
+  const rankBoard = s.code + ":" + (s.boardVersion ?? s.rev);
+  const beforeRank = previous.current;
+  // Read the transition in render as well as recording it for delayed settlement.
+  // Initial mount and resumed snapshots deliberately have no previous live board.
+  const rankJustFinished =
+    !!t?.result &&
+    !s.silent &&
+    beforeRank?.code === s.code &&
+    beforeRank.game === s.game &&
+    beforeRank.me === s.me &&
+    (beforeRank.boardVersion !== s.boardVersion || !beforeRank.table?.result);
+  const [rival, setRival] = useState<{
+    username: string;
+    key: string;
+    opener: HTMLButtonElement;
+  }>();
+  const rankKey = [
+    s.code,
+    s.game,
+    s.rank?.division,
+    s.rank?.seasonId,
+    s.rank?.mode,
+  ].join(":");
+  const rivalSeat = rival
+    ? (s.rank?.seats.findIndex((seat) => seat?.profile === rival.username) ??
+      -1)
+    : -1;
+  const canReadRival =
+    !t && rival?.key === rankKey && rivalSeat >= 0 && !!s.rank;
+  function closeRival() {
+    const opener = rival?.opener;
+    setRival(undefined);
+    requestAnimationFrame(() => {
+      if (!document.querySelector("dialog[open]"))
+        (opener?.isConnected ? opener : heading.current)?.focus({
+          preventScroll: true,
+        });
+    });
+  }
+  useEffect(() => {
+    if (rival && !canReadRival) closeRival();
+  }, [rival, canReadRival]);
+  function inspectRank(username: string, opener: HTMLButtonElement) {
+    if (!s.rank || t) return;
+    if (s.rank.seats[me]?.profile === username) {
+      openRankAccount?.(opener);
+      return;
+    }
+    setRival({ username, key: rankKey, opener });
+  }
+  const awards = openRankAccount
+    ? (opener: HTMLButtonElement) => openRankAccount(opener, "awards")
+    : undefined;
   useEffect(() => {
     const cue = between(previous.current, s);
     previous.current = s;
+    if (rankJustFinished || cue?.finish) freshRank.current = rankBoard;
     if (!cue) return;
     setEvent(cue);
     const action = soundForCue(s.game, cue, s.table, s.me);
@@ -111,7 +172,7 @@ export function Room({
       "(prefers-reduced-motion: reduce)",
     ).matches;
     sound.play(action.name, instant ? 0 : action.delay);
-  }, [s]);
+  }, [s, rankBoard, rankJustFinished]);
   const activeCue = event?.id === s.rev ? event : undefined;
   const verdict = useRef<HTMLElement>(null);
   const quickStart = useRef<{ code: string; version: number } | undefined>(
@@ -160,7 +221,11 @@ export function Room({
   const missing = players.some((p) => !p.online);
   const active = t && !t.result;
   const cardHints = s.cardHints !== false;
-  const canChangeHints = mine && !solo && supportsCardHints(game);
+  const canChangeHints =
+    mine &&
+    !solo &&
+    supportsCardHints(game) &&
+    !(active && s.rank?.mode === "ranked");
   const cardError = active && error === cardNotAllowed ? error : undefined;
   const hintSwitch = canChangeHints ? (
     <button
@@ -181,8 +246,13 @@ export function Room({
     if (!active || confirm("지금 판을 끝내고 모두 대기실로 돌아갈까요?"))
       send({ kind: "cancel" });
   };
+  const rankAllowed = canStartRanked(s.rank, players);
+  const rankedFinish = !!t?.result && s.rank?.mode === "ranked";
+  const newRankReceipt =
+    (rankJustFinished || freshRank.current === rankBoard) && !s.silent;
   const start = () => {
-    if (!mine || more > 0 || missing || locked || active) return;
+    if (!mine || more > 0 || missing || locked || active || !rankAllowed)
+      return;
     if (game === "blackjack" && t?.result)
       quickStart.current = { code: s.code, version: roundVersion };
     send({ kind: "start" });
@@ -191,10 +261,30 @@ export function Room({
     if (!active || confirm("나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
       send({ kind: "leave" });
   };
+  const waitingReady = rankAllowed;
+  const targetOfResult = s.rankResult?.rival?.username;
+  const resultPeer = targetOfResult
+    ? (s.rank?.seats.findIndex((seat) => seat?.profile === targetOfResult) ??
+      -1)
+    : -1;
+  const rivalName =
+    s.rankResult?.rival?.displayName ?? players[resultPeer]?.name;
+  const canReplay = mine && !locked && !missing && more === 0 && rankAllowed;
+  const rankConsent = (ready: boolean) =>
+    send({ kind: "rankReady", ready, rev: s.rev });
+  const rankedReplay = rankedFinish ? (
+    <RankReplay
+      snapshot={s}
+      locked={locked}
+      startAllowed={canReplay}
+      onReady={rankConsent}
+      onStart={start}
+    />
+  ) : undefined;
   const waitingNext = mine ? (
     <button
       className="primary"
-      disabled={more > 0 || missing || locked}
+      disabled={more > 0 || missing || locked || !waitingReady}
       onClick={start}
     >
       <Play size={17} aria-hidden="true" />
@@ -202,13 +292,17 @@ export function Room({
         ? more + "명 더 필요해요"
         : missing
           ? "복귀 대기 중"
-          : "게임 시작"}
+          : !waitingReady
+            ? "랭크 동의 대기"
+            : "게임 시작"}
     </button>
   ) : (
     <p>
-      {players[s.host]?.online
-        ? "방장이 게임을 시작하면 함께 플레이해요."
-        : "방장이 돌아오면 시작할 수 있어요."}
+      {s.rank?.mode === "ranked" && players[s.host]?.online
+        ? "전원이 동의하면 방장이 시작해요."
+        : players[s.host]?.online
+          ? "방장이 게임을 시작하면 함께 플레이해요."
+          : "방장이 돌아오면 시작할 수 있어요."}
     </p>
   );
   const soundToggle = (
@@ -264,6 +358,7 @@ export function Room({
               <small>
                 {solo ? "연습 테이블" : "방 " + s.code} · {players.length}명
                 {legacyMarket && " · 이전 규칙"}
+                {s.rank?.mode === "ranked" && " · 랭크전"}
               </small>
             </div>
           </div>
@@ -276,7 +371,7 @@ export function Room({
                 legacyJourney={!!t.journey && !t.journeyCity}
               />
             )}
-            {mine && active && (
+            {mine && active && s.rank?.mode !== "ranked" && (
               <button
                 type="button"
                 className="sessionStop"
@@ -340,6 +435,20 @@ export function Room({
         }
         className={"room " + (!t ? "waiting" : "hasTable")}
       >
+        {t?.result &&
+          (t.nightMarket || t.journeyCity) &&
+          (s.rankResult || s.rank?.settling || rankedFinish) && (
+            <RankCampaignFinish
+              snapshot={s}
+              fresh={newRankReceipt}
+              openAwards={awards}
+              locked={locked}
+              startAllowed={canReplay}
+              onReady={rankConsent}
+              onStart={start}
+              back={mine && !solo ? cancel : undefined}
+            />
+          )}
         {t ? (
           <Playfield
             s={s}
@@ -353,9 +462,10 @@ export function Room({
             nightFinish={
               t.nightMarket && t.result
                 ? {
-                    host: mine,
+                    host: mine && !rankedFinish,
                     solo,
                     locked,
+                    ranked: rankedFinish,
                     ready: more === 0 && !missing && !locked,
                     start,
                     cancel,
@@ -366,9 +476,10 @@ export function Room({
             journeyFinish={
               t.journeyCity && t.result
                 ? {
-                    next: mine ? start : undefined,
+                    next: mine && !rankedFinish ? start : undefined,
                     nextDisabled: more > 0 || missing || locked,
                     back: mine && !solo ? cancel : undefined,
+                    rankedReplay,
                   }
                 : undefined
             }
@@ -382,6 +493,10 @@ export function Room({
                   board={board}
                   headingRef={verdict}
                   fresh={!!activeCue?.finish}
+                  rankFresh={newRankReceipt}
+                  rankedReplay={rankedReplay}
+                  rivalName={rivalName}
+                  openAwards={awards}
                   mine={mine}
                   solo={solo}
                   locked={locked}
@@ -400,6 +515,7 @@ export function Room({
             locked={locked}
             send={send}
             invite={invite}
+            onRankProfile={s.rank ? inspectRank : undefined}
             start={waitingNext}
             tools={
               <>
@@ -413,6 +529,27 @@ export function Room({
           />
         )}
       </main>
+      {canReadRival && s.rank && rival && (
+        <Suspense
+          fallback={
+            <p className="rankAssistOnly" role="status">
+              친구 전적을 여는 중…
+            </p>
+          }
+        >
+          <RankRival
+            key={rival.key + ":" + rival.username}
+            username={rival.username}
+            displayName={players[rivalSeat]?.name ?? rival.username}
+            viewerName={players[me]?.name ?? "나"}
+            game={s.game}
+            division={s.rank.division}
+            mode={s.rank.mode}
+            seasonId={s.rank.seasonId}
+            close={closeRival}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

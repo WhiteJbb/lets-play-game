@@ -1,0 +1,744 @@
+/* Rank is an ink-on-felt receipt, not part of play geometry. */
+:where(
+  .rankSheet,
+  .rankAccount,
+  .rankFinishReceipt,
+  .rankReplay,
+  .rankCampaignFinish
+) {
+  --rank-ink: #f0f1e4;
+  --rank-muted: #c7d4c8;
+  --rank-gold: #f5d99c;
+  --rank-mint: #afe5d5;
+  --rank-warm: #f9c2aa;
+  --rank-surface: #1d382d;
+  --rank-inset: #152a22;
+  --rank-line: #557162;
+  color: var(--rank-ink);
+  font-family: var(--type-utility, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+:where(.rankSheet, .rankAccount, .rankFinishReceipt, .rankReplay)
+  :is(button, select, input, summary) {
+  font-family: inherit;
+}
+:where(.rankSheet, .rankAccount, .rankFinishReceipt, .rankReplay)
+  :is(button, select, input, summary, [role="tabpanel"]):focus-visible {
+  outline: 2px solid var(--rank-gold);
+  outline-offset: 3px;
+}
+.rankAssistOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+dialog.shellSheet.rankSheet {
+  width: min(735px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--rank-surface);
+  border-color: var(--rank-line);
+  overflow: auto;
+}
+dialog.accountDialog.accountRankDialog {
+  width: min(805px, calc(100% - 24px));
+}
+.rankSheetHead {
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.rankSheetHead h2 {
+  font: 800 clamp(20px, 3vw, 30px)/1.2 var(--type-utility, sans-serif);
+  color: var(--rank-ink);
+}
+.rankKicker,
+.rankMuted {
+  color: var(--rank-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.rankKicker {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.rankError {
+  color: var(--rank-warm);
+  font-size: 13px;
+}
+.rankTabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 5px 16px;
+  border-bottom: 1px solid var(--rank-line);
+  margin-block: 14px 12px;
+}
+.rankTabs button {
+  min-height: 42px;
+  background: none;
+  border-radius: 0;
+  padding: 4px 5px;
+  color: var(--rank-muted);
+  font-size: 14px;
+  font-weight: 750;
+}
+.rankTabs button[aria-selected="true"] {
+  color: var(--rank-gold);
+  box-shadow: inset 0 -2px var(--rank-gold);
+}
+.rankTabs button:hover {
+  color: var(--rank-ink);
+}
+.rankTabContent,
+.rankGameBadge,
+.rankHistoryBlock,
+.rankAwardShelf {
+  min-width: 0;
+}
+.rankTabContent {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.rankSecondary,
+.rankPrimary,
+.rankCampaignReplay .rankSecondary {
+  width: max-content;
+  max-width: 100%;
+  min-height: 38px;
+  display: inline-flex;
+  justify-content: center;
+  padding: 5px 11px;
+  color: var(--rank-ink);
+  background: #28463a;
+  border: 1px solid #718b7d;
+  border-radius: 5px;
+  font: 750 13px/1.25 var(--type-utility, sans-serif);
+}
+.rankSecondary:hover:not(:disabled) {
+  background: #365a4a;
+}
+.rankReplay .rankPrimary {
+  color: #221e15;
+  background: #f1dba4;
+  border-color: #ffe7ac;
+}
+.rankReplay .rankPrimary:hover:not(:disabled) {
+  background: #ffeece;
+}
+.rankPrimary:disabled,
+.rankSecondary:disabled {
+  opacity: 0.62;
+}
+.rankBadgeLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--rank-ink);
+}
+.rankBadgeLine img {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  object-fit: contain;
+}
+.rankBadgeLine strong {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.rankBadgeLine b {
+  color: var(--rank-mint);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.rankBadgeLine[data-rank-tier="unplaced"] strong {
+  color: var(--rank-muted);
+}
+.rankEmpty {
+  background: var(--rank-inset);
+  border: 1px solid var(--rank-line);
+  border-radius: 5px;
+  padding: 11px 13px;
+  color: var(--rank-muted);
+  font-size: 14px;
+}
+.rankEmpty button {
+  margin-top: 8px;
+}
+.rankRivalIdentity,
+.rankCompareMeta,
+.rankRecentPairs,
+.rankVersusCounts,
+.rankRivalNotes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 13px;
+}
+.rankCompareMeta,
+.rankRecentPairs {
+  justify-content: space-between;
+}
+.rankCompareMeta strong,
+.rankUserName,
+.rankRecentPairs > span,
+.rankDraws,
+.rankVersusCounts {
+  font-size: 13px;
+}
+.rankUserName,
+.rankRecentPairs > span,
+.rankVersusCounts,
+.rankDraws {
+  color: var(--rank-muted);
+}
+.rankFaceoff {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: clamp(4px, 2.25vw, 19px);
+  text-align: center;
+  padding-top: 4px;
+}
+.rankFaceoff > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 750;
+}
+.rankFaceoff i,
+.rankFaceoff small {
+  color: var(--rank-muted);
+  font-style: normal;
+}
+.rankFaceoff b {
+  font-size: clamp(25px, 5vw, 53px);
+  line-height: 1;
+  color: var(--rank-gold);
+}
+.rankFaceoff b[data-side="rival"] {
+  color: var(--rank-mint);
+}
+.rankSplitMeter {
+  display: flex;
+  gap: 4px;
+  background: var(--rank-inset);
+  border-radius: 4px;
+  height: 5px;
+}
+.rankSplitMeter i {
+  border-radius: 4px;
+  background: var(--rank-gold);
+}
+.rankSplitMeter i + i {
+  background: var(--rank-mint);
+}
+.rankDraws {
+  justify-self: center;
+  margin-top: -7px;
+}
+.rankRecentPairs ol,
+.rankHistory,
+.rankStandings,
+.rankUnplaced,
+.rankAwardList,
+.rankEarnedExtras {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.rankRecentPairs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.rankRecentPairs li {
+  width: 34px;
+  min-height: 31px;
+  border: 1px solid var(--rank-line);
+  border-radius: 5px;
+  display: grid;
+  place-items: center;
+  background: var(--rank-inset);
+  font-size: 13px;
+  font-weight: 800;
+}
+.rankRecentPairs li[data-pair="win"] {
+  background: #ead098;
+  color: #292118;
+}
+.rankRecentPairs li[data-pair="loss"] {
+  background: #754a40;
+  color: #fff0db;
+}
+.rankRecentPairs li:last-child {
+  border-color: currentColor;
+}
+.rankStory {
+  border-top: 1px solid var(--rank-line);
+  padding-top: 9px;
+  color: var(--rank-muted);
+  font-size: 13px;
+}
+.rankStory strong {
+  color: var(--rank-gold);
+  font-size: 15px;
+}
+.rankLevel,
+.rankGameBadge {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  border: 1px solid var(--rank-line);
+  border-radius: 6px;
+  background: var(--rank-inset);
+  padding: 9px 12px;
+}
+.rankLevel {
+  font-size: 13px;
+  color: var(--rank-muted);
+  margin-top: 12px;
+}
+.rankLevel strong {
+  color: var(--rank-ink);
+  font-size: 19px;
+  margin-left: 5px;
+}
+.rankLevel b {
+  color: var(--rank-gold);
+  font-size: 13px;
+}
+.rankLevel progress {
+  width: 100%;
+  height: 9px;
+  accent-color: var(--rank-mint);
+}
+.rankGameBadge .rankBadgeLine img {
+  width: 42px;
+  height: 42px;
+  flex-basis: 42px;
+}
+.rankGameBadge > div:nth-child(2) {
+  font-size: 13px;
+  color: var(--rank-muted);
+}
+.rankGameBadge > div:nth-child(2) strong {
+  color: var(--rank-ink);
+}
+.rankFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 8px;
+}
+.rankFilters label {
+  min-width: 95px;
+  flex: 1 1 95px;
+  display: grid;
+  gap: 3px;
+  color: var(--rank-muted);
+  font-size: 12px;
+}
+.rankFilters label:first-child {
+  flex-basis: 135px;
+}
+:where(.rankFilters, .rankAwardSettings) select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  color: var(--rank-ink);
+  color-scheme: dark;
+  border: 1px solid var(--rank-line);
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--rank-inset);
+  font-weight: 700;
+  font-size: 14px;
+}
+.rankFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.rankFacts > div {
+  border-inline-start: 2px solid var(--rank-line);
+  background: var(--rank-inset);
+  padding: 5px 8px;
+  min-width: 0;
+}
+.rankFacts dt {
+  color: var(--rank-muted);
+  font-size: 12px;
+}
+.rankFacts dd {
+  margin: 3px 0 0;
+  font-size: 14px;
+  font-weight: 750;
+}
+.rankFacts dd small {
+  color: var(--rank-muted);
+  font-weight: 600;
+  margin-left: 3px;
+}
+.rankGameStats + .rankMuted {
+  margin-top: 5px;
+}
+.rankRivalNotes {
+  color: var(--rank-muted);
+  font-size: 13px;
+}
+.rankHistoryBlock h3,
+.rankAwardShelf h3,
+.rankSubhead {
+  margin: 0 0 5px;
+  color: var(--rank-ink);
+  font-size: 15px;
+}
+.rankHistory li:not(.rankHistoryLine),
+.rankHistoryToggle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 43px;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--rank-ink);
+  width: 100%;
+  padding: 6px 7px;
+  min-height: 43px;
+  border-bottom: 1px solid var(--rank-line);
+}
+.rankHistoryToggle {
+  grid-template-columns: minmax(0, 1fr) 54px 42px 16px;
+}
+.rankHistoryToggle:hover {
+  background: var(--rank-inset);
+}
+.rankHistory li small {
+  display: block;
+  color: var(--rank-muted);
+}
+.rankHistory li[data-outcome="win"] b {
+  color: var(--rank-mint);
+}
+.rankHistory li[data-outcome="loss"] b {
+  color: var(--rank-warm);
+}
+.rankHistoryDetail {
+  margin-top: 6px;
+}
+.rankPager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--rank-muted);
+  font-size: 13px;
+}
+.rankStandings li,
+.rankUnplaced li,
+.rankAwardList li {
+  display: grid;
+  grid-template-columns: auto minmax(50px, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 4px 7px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--rank-line);
+  font-size: 13px;
+}
+.rankStandings li[data-you] {
+  background: var(--rank-inset);
+}
+.rankStandings .rankBadgeLine strong,
+.rankStandings .rankBadgeLine b {
+  font-size: 13px;
+}
+.rankStandings .rankBadgeLine img,
+.rankUnplaced .rankBadgeLine img {
+  width: 26px;
+  height: 26px;
+  flex-basis: 26px;
+}
+.rankStandings li small,
+.rankUnplaced li small,
+.rankAwardList li small,
+.rankDifference {
+  font-size: 12px;
+  color: var(--rank-muted);
+}
+.rankStandings li small,
+.rankUnplaced li small {
+  margin-inline-start: 4px;
+}
+.rankUnplaced li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.rankAwardList li {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.rankAwardList li > svg {
+  color: var(--rank-gold);
+}
+.rankAwardSettings {
+  display: grid;
+  gap: 7px;
+  color: var(--rank-muted);
+}
+.rankAccount .rankAwardSettings label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 14px;
+}
+.rankAwardSettings select {
+  width: min(275px, 100%);
+}
+.rankAwardSettings input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--rank-mint);
+}
+.rankFinishReceipt {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 9px clamp(10px, 2vw, 21px);
+  background: var(--rank-surface);
+  border: 1px solid var(--rank-line);
+  border-radius: 5px;
+}
+.rankReceiptHead {
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--rank-muted);
+  min-height: 26px;
+}
+.rankSkip {
+  color: var(--rank-muted);
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.rankReceiptMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.rankReceiptPin {
+  width: 53px;
+  height: 53px;
+  flex: 0 0 53px;
+  object-fit: contain;
+}
+.rankReceiptTitle {
+  color: var(--rank-ink);
+  font-size: clamp(17px, 2vw, 26px);
+  line-height: 1.2;
+  font-weight: 850;
+}
+.rankFinishReceipt[data-rank-promoted="true"]:not([data-rank-reveal="points"])
+  .rankReceiptTitle {
+  color: var(--rank-gold);
+}
+.rankRpMove {
+  color: var(--rank-muted);
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.rankRpMove strong {
+  color: var(--rank-ink);
+  font-size: 17px;
+}
+.rankRpMove b[data-change="1"] {
+  color: var(--rank-mint);
+}
+.rankRpMove b[data-change="-1"] {
+  color: var(--rank-warm);
+}
+.rankExperience {
+  margin-inline-start: 2px;
+  white-space: nowrap;
+  color: var(--rank-gold);
+  font-size: 13px;
+}
+.rankResultLine {
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--rank-inset);
+}
+.rankResultLine i {
+  display: block;
+  height: 3px;
+  background: var(--rank-mint);
+  border-radius: 3px;
+}
+.rankOutcomeAwards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+  gap: 8px;
+}
+.rankOutcomeAwards article {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 2px;
+  border-inline-start: 2px solid var(--rank-line);
+  background: var(--rank-inset);
+  padding: 6px 9px;
+  border-radius: 4px;
+}
+.rankOutcomeAwards small,
+.rankOutcomeAwards article p {
+  color: var(--rank-muted);
+  font-size: 12px;
+}
+.rankOutcomeAwards article > strong {
+  color: var(--rank-gold);
+  font-size: 15px;
+}
+.rankOutcomeAwards button {
+  margin-top: 3px;
+}
+.rankResultDetails summary {
+  width: max-content;
+  min-height: 33px;
+  font-size: 13px;
+  color: var(--rank-muted);
+}
+.rankResultDetails .rankFacts {
+  margin-top: 4px;
+}
+.rankEarnedExtras {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--rank-gold);
+  margin-top: 6px;
+  font-size: 13px;
+}
+.rankReplay {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.rankReplayCount {
+  color: var(--rank-ink);
+  font-weight: 750;
+  line-height: 1.2;
+  font-size: 13px;
+}
+.rankReplayCount small {
+  display: block;
+  color: var(--rank-muted);
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 4px;
+}
+.rankCampaignFinish {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+.rankCampaignReplay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rankFinishReceipt[data-rank-promoted="true"][data-rank-reveal="tier"]
+    .rankReceiptPin {
+    animation: rank-set-pin 390ms ease-out both;
+  }
+  @keyframes rank-set-pin {
+    from {
+      transform: scale(0.78);
+      opacity: 0.65;
+    }
+    55% {
+      transform: scale(1.12);
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 600px) {
+  .rankTabs {
+    gap: 3px 7px;
+  }
+  .rankTabs button {
+    font-size: 13px;
+  }
+  .rankStandings li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .rankDifference {
+    grid-column: 2 / -1;
+  }
+  .rankFaceoff > span small {
+    display: none;
+  }
+}
+
+.rankFinishReceipt[hidden] {
+  display: none;
+}
+.rankPending {
+  grid-column: 1 / -1;
+  color: var(--room-muted, #c7d4c8);
+  font-size: 12px;
+}
+
+.rankLegacy {
+  border-top: 1px solid var(--rank-line);
+  padding-top: 3px;
+}
+.rankLegacy summary {
+  min-height: 38px;
+  color: var(--rank-muted);
+  font-size: 13px;
+}
+.rankLegacy .rankMuted {
+  margin-top: 5px;
+}
+
+/* The legacy result sheet colors generic p/small nodes. Private receipt ink must
+   stay readable across game palettes and remain distinct from the public scores. */
+.roomStage .rankFinishReceipt .rankReceiptTitle {
+  color: var(--rank-ink);
+  font: 850 clamp(19px, 2vw, 27px)/1.15 var(--type-utility, sans-serif);
+}
+.roomStage
+  .rankFinishReceipt[data-rank-promoted="true"]:not([data-rank-reveal="points"])
+  .rankReceiptTitle {
+  color: var(--rank-gold);
+}
+.roomStage .rankFinishReceipt :is(.rankRpMove, .rankOutcomeAwards) small {
+  color: var(--rank-muted);
+  font-size: 12px;
+}
+.roomStage .rankFinishReceipt .rankRpMove strong {
+  color: var(--rank-ink);
+  font-size: clamp(19px, 2vw, 24px);
+}

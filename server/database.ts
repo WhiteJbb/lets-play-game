@@ -1,5 +1,8 @@
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
+import { rankStore } from "./rank-store.ts";
+import { rankSchema } from "./rank-schema.ts";
+import type { RankCanonical } from "../shared/rank.ts";
 import { friendStore, friendSchema } from "./friend-store.ts";
 import { DatabaseSync } from "node:sqlite";
 import type { Counts, Outcome, Profile, Role } from "../shared/account.ts";
@@ -40,6 +43,7 @@ const revisions = [
   CREATE UNIQUE INDEX users_single_admin ON users(role) WHERE role = 'admin';
 `,
   friendSchema,
+  rankSchema,
 ];
 
 export type MatchRecord = {
@@ -130,8 +134,22 @@ export function openDatabase(path: string) {
   `);
   const empty = (): Counts => ({ win: 0, draw: 0, loss: 0 });
 
+  const friends = friendStore(db);
+  const rank = rankStore(db, transaction, friends);
+  function recordInside(match: MatchRecord) {
+    if (
+      !match.players.length ||
+      !addMatch.run(match.id, match.game, match.endedAt).changes
+    )
+      return;
+    for (const p of match.players) addResult.run(match.id, p.userId, p.outcome);
+  }
   return {
-    friends: friendStore(db),
+    friends,
+    rank,
+    settleRank(match: MatchRecord, official: RankCanonical) {
+      rank.settle(match.id, match.endedAt, official, () => recordInside(match));
+    },
     adminStatus,
     bootstrapAdmin(username: string, password: string): BootstrapResult {
       return transaction(() => {
@@ -162,13 +180,20 @@ export function openDatabase(path: string) {
       if (key) deleteSession.run(key);
     },
     clearExpired: () => sweepSessions.run(Date.now()),
-    record(match: MatchRecord) {
+    recordUnrankedCompatibility(
+      match: MatchRecord,
+      kind: "practice" | "untracked",
+    ) {
       if (!match.players.length) return;
       transaction(() => {
-        if (!addMatch.run(match.id, match.game, match.endedAt).changes) return;
-        for (const p of match.players)
-          addResult.run(match.id, p.userId, p.outcome);
+        recordInside(match);
+        db.prepare(
+          "INSERT OR IGNORE INTO rank_compatibility_marks(match_id,kind) VALUES(?,?)",
+        ).run(match.id, kind);
       });
+    },
+    record(match: MatchRecord) {
+      transaction(() => recordInside(match));
     },
     profile(user: User): Profile {
       const stats = empty();

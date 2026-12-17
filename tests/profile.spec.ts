@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
-test("mobile signup, a mixed account and guest match, private XP, logout and login", async ({
+test("mobile signup, a guest practice match without XP, logout and login", async ({
   browser,
   page: guest,
 }, info) => {
@@ -38,7 +38,7 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await expect(
       profile.getByRole("heading", { name: "내 전적" }),
     ).toBeVisible();
-    await expect(profile.getByText("0 XP", { exact: true })).toBeVisible();
+    await expect(profile.getByText(/누적 0 XP/)).toBeVisible();
     expect(
       await user.evaluate(() => document.cookie.includes("hanpan.sid")),
     ).toBe(false);
@@ -88,13 +88,17 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await expect(user.locator(".grid [data-hit=true]").first()).toBeVisible();
     await button(user, "결과 자세히 보기").click();
     await expect(button(user, "마지막 판 보기")).toBeFocused();
-    await expect(user.locator(".matchRecord")).toHaveText("+12 XP");
+    await expect(user.locator(".rankFinishReceipt")).toHaveCount(0);
+    await expect(user.locator(".rankPending")).toContainText(
+      "랭크와 계정 보상에는 반영되지 않아요.",
+    );
     await expect(guest.locator(".matchRecord")).toHaveCount(0);
     await expect(guest.getByText("@" + username)).toHaveCount(0);
 
     await button(user, "내 전적").click();
-    await expect(profile.getByText("12 XP", { exact: true })).toBeVisible();
-    await expect(profile.getByText("1승 0무 0패")).toBeVisible();
+    await expect(profile.getByText(/누적 0 XP/)).toBeVisible();
+    await expect(profile.getByText("아직 경기 없음")).toBeVisible();
+    await expect(profile.locator(".rankLegacy")).toHaveCount(0);
     await expect(button(user, "로그아웃")).toBeDisabled();
     expect(
       await user.evaluate(
@@ -112,7 +116,7 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await profile.getByLabel("아이디").fill(username);
     await profile.getByLabel("비밀번호").fill(password);
     await button(user, "로그인하기").click();
-    await expect(profile.getByText("12 XP", { exact: true })).toBeVisible();
+    await expect(profile.getByText(/누적 0 XP/)).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await user.close();

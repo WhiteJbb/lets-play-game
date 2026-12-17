@@ -1,133 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { BadgeCheck, LogOut, X } from "lucide-react";
-import {
-  outcomeLabels,
-  outcomes,
-  rewards,
-  tiers,
-  xpTotal,
-} from "../shared/account.ts";
-import type { Counts, Profile } from "../shared/account.ts";
-import { catalog, ids } from "../shared/games.ts";
+import { LogOut, X } from "lucide-react";
+import RankAccount from "./rank-profile.tsx";
 import type { Account } from "./account-model.ts";
 import "./account.css";
 
-const total = ({ win, draw, loss }: Counts) => win + draw + loss;
-const record = ({ win, draw, loss }: Counts) =>
-  win + "승 " + draw + "무 " + loss + "패";
-const date = new Intl.DateTimeFormat("ko", {
-  month: "numeric",
-  day: "numeric",
-  hour: "numeric",
-  minute: "numeric",
-});
-
-function Stats({ profile }: { profile: Profile }) {
-  const { stats, byGame, recent } = profile;
-  const xp = xpTotal(stats);
-  const index = tiers.findLastIndex((tier) => xp >= tier.xp);
-  const tier = tiers[index];
-  const next = tiers[index + 1];
-  const played = ids.filter((id) => byGame[id]);
-  return (
-    <>
-      <section className="tierCard" aria-label="활동 티어">
-        <div>
-          <p className="tierLabel">
-            <BadgeCheck size={17} /> 활동 티어
-          </p>
-          <h3>{tier.name}</h3>
-        </div>
-        <strong>{xp} XP</strong>
-        {next && (
-          <progress
-            aria-label="다음 티어까지"
-            value={xp - tier.xp}
-            max={next.xp - tier.xp}
-          />
-        )}
-        <p>
-          {next
-            ? next.name + "까지 " + (next.xp - xp) + " XP"
-            : "최고 활동 티어에 도달했어요."}
-        </p>
-      </section>
-      <div className="profileTotals">
-        <div>
-          <strong>{total(stats)}</strong>
-          <span>완료</span>
-        </div>
-        {outcomes.map((state) => (
-          <div key={state}>
-            <strong>{stats[state]}</strong>
-            <span>{outcomeLabels[state]}</span>
-          </div>
-        ))}
-      </div>
-      <div className="profileLists">
-        <section>
-          <h3>게임별 전적</h3>
-          {!played.length && <p>아직 기록된 판이 없어요.</p>}
-          {played.length > 0 && (
-            <ul>
-              {played.map((id) => (
-                <li key={id}>
-                  <span>{catalog[id].name}</span>
-                  <b>{record(byGame[id]!)}</b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-        <section>
-          <h3>최근 12판</h3>
-          {!recent.length && <p>로그인하고 한 판을 끝내면 여기에 표시돼요.</p>}
-          {recent.length > 0 && (
-            <ul>
-              {recent.map(({ game, outcome, endedAt }, i) => (
-                <li key={i}>
-                  <span>
-                    {catalog[game].name}
-                    <small>{date.format(endedAt)}</small>
-                  </span>
-                  <b className={"outcome-" + outcome}>
-                    {outcomeLabels[outcome]}
-                  </b>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-      <details className="rules tierRules">
-        <summary>전적과 티어는 어떻게 쌓이나요?</summary>
-        <ul>
-          <li>
-            계정으로 입장해 끝까지 진행된 판만 기록해요. 게스트가 낀 판도
-            로그인한 참여자만 기록돼요.
-          </li>
-          <li>공동 1위는 무승부, 그 외 순위는 패배예요.</li>
-          <li>
-            승 +{rewards.win}, 무 +{rewards.draw}, 패 +{rewards.loss} XP.{" "}
-            {tiers.map((item) => item.name + " " + item.xp).join(" · ")} XP.
-          </li>
-          <li>
-            실력 등급이나 순위표가 아닌 내 활동 배지예요. 현금이나 게임 칩으로
-            바뀌지 않아요.
-          </li>
-        </ul>
-      </details>
-    </>
-  );
-}
 export function AccountDialog({
   account,
   inRoom,
   close,
+  rankTab,
+  rankVersion,
 }: {
   account: Account;
   inRoom: boolean;
   close: () => void;
+  rankTab?: "awards";
+  rankVersion?: string;
 }) {
   const [register, setRegister] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -141,7 +29,9 @@ export function AccountDialog({
   return (
     <dialog
       ref={dialog}
-      className="accountDialog shellSheet"
+      className={
+        "accountDialog shellSheet" + (profile ? " accountRankDialog" : "")
+      }
       aria-labelledby="accountHeading"
       onCancel={(e) => {
         e.preventDefault();
@@ -171,7 +61,12 @@ export function AccountDialog({
       </div>
       {profile ? (
         <>
-          <Stats profile={profile} />
+          <RankAccount
+            key={profile.username}
+            profile={profile}
+            initialTab={rankTab}
+            matchVersion={rankVersion}
+          />
           <button
             className="ghost accountLogout"
             type="button"

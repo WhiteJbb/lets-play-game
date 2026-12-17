@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import {
   Archive,
   Camera,
@@ -36,6 +36,7 @@ export type JourneyFinishActions = {
   next?: () => void;
   nextDisabled: boolean;
   back?: () => void;
+  rankedReplay?: ReactNode;
 };
 type VaultMode = "cards" | "settlement" | "passengers";
 type Camera = { mode: "overview" | "turn"; seat?: number; node?: string };
@@ -752,6 +753,7 @@ export default function JourneyCitySession({
           onNext={finish?.next}
           nextDisabled={finish?.nextDisabled}
           onBack={finish?.back}
+          rankedReplay={finish?.rankedReplay}
           portrait={photo ?? undefined}
           portraitLoading={!!capture && !!photoKey && photo === undefined}
           rankSeat={rankSeat}

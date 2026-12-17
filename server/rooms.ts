@@ -2,6 +2,14 @@ import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
 import { catalog, gameId, playerCounts } from "../shared/games.ts";
+import type {
+  RankCanonical,
+  RankFilter,
+  RankMode,
+  RankRoom,
+} from "../shared/rank.ts";
+import { rankEligibility, rankResult } from "./rank-adapters.ts";
+import { seasonKst, validCanonical } from "./rank-rules.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
 import {
   cardNotAllowed,
@@ -33,7 +41,18 @@ export interface Room {
   boardVersion?: number;
   cardHints: boolean;
   notice?: string;
-  match?: { id: string; users: (number | undefined)[]; saved: boolean };
+  match?: {
+    id: string;
+    users: (number | undefined)[];
+    saved: boolean;
+    ledger: boolean;
+    mode: RankMode;
+    seasonId: string;
+    voided?: string;
+  };
+  rankMode: RankMode;
+  rankReady: Set<number>;
+  rankEpoch: number;
 }
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const mint = () =>
@@ -48,13 +67,19 @@ export function rooms(
   {
     auth,
     record,
+    recordUnrankedCompatibility,
     contacts,
+    rank,
+    settleRank,
     grace = 120000,
     invitationMs,
   }: {
     auth: Accounts;
     contacts: Database["friends"];
     record: Database["record"];
+    recordUnrankedCompatibility: Database["recordUnrankedCompatibility"];
+    rank: Database["rank"];
+    settleRank: Database["settleRank"];
     grace?: number;
     invitationMs?: number;
   },
@@ -69,19 +94,113 @@ export function rooms(
   });
   const friends = friendService(auth, contacts, invitationMs);
   const list = new Map<string, Room>();
-  const pending = new Map<string, { record: MatchRecord; room: Room }>();
-  const persist = (result: MatchRecord) => {
+  const pending = new Map<
+    string,
+    {
+      record: MatchRecord;
+      room: Room;
+      official?: RankCanonical;
+      mark?: "practice" | "untracked";
+    }
+  >();
+  const voidPending = new Map<string, string>();
+  function voidRecord(id: string, reason: string) {
     try {
-      record(result);
+      rank.voidMatch(id, reason);
+    } catch {
+      voidPending.set(id, reason);
+    }
+  }
+  function resetReady(r: Room, rev = r.rev + 1) {
+    r.rankReady.clear();
+    r.rankEpoch = rev;
+  }
+  const rankProblem = (r: Room) => {
+    if (r.players.some((p) => p.userId === undefined))
+      return "게스트와 함께하는 방은 일반전만 가능해요.";
+    if (!playerCounts(r.game).includes(r.players.length))
+      return "이 게임의 참가 인원을 먼저 채워 주세요.";
+    return rankEligibility(r.game, r.players.length);
+  };
+  function rankScope(r: Room): RankFilter {
+    return {
+      game: r.game,
+      division: r.game === "yut" && r.players.length === 4 ? "team" : "solo",
+      seasonId:
+        r.board && !r.board.result && r.match
+          ? r.match.seasonId
+          : seasonKst(Date.now()),
+      mode: r.rankMode,
+      page: 0,
+    };
+  }
+  function viewRank(r: Room, viewer: number | undefined): RankRoom | undefined {
+    try {
+      const f = rankScope(r),
+        problem = rankProblem(r);
+      const matched = !!r.match?.ledger && viewer !== undefined;
+      return {
+        mode: r.rankMode,
+        division: f.division,
+        seasonId: f.seasonId,
+        eligible: !problem,
+        reason: r.match?.voided ?? problem,
+        ready: r.players.map(
+          (p) => p.userId !== undefined && r.rankReady.has(p.userId),
+        ),
+        seats: r.players.map((p) =>
+          p.userId === undefined
+            ? null
+            : rank.seatBadge(p.userId, r.board ? undefined : viewer, f),
+        ),
+        matchId: matched ? r.match?.id : undefined,
+        settling: !!(
+          matched &&
+          r.board?.result &&
+          !r.match?.saved &&
+          !r.match?.voided
+        ),
+      };
+    } catch {
+      return;
+    }
+  }
+  const savePersonal = (r: Room, viewer: number | undefined) => {
+    if (!r.match?.ledger || !r.match.saved || viewer === undefined) return;
+    try {
+      return rank.personal(r.match.id, viewer);
+    } catch {
+      return;
+    }
+  };
+  const persist = (
+    result: MatchRecord,
+    official?: RankCanonical,
+    mark?: "practice" | "untracked",
+  ) => {
+    try {
+      if (official) settleRank(result, official);
+      else if (mark) recordUnrankedCompatibility(result, mark);
+      else record(result);
       return true;
     } catch {
       return false;
     }
   };
   const finish = (r: Room) => {
-    const scores = r.board?.outcomes,
+    const board = r.board,
+      scores = board?.outcomes,
       match = r.match;
-    if (!scores || !match || match.saved || pending.has(match.id)) return;
+    if (
+      !board ||
+      !scores ||
+      !match ||
+      match.saved ||
+      match.voided ||
+      pending.has(match.id)
+    )
+      return;
+    resetReady(r, r.rev);
     const completed: MatchRecord = {
       id: match.id,
       game: r.game,
@@ -91,10 +210,27 @@ export function rooms(
       ),
     };
     if (!completed.players.length) return;
-    match.saved = persist(completed);
+    let official = match.ledger ? rankResult(r.game, board) : undefined;
+    if (
+      official &&
+      !validCanonical(official, board.n, r.game === "yut" && board.n === 4)
+    )
+      official = undefined;
+    if (match.ledger && !official) {
+      match.voided =
+        "공식 순위를 확인할 수 없어 이 판의 랭크와 보상은 반영하지 않았어요.";
+      voidRecord(match.id, match.voided);
+      if (match.mode === "ranked") return;
+    }
+    const mark = match.ledger
+      ? undefined
+      : match.users.some((id) => id === undefined)
+        ? "practice"
+        : "untracked";
+    match.saved = persist(completed, official, mark);
     if (!match.saved) {
       console.error("TABLE NO. 5: 전적 저장 실패, 재시도 예정");
-      pending.set(match.id, { record: completed, room: r });
+      pending.set(match.id, { record: completed, room: r, official, mark });
     }
   };
   const boardTimers = new Map<
@@ -139,6 +275,17 @@ export function rooms(
     }));
     r.players.forEach((p, me) => {
       const outcome = r.board?.outcomes?.[me];
+      let rankViewer: number | undefined;
+      try {
+        if (
+          p.userId !== undefined &&
+          p.sessionKey &&
+          auth.getUser(p.sessionKey)?.id === p.userId
+        )
+          rankViewer = p.userId;
+      } catch {
+        /* Never read private rank data for an unverifiable session. */
+      }
       if (p.socket)
         io.sockets.sockets.get(p.socket)?.emit("state", {
           code: r.code,
@@ -155,8 +302,13 @@ export function rooms(
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
+          rank: viewRank(r, rankViewer),
+          rankResult: savePersonal(r, rankViewer),
           record:
-            r.match?.users[me] !== undefined && outcome
+            r.match?.ledger &&
+            r.match?.users[me] !== undefined &&
+            outcome &&
+            !r.match?.voided
               ? { outcome, saved: r.match.saved }
               : undefined,
         });
@@ -173,6 +325,13 @@ export function rooms(
   };
   const drop = (r: Room, p: Player) => {
     if (!list.has(r.code) || !r.players.includes(p)) return;
+    const active = !!r.board && !r.board.result;
+    const voided =
+      active && r.match?.ledger
+        ? "참가자가 돌아오지 않아 판을 종료했어요. 공식 기권 결과가 없어 점수와 보상은 반영하지 않았어요."
+        : undefined;
+    if (voided && r.match) voidRecord(r.match.id, voided);
+    resetReady(r);
     r.players = r.players.filter((x) => x !== p);
     if (!r.players.some((p) => p.userId !== undefined)) {
       list.delete(r.code);
@@ -191,7 +350,7 @@ export function rooms(
     r.notice =
       p.name +
       " 님이 나갔어요." +
-      (r.board && !r.board.result ? " 진행 중인 판이 종료됐어요." : "");
+      (voided ? " " + voided : active ? " 진행 중인 판이 종료됐어요." : "");
     r.board = undefined;
     r.match = undefined;
     transfer(r);
@@ -237,11 +396,16 @@ export function rooms(
         retryAt = time + 5000;
         try {
           friends.sweep();
+          rank.heartbeat(time);
+          for (const [id, reason] of voidPending) {
+            rank.voidMatch(id, reason);
+            voidPending.delete(id);
+          }
         } catch {
           console.error("TABLE NO. 5: 친구 목록 정리 실패");
         }
         for (const [id, item] of pending) {
-          if (!persist(item.record)) break;
+          if (!persist(item.record, item.official, item.mark)) break;
           pending.delete(id);
           if (item.room.match?.id === id) {
             item.room.match.saved = true;
@@ -335,6 +499,9 @@ export function rooms(
             players: [p],
             rev: 0,
             cardHints: true,
+            rankMode: "normal" as const,
+            rankReady: new Set<number>(),
+            rankEpoch: 0,
           };
           list.set(code, r);
           return enter(r, p);
@@ -363,6 +530,7 @@ export function rooms(
         if (r.players.length >= catalog[r.game].max)
           return fail("방이 꽉 찼어요.", roomIssue);
         r.players.push(p);
+        resetReady(r);
         r.rev++;
         r.notice = undefined;
         return enter(r, p);
@@ -386,11 +554,37 @@ export function rooms(
         Number.isInteger(m.rev) &&
         m.rev <= r.rev &&
         r.board?.acceptsConcurrent?.(r.players.indexOf(p), m.key);
-      if (m.rev !== r.rev && !concurrent) {
+      const sameConsent =
+        m.kind === "rankReady" &&
+        Number.isSafeInteger(m.rev) &&
+        m.rev! >= r.rankEpoch &&
+        m.rev! <= r.rev;
+      if (m.rev !== r.rev && !concurrent && !sameConsent) {
         send(r);
         return fail("상황이 바뀌었어요. 다시 선택해 주세요.");
       }
-      if (m.kind === "move") {
+      if (m.kind === "rankReady") {
+        if (
+          p.userId === undefined ||
+          r.rankMode !== "ranked" ||
+          (r.board && !r.board.result)
+        )
+          return fail("랭크 대기실에서만 동의할 수 있어요.");
+        if (
+          r.match?.ledger &&
+          r.board?.result &&
+          !r.match.saved &&
+          !r.match.voided
+        )
+          return fail("이전 경기 기록을 확인하는 중이에요.");
+        const problem = rankProblem(r);
+        if (problem) return fail(problem);
+        if (typeof m.ready !== "boolean")
+          return fail("랭크 동의 상태를 확인해 주세요.");
+        if (m.ready === r.rankReady.has(p.userId)) return {};
+        if (m.ready) r.rankReady.add(p.userId);
+        else r.rankReady.delete(p.userId);
+      } else if (m.kind === "move") {
         const player = r.players.indexOf(p);
         const key = m.key;
         if (typeof key !== "string" || !r.board?.act(player, key)) {
@@ -409,17 +603,38 @@ export function rooms(
         if (r.host !== p || p.userId === undefined)
           return fail("방장만 할 수 있어요.");
         switch (m.kind) {
+          case "rankMode": {
+            if (m.mode !== "normal" && m.mode !== "ranked")
+              return fail("일반전 또는 랭크전을 선택해 주세요.");
+            if (r.board && !r.board.result)
+              return fail("판이 끝난 뒤 모드를 바꿀 수 있어요.");
+            if (m.mode === r.rankMode) return {};
+            if (m.mode === "ranked") {
+              const problem = rankProblem(r);
+              if (problem) return fail(problem);
+            }
+            r.rankMode = m.mode;
+            resetReady(r);
+            // Choosing rank explicitly is the host's consent for this lineup.
+            if (m.mode === "ranked") r.rankReady.add(p.userId);
+            break;
+          }
           case "cardHints":
             if (!supportsCardHints(r.game) || typeof m.cardHints !== "boolean")
               return fail("이 게임의 카드 힌트 설정을 확인해 주세요.");
             if (m.cardHints === r.cardHints) return {};
+            if (r.rankMode === "ranked" && r.board && !r.board.result)
+              return fail("랭크전이 끝난 뒤 규칙을 바꿀 수 있어요.");
             r.cardHints = m.cardHints;
+            resetReady(r);
             break;
           case "choose": {
             const game = gameId(m.game);
             if (r.board || !game || r.players.length > catalog[game].max)
               return fail("현재 인원으로 바꿀 수 없어요.");
+            if (r.game === game) return {};
             r.game = game;
+            resetReady(r);
             break;
           }
           case "start": {
@@ -440,14 +655,72 @@ export function rooms(
               return fail(
                 "로그인이 만료된 친구가 있어요. 다시 접속하면 시작해 주세요.",
               );
-            r.board = start[r.game](r.players.map((p) => p.name));
+            const mode = r.rankMode;
+            if (
+              r.match?.ledger &&
+              r.board?.result &&
+              !r.match.saved &&
+              !r.match.voided
+            )
+              return fail("이전 경기 기록을 확인하는 중이에요.");
+            if (mode === "ranked") {
+              const problem = rankProblem(r);
+              if (problem) return fail(problem);
+              if (users.some((id) => id === undefined || !r.rankReady.has(id)))
+                return fail("모든 참가자가 점수 반영에 동의해야 해요.");
+            }
+            const now = Date.now(),
+              id = randomUUID(),
+              board = start[r.game](r.players.map((p) => p.name));
+            const enrolled = users.filter(
+              (id): id is number => id !== undefined,
+            );
+            let ledger = false;
+            if (enrolled.length === users.length) {
+              try {
+                const problem = rank.begin({
+                  matchId: id,
+                  game: r.game,
+                  division:
+                    r.game === "yut" && users.length === 4 ? "team" : "solo",
+                  mode,
+                  users: enrolled,
+                  names: r.players.map((p) => p.name),
+                  startedAt: now,
+                  rules: { cardHints: r.cardHints },
+                });
+                if (problem && mode === "ranked") return fail(problem);
+                ledger = !problem;
+              } catch {
+                if (mode === "ranked")
+                  return fail(
+                    "랭크 기록 서버에 연결할 수 없어요. 다시 시도하거나 일반전으로 바꿔 주세요.",
+                  );
+              }
+            }
+            r.board = board;
             r.boardVersion = r.rev + 1;
-            r.match = { id: randomUUID(), users, saved: false };
+            r.match = {
+              id,
+              users,
+              saved: false,
+              ledger,
+              mode,
+              seasonId: seasonKst(now),
+            };
+            resetReady(r);
             break;
           }
           case "cancel":
+            if (r.board && !r.board.result && r.match?.mode === "ranked")
+              return fail(
+                "진행 중인 랭크전은 방장이 임의로 무효 처리할 수 없어요.",
+              );
+            if (r.board && !r.board.result && r.match?.ledger)
+              voidRecord(r.match.id, "정상 종료 전에 판이 중단됐어요.");
             r.board = undefined;
             r.match = undefined;
+            resetReady(r);
             break;
           case "remove": {
             const missing =
@@ -506,6 +779,7 @@ export function rooms(
       for (const r of boardTimers.keys()) stopTimer(r);
       unsubscribe();
       await io.close();
+      rank.stop();
     },
   };
 }

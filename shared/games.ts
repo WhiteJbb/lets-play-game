@@ -332,6 +332,8 @@ export type Snapshot = {
   cardHints?: boolean;
   notice?: string;
   record?: { outcome: Outcome; saved: boolean };
+  rank?: import("./rank.ts").RankRoom;
+  rankResult?: import("./rank.ts").RankPersonalResult;
 };
 export type Request = {
   kind:
@@ -343,6 +345,8 @@ export type Request = {
     | "cancel"
     | "choose"
     | "cardHints"
+    | "rankMode"
+    | "rankReady"
     | "move"
     | "remove"
     | "sync"
@@ -358,6 +362,8 @@ export type Request = {
   rev?: number;
   seat?: number;
   cardHints?: boolean;
+  mode?: import("./rank.ts").RankMode;
+  ready?: boolean;
 };
 export type EntryIssue = "roomCode" | "nickname";
 export type Reply = {

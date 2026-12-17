@@ -18,6 +18,12 @@ import {
 import { Jacket } from "./jacket.tsx";
 import { seats } from "./rules.tsx";
 import "./waiting-table.css";
+import {
+  WaitingMatchMode,
+  WaitingRankSeat,
+  WaitingRankConsent,
+  type WaitingRankProfile,
+} from "./waiting-rank.tsx";
 
 type SeatInvite = (anchor: HTMLButtonElement) => void;
 const palette = [
@@ -171,6 +177,7 @@ export function WaitingTable({
   tools,
   start,
   headingRef,
+  onRankProfile,
 }: {
   s: Snapshot;
   solo: boolean;
@@ -180,12 +187,14 @@ export function WaitingTable({
   tools: ReactNode;
   start: ReactNode;
   headingRef?: RefObject<HTMLHeadingElement | null>;
+  onRankProfile?: WaitingRankProfile;
 }) {
   const [picker, setPicker] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { game, players, me } = s,
     g = catalog[game];
   const currentHost = s.host === me;
+  const rank = !solo ? s.rank : undefined;
   const showPicker = picker && currentHost && !solo;
   useEffect(() => {
     if (!currentHost || solo) setPicker(false);
@@ -206,11 +215,25 @@ export function WaitingTable({
   );
   const label = useId();
   return (
-    <section className="waitingTableScene" aria-labelledby={label}>
+    <section
+      className="waitingTableScene"
+      data-waiting-rank={rank?.mode}
+      aria-labelledby={label}
+    >
       <div className="roomTitle waitingTableHeading">
-        <h1 ref={headingRef} id={label} tabIndex={-1}>
-          {g.name}
-        </h1>
+        <div className="waitingTitleName">
+          <h1 ref={headingRef} id={label} tabIndex={-1}>
+            {g.name}
+          </h1>
+          {rank && (
+            <WaitingMatchMode
+              rank={rank}
+              host={currentHost}
+              locked={locked}
+              send={send}
+            />
+          )}
+        </div>
         <span>
           <strong>{players.length}</strong> / {g.max}명 착석
         </span>
@@ -250,7 +273,11 @@ export function WaitingTable({
               isMine = seat === me,
               host = seat === s.host;
             const team =
-              game === "yut" ? (seat % 2 === 0 ? "청팀" : "홍팀") : undefined;
+              game === "yut" && (!rank || rank.division === "team")
+                ? seat % 2 === 0
+                  ? "청팀"
+                  : "홍팀"
+                : undefined;
             const className = "waitingSeat" + (p ? "" : " waitingSeatEmpty");
             const style = {
               "--seat-x": spot[0] + "%",
@@ -268,27 +295,42 @@ export function WaitingTable({
               >
                 {p ? (
                   <>
-                    <span className="waitingSeatCoin" aria-hidden="true">
-                      {[...p.name][0]}
-                    </span>
-                    <div className="waitingSeatCard">
-                      <strong title={p.name}>{p.name}</strong>
-                      <span className="waitingSeatNote">
-                        {host && (
-                          <>
-                            <Crown size={12} aria-hidden="true" /> 방장
-                          </>
-                        )}
-                        {isMine && <span>나</span>}
-                        {!p.online ? (
-                          <span>복귀 대기</span>
-                        ) : team ? (
-                          <span>{team}</span>
-                        ) : !host && !isMine ? (
-                          <span>참여자</span>
-                        ) : null}
-                      </span>
-                    </div>
+                    {rank ? (
+                      <WaitingRankSeat
+                        name={p.name}
+                        badge={rank.seats[seat] ?? null}
+                        host={host}
+                        own={isMine}
+                        online={p.online}
+                        team={team}
+                        ready={rank.mode === "ranked" && !!rank.ready[seat]}
+                        onOpen={onRankProfile}
+                      />
+                    ) : (
+                      <>
+                        <span className="waitingSeatCoin" aria-hidden="true">
+                          {[...p.name][0]}
+                        </span>
+                        <div className="waitingSeatCard">
+                          <strong title={p.name}>{p.name}</strong>
+                          <span className="waitingSeatNote">
+                            {host && (
+                              <>
+                                <Crown size={12} aria-hidden="true" /> 방장
+                              </>
+                            )}
+                            {isMine && <span>나</span>}
+                            {!p.online ? (
+                              <span>복귀 대기</span>
+                            ) : team ? (
+                              <span>{team}</span>
+                            ) : !host && !isMine ? (
+                              <span>참여자</span>
+                            ) : null}
+                          </span>
+                        </div>
+                      </>
+                    )}
                     {!p.online && currentHost && (
                       <button
                         className="waitingRemove"
@@ -337,6 +379,9 @@ export function WaitingTable({
         >
           {tools}
         </div>
+        {rank && rank.mode === "ranked" && (
+          <WaitingRankConsent rank={rank} s={s} locked={locked} send={send} />
+        )}
         <div className="waitingControlsStart">{start}</div>
       </div>
       {showPicker && (

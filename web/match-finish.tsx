@@ -1,9 +1,10 @@
 import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { useRef, useState } from "react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { outcomeLabels, rewards, type Outcome } from "../shared/account.ts";
 import type { Snapshot } from "../shared/games.ts";
 import { resultLabels } from "./table-scenes.tsx";
+import { RankFinishProgress } from "./rank-finish.tsx";
 import finishLaurel from "./media/finish/finish-laurel.webp";
 
 const labels: Record<Outcome, string> = {
@@ -18,6 +19,10 @@ export function MatchFinish({
   board,
   headingRef,
   fresh,
+  rankFresh,
+  rankedReplay,
+  rivalName,
+  openAwards,
   mine,
   solo,
   locked,
@@ -29,6 +34,10 @@ export function MatchFinish({
   board: string;
   headingRef: Ref<HTMLElement>;
   fresh: boolean;
+  rankFresh?: boolean;
+  rankedReplay?: ReactNode;
+  rivalName?: string;
+  openAwards?: (anchor: HTMLButtonElement) => void;
   mine: boolean;
   solo: boolean;
   locked: boolean;
@@ -93,27 +102,31 @@ export function MatchFinish({
         </div>
       </div>
       <div className="finishNext">
-        {mine ? (
-          <button
-            type="button"
-            className="finishPrimary"
-            disabled={replayDisabled}
-            onClick={start}
-            onKeyDown={(event) => {
-              if (event.repeat && (event.key === "Enter" || event.key === " "))
-                event.preventDefault();
-            }}
-          >
-            {blackjack ? "다음 판" : "다시 하기"}
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
-        ) : !showBoard ? (
-          <p>
-            {s.players[s.host]?.online
-              ? "다음 판은 방장이 시작해요."
-              : "방장 복귀 대기 중"}
-          </p>
-        ) : null}
+        {rankedReplay ??
+          (mine ? (
+            <button
+              type="button"
+              className="finishPrimary"
+              disabled={replayDisabled}
+              onClick={start}
+              onKeyDown={(event) => {
+                if (
+                  event.repeat &&
+                  (event.key === "Enter" || event.key === " ")
+                )
+                  event.preventDefault();
+              }}
+            >
+              {blackjack ? "다음 판" : "다시 하기"}
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          ) : !showBoard ? (
+            <p>
+              {s.players[s.host]?.online
+                ? "다음 판은 방장이 시작해요."
+                : "방장 복귀 대기 중"}
+            </p>
+          ) : null)}
       </div>
       {!showBoard && (
         <div className="finishTally">
@@ -141,7 +154,7 @@ export function MatchFinish({
         </div>
       )}
       <div className="finishTools">
-        {!showBoard && s.record && (
+        {!showBoard && !s.rank && !s.rankResult && s.record && (
           <p
             className="finishRecord matchRecord"
             role="status"
@@ -177,6 +190,28 @@ export function MatchFinish({
           )}
         </button>
       </div>
+      {s.rankResult && (
+        <RankFinishProgress
+          key={s.rankResult.matchId}
+          result={s.rankResult}
+          fresh={rankFresh === true}
+          openAwards={openAwards}
+          hidden={showBoard}
+          rivalName={rivalName}
+        />
+      )}
+      {!showBoard && !s.rankResult && s.rank && !s.rank.settling && (
+        <p className="rankPending" role="status">
+          {s.rank.matchId
+            ? s.rank.reason
+            : "연습 경기 · 랭크와 계정 보상에는 반영되지 않아요."}
+        </p>
+      )}
+      {!showBoard && !s.rankResult && s.rank?.settling && !rankedReplay && (
+        <p className="rankPending" role="status">
+          경기 기록을 확정하고 있어요…
+        </p>
+      )}
     </section>
   );
 }

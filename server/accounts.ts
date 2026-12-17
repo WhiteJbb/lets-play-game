@@ -4,6 +4,7 @@ import type { TLSSocket } from "node:tls";
 import express from "express";
 import type { Express, RequestHandler, ErrorRequestHandler } from "express";
 import type { AccountResponse } from "../shared/account.ts";
+import { rankEndpoints } from "./rank-api.ts";
 import type { Database } from "./database.ts";
 import {
   defaultAdminName,
@@ -259,6 +260,7 @@ export function accounts(
       profile: null,
     } satisfies AccountResponse);
   });
+  api.use("/rank", rankEndpoints(db, sessionKey, sameOrigin));
   api.use((_req, res) => res.status(404).json({ error: "잘못된 요청이에요." }));
   const safeError: ErrorRequestHandler = (error, _req, res, _next) => {
     if (

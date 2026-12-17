@@ -24,6 +24,10 @@ export class Yut extends Game {
   bank: number[] = [];
   rolling = true;
   last?: number;
+  #winningStackMover?: number;
+  rankWonWithStack(seat: number) {
+    return this.#winningStackMover === seat;
+  }
   constructor(names: string[]) {
     super(names);
     if (![2, 4].includes(names.length))
@@ -73,6 +77,8 @@ export class Yut extends Game {
     this.bank.splice(this.bank.indexOf(steps), 1);
     const capture = to !== DONE && other.includes(to);
     const stack = to !== DONE && mine.includes(to);
+    const stackCrossed =
+      to === DONE && from !== 0 && mine.filter((p) => p === from).length > 1;
     if (capture)
       this.positions[1 - side] = other.map((x) => (x === to ? 0 : x));
     if (from === 0) mine[mine.indexOf(0)] = to;
@@ -86,6 +92,7 @@ export class Yut extends Game {
       spaceName(to) +
       (capture ? " · 상대 말을 잡았어요" : stack ? " · 말을 업었어요" : "");
     if (this.positions[side].every((x) => x === DONE)) {
+      if (stackCrossed) this.#winningStackMover = this.turn;
       this.conclude(
         this.names.map((_, i) => (i % 2 === side ? "win" : "loss")),
         team(side) + "이 말 네 개를 모두 완주시켰어요!",

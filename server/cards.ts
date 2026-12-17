@@ -19,6 +19,15 @@ export class Shed extends Game {
   attack = 0;
   passes = 0;
   direction = 1;
+  #oneNext = new Set<number>();
+  #playedEight = new Set<number>();
+  #oneCardWinner?: number;
+  rankWonOnNextSelfTurn(seat: number) {
+    return this.#oneCardWinner === seat;
+  }
+  rankPlayedEight(seat: number) {
+    return this.#playedEight.has(seat);
+  }
   constructor(names: string[], one: boolean) {
     super(names);
     this.one = one;
@@ -91,7 +100,11 @@ export class Shed extends Game {
           const r = c % 13,
             joker = this.one && isJoker(c),
             cancel = this.canCancel(c);
+          const seat = this.turn;
+          const startedWithOne = this.#oneNext.delete(seat);
           hand.splice(hand.indexOf(c), 1);
+          if (this.one && hand.length === 1) this.#oneNext.add(seat);
+          if (!this.one && r === 7) this.#playedEight.add(seat);
           this.passes = 0;
           this.discard.push(c);
           if (!joker) this.suit = Math.floor(c / 13);
@@ -101,6 +114,7 @@ export class Shed extends Game {
             cardName(c) +
             (hand.length === 1 ? " · 이제 한 장!" : "");
           if (!hand.length) {
+            if (this.one && startedWithOne) this.#oneCardWinner = seat;
             this.winners([this.turn]);
             return;
           }
@@ -146,6 +160,7 @@ export class Shed extends Game {
               : "한 장 뽑기"
             : "패스",
           () => {
+            this.#oneNext.delete(this.turn);
             const n = Math.min(available, this.attack || 1);
             for (let i = 0; i < n; i++) {
               if (!this.stock.length)
@@ -346,11 +361,13 @@ export function total(cards: number[]) {
   return v;
 }
 export class Blackjack extends Game {
-  stock = deck(6);
-  hands = this.names.map(() => this.stock.splice(0, 2));
+  stock: number[];
+  hands: number[][];
   states: BlackjackState[] = this.names.map(() => "playing");
-  constructor(names: string[]) {
+  constructor(names: string[], deckOrder = deck(6)) {
     super(names);
+    this.stock = [...deckOrder];
+    this.hands = this.names.map(() => this.stock.splice(0, 2));
     this.advance();
   }
   advance() {

@@ -31,6 +31,11 @@ export function scores(dice: number[]) {
   ];
 }
 export class Yacht extends Game {
+  private rollDie: () => number;
+  constructor(names: string[], rollDie = die) {
+    super(names);
+    this.rollDie = rollDie;
+  }
   dice: number[] = [];
   kept: number[] = [];
   rolls = 0;
@@ -57,7 +62,7 @@ export class Yacht extends Game {
         out.push(
           action("roll", this.rolls ? "다시 굴리기" : "주사위 굴리기", () => {
             this.dice = seq(5).map((i) =>
-              this.kept.includes(i) ? this.dice[i] : die(),
+              this.kept.includes(i) ? this.dice[i] : this.rollDie(),
             );
             this.rolls++;
           }),
@@ -79,7 +84,12 @@ export class Yacht extends Game {
             action("score:" + i, String(v), () => {
               this.sheet[this.turn][i] = v;
               this.note =
-                this.names[this.turn] + " 님 · " + rows[i] + "에 " + v + "점 기록";
+                this.names[this.turn] +
+                " 님 · " +
+                rows[i] +
+                "에 " +
+                v +
+                "점 기록";
               this.rolls = 0;
               this.kept = [];
               this.dice = [];
@@ -106,6 +116,14 @@ export class Yacht extends Game {
 }
 export class Liar extends Game {
   cups = this.names.map(() => seq(5).map(die));
+  #eliminated: number[] = [];
+  #correctCalls = this.names.map(() => 0);
+  get rankEliminated(): readonly number[] {
+    return [...this.#eliminated];
+  }
+  rankCorrectCalls(seat: number) {
+    return this.#correctCalls[seat];
+  }
   bid?: { qty: number; face: number; by: number };
   reveal?: number[][];
   challenge?: { qty: number; face: number; actual: number; loser: number };
@@ -135,10 +153,12 @@ export class Liar extends Game {
         action("doubt", "도전!", () => {
           const real = this.cups.flat().filter((d) => d === b.face).length;
           const loser = real >= b.qty ? this.turn : b.by;
+          if (real < b.qty) this.#correctCalls[this.turn]++;
           this.note = `${b.face} 눈, 선언 ${b.qty}개 · 실제 ${real}개. ${this.names[loser]} 님이 주사위 1개를 잃었어요.`;
           this.reveal = this.cups.map((c) => [...c]);
           this.challenge = { qty: b.qty, face: b.face, actual: real, loser };
           this.cups[loser].pop();
+          if (!this.cups[loser].length) this.#eliminated.push(loser);
           this.turn = this.cups[loser].length ? loser : this.next(loser);
           if (this.cups.filter((c) => c.length).length === 1)
             this.winners([this.turn]);

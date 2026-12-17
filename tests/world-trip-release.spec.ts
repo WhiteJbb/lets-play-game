@@ -84,16 +84,19 @@ test("World Trip appears once in the lobby, archive profile and live waiting-roo
     await expect(page.locator(".shelfItem[data-game=market]")).toHaveCount(0);
     await page.getByRole("button", { name: "내 전적", exact: true }).click();
     const profile = page.getByRole("dialog", { name: "내 전적", exact: true });
-    const gameRecords = profile
-      .locator(".profileLists section")
-      .filter({ hasText: "게임별 전적" });
-    await expect(gameRecords.locator("li")).toHaveCount(1);
+    await profile
+      .getByLabel("게임", { exact: true })
+      .selectOption("world-trip");
+    const archive = profile.locator(".rankLegacy");
+    await expect(archive.locator("summary")).toHaveText(
+      "세계일주 이전 전적 2판",
+    );
+    await archive.locator("summary").click();
     await expect(
-      gameRecords.getByText("세계일주", { exact: true }),
+      archive.getByText("1승 1무 0패", { exact: true }),
     ).toBeVisible();
-    await expect(
-      gameRecords.getByText("1승 1무 0패", { exact: true }),
-    ).toBeVisible();
+    await expect(archive.getByText("20 XP", { exact: true })).toBeVisible();
+    await expect(profile.getByText(/누적 0 XP/)).toBeVisible();
     await expect(profile.getByText("골목 상권")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await page

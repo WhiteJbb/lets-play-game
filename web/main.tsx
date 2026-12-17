@@ -488,6 +488,8 @@ function App() {
   const locked = !online || busy;
   const account = useAccount();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [rankTab, setRankTab] = useState<"awards">();
+  const accountOpener = useRef<HTMLButtonElement | undefined>(undefined);
   const [lobbyRoom, setLobbyRoom] = useState(homeRoom);
   const [focusRoom, setFocusRoom] = useState(false);
   const showRoom = !!state && lobbyRoom !== state.code;
@@ -542,6 +544,14 @@ function App() {
   const saved = state?.record?.saved;
   const refresh = account.refresh;
   const openLogin = () => {
+    setRankTab(undefined);
+    accountOpener.current = undefined;
+    setAccountOpen(true);
+    void refresh();
+  };
+  const openRankAccount = (opener: HTMLButtonElement, tab?: "awards") => {
+    accountOpener.current = opener;
+    setRankTab(tab);
     setAccountOpen(true);
     void refresh();
   };
@@ -585,12 +595,20 @@ function App() {
           <AccountDialog
             account={account}
             inRoom={!!state}
+            rankTab={rankTab}
+            rankVersion={state?.rankResult?.matchId}
             close={() => {
               setAccountOpen(false);
               account.clearError();
               requestAnimationFrame(() => {
-                if (!document.querySelector("dialog[open]"))
-                  accountTrigger.current?.focus({ preventScroll: true });
+                if (!document.querySelector("dialog[open]")) {
+                  const target = accountOpener.current;
+                  accountOpener.current = undefined;
+                  (target?.isConnected
+                    ? target
+                    : accountTrigger.current
+                  )?.focus({ preventScroll: true });
+                }
               });
             }}
           />
@@ -606,6 +624,7 @@ function App() {
             reconnecting={!online}
             onHome={goHome}
             focusOnMount={focusRoom}
+            openRankAccount={profile ? openRankAccount : undefined}
             openFriendInvite={
               friends && friends.username === profile?.username
                 ? setInviteAnchor

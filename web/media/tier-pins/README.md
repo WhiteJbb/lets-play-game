@@ -1,0 +1,1 @@
+These eight transparent 128 × 128 WebP pins are derived from design/tier-pins.png in the user-supplied TABLE NO. 5 Rank design brief. The individual original pin artwork is cropped and centered, with detached atlas edge specks excluded. The screen mockups and full source atlas are not part of the browser assets.

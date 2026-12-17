@@ -54,6 +54,7 @@ export type NightMarketFinish = {
   host: boolean;
   solo: boolean;
   ready: boolean;
+  ranked?: boolean;
   locked: boolean;
   start: () => void;
   cancel: () => void;
@@ -836,7 +837,7 @@ function Settlement({
               </button>
             )}
           </>
-        ) : (
+        ) : finish?.ranked ? null : (
           <small>다음 판은 방장이 시작해요.</small>
         )}
       </div>
