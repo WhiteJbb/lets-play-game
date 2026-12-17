@@ -7,6 +7,7 @@ const button = (p: Page, name: string | RegExp) =>
   p.getByRole("button", { name, exact: typeof name === "string" });
 const suit = (p: Page) => p.getByRole("group", { name: "다음에 낼 카드 무늬" });
 const scene = {
+  journey: ".journeyBoard",
   yacht: ".yachtStation",
   one: ".oneCircle",
   stud: ".studScene",
@@ -87,6 +88,17 @@ async function actor(p: Page) {
     .click();
 }
 async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
+  if (id === "journey") {
+    await button(p, "바로 일 시작").click();
+    await measure();
+    await button(p, "길 룰렛 돌리기").click();
+    await expect(p.locator(".journeyBoard")).toHaveAttribute(
+      "data-phase",
+      "choice",
+    );
+    await measure();
+    await p.locator(".mileOptions button:enabled").first().click();
+  }
   const tapCell = async (from: string, to: string) => {
     await p.locator('[data-square="' + from + '"]').click();
     await expect(p.locator('[data-square="' + to + '"]')).toHaveClass(/target/);
@@ -244,7 +256,11 @@ for (const [width, height] of [
   [320, 700],
 ]) {
   test(
-    "all 14 gameplay scenes and contrasting actions at " + width + "px",
+    "all " +
+      ids.length +
+      " gameplay scenes and contrasting actions at " +
+      width +
+      "px",
     async ({ browser }, info) => {
       test.setTimeout(145000);
       const p = await browser.newPage({

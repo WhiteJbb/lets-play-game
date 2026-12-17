@@ -17,6 +17,7 @@ import { suitNames } from "./suit-picker.tsx";
 import { StudChips } from "./stud-chips.tsx";
 
 export const tableLabels: Record<Id, string> = {
+  journey: "열 해의 여행 지도",
   yacht: "굴림과 점수 기록",
   one: "무늬 맞추기 · 순서와 공격",
   stud: "공개 패와 모인 칩",
@@ -34,6 +35,7 @@ export const tableLabels: Record<Id, string> = {
 };
 
 export const resultLabels: Record<Id, string> = {
+  journey: "열 해의 최종 기록",
   yacht: "최종 점수",
   one: "남은 카드",
   stud: "참가자",

@@ -123,6 +123,7 @@ function Paper({
   );
 }
 const palettes: Partial<Record<Id, [string, string]>> = {
+  journey: ["#366b62", "#ffeab9"],
   yacht: ["#e4d3b2", "#795e42"],
   one: ["#ead9be", "#8d4a40"],
   stud: ["#e4d5bb", "#765738"],
@@ -158,6 +159,31 @@ export function Cover({ id }: { id: Id }) {
         <path d="M8 11V6h11m152 0h11v5M8 85v5h11m152 0h11v-5" />
         <ellipse cx="95" cy="67" rx="38" ry="13" />
       </g>
+      {id === "journey" && (
+        <g>
+          <path
+            d="M26 71L43 19L82 29L123 20L158 35L168 75L128 67L88 80L50 66Z"
+            fill="#e9cf9d"
+            stroke="#382f25"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M50 66L59 24M88 80L82 29M128 67L123 20"
+            fill="none"
+            stroke="#b38d58"
+          />
+          <path
+            d="M43 54Q78 41 90 55T149 38"
+            fill="none"
+            stroke="#37605d"
+            strokeWidth="2"
+            strokeDasharray="2 4"
+          />
+          <circle cx="126" cy="45" r="12" fill="#ad5637" />
+          <path d="M126 36l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#fff0bc" />
+        </g>
+      )}
       {id === "yacht" && (
         <>
           <Face x={72} y={45} a={-16} num={5} />

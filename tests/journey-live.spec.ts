@@ -1,0 +1,145 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import express from "express";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { createApp } from "../server/app.ts";
+import { start } from "../server/engine.ts";
+import { Journey } from "../server/journey.ts";
+
+const bt = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+
+test("journey live: two starting paths, authoritative pay, a replay-safe event and complete ten-year finish", async ({
+  page: a,
+  browser,
+}, info) => {
+  const original = start.journey;
+  start.journey = (names) => new Journey(names, () => 4);
+  const inviteCode = randomBytes(32).toString("base64url");
+  const { app, server, stop } = createApp({
+    dbPath: ":memory:",
+    signupInviteCode: inviteCode,
+  });
+  app.use(express.static("dist"));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const addr = server.address();
+  if (!addr || typeof addr !== "object") throw Error("fixture listen");
+  const url = `http://127.0.0.1:${addr.port}`;
+  const b = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  await a.setViewportSize({ width: 1440, height: 900 });
+  const show = async (p: Page, file: string) =>
+    p.locator(".play").screenshot({ path: info.outputPath(file) });
+  try {
+    const response = await a.request.post(url + "/api/register", {
+      headers: { Origin: url },
+      data: {
+        username: "journey_fixture",
+        password: "journey preview account",
+        inviteCode,
+      },
+    });
+    expect(response.status()).toBe(201);
+    await a.goto(url);
+    await bt(a, "인생 여정 2–5인").click();
+    const invite = a.getByRole("dialog", { name: "인생 여정" });
+    await invite.getByLabel("닉네임").fill("솔");
+    await invite
+      .getByRole("button", { name: "방 만들기", exact: true })
+      .click();
+    await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
+    await b.goto(a.url());
+    await b.getByLabel("닉네임").fill("별");
+    await bt(b, "입장하기").tap();
+    await bt(a, "게임 시작").click();
+    await expect(a.locator(".journeyBoard")).toBeVisible();
+    await show(a, "journey-start-1440.png");
+    await bt(a, "공부하고 일 시작").click();
+    await bt(a, "길 룰렛 돌리기").click();
+    await expect(a.getByRole("img", { name: "룰렛 결과 4칸" })).toBeVisible();
+    await expect(a.getByText("배우는 해", { exact: false })).toBeVisible();
+    await expect(b.locator(".mileOptions button")).toHaveCount(0);
+    await a.reload();
+    await expect(bt(a, "바닷가에서 하루 보내기")).toBeEnabled();
+    await bt(a, "바닷가에서 하루 보내기").click();
+    await bt(b, "바로 일 시작").tap();
+    await bt(b, "길 룰렛 돌리기").tap();
+    await expect(
+      b.getByText("별 님 · 4칸 · 자금 +4", { exact: true }),
+    ).toBeVisible();
+    await show(b, "journey-choice-390.png");
+    await bt(b, "친구와 동네 한 바퀴").tap();
+    for (let year = 2; year <= 10; year++) {
+      for (const p of [a, b]) {
+        await expect(p.locator(".mileYear")).toHaveAttribute(
+          "aria-label",
+          `${year}년차, 총 10년`,
+        );
+        await bt(p, "길 룰렛 돌리기").click();
+        if (year === 3 && p === a)
+          await expect(
+            p.getByText("솔 님 · 4칸 · 자금 +5", { exact: true }),
+          ).toBeVisible();
+        await p.locator(".mileOptions button:enabled").first().click();
+      }
+    }
+    for (const p of [a, b]) {
+      await expect(p.getByRole("region", { name: "게임 결과" })).toBeVisible();
+      await expect(p.locator(".journeyBoard")).toHaveAttribute(
+        "data-phase",
+        "finish",
+      );
+    }
+    await expect(a.getByRole("region", { name: "게임 결과" })).toContainText(
+      /열 해의 최종 기록/,
+    );
+    await b.setViewportSize({ width: 320, height: 740 });
+    expect(await b.evaluate(() => document.documentElement.scrollWidth)).toBe(
+      320,
+    );
+    await show(b, "journey-result-320.png");
+    await bt(a, "다시 하기").click();
+    await expect(bt(a, "공부하고 일 시작")).toBeEnabled();
+  } finally {
+    start.journey = original;
+    await b.close();
+    stop();
+    server.close();
+  }
+});
+
+test("journey solo: five seats and 320px gamebook; enters the board lazily", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const chunks: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("journey-board")) chunks.push(r.url());
+  });
+  await page.goto("http://127.0.0.1:4318/debug");
+  expect(chunks).toEqual([]);
+  await page.getByLabel("미리볼 게임").selectOption("journey");
+  await page.getByLabel("플레이 인원").selectOption("5");
+  await bt(page, "게임 시작").click();
+  await expect(page.locator(".journeyBoard")).toBeVisible();
+  await bt(page, "게임 방법").click();
+  const rule = page.getByRole("dialog");
+  await expect(rule.getByText(/10년차에 모든 사람이/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await bt(page, "바로 일 시작").click();
+  await bt(page, "길 룰렛 돌리기").click();
+  await page.locator(".mileOptions button:enabled").first().click();
+  await bt(page, "결과까지 진행").click();
+  await expect(page.getByRole("region", { name: "게임 결과" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await page
+    .locator(".play")
+    .screenshot({ path: info.outputPath("journey-five-320.png") });
+});

@@ -7,7 +7,10 @@ import cardCover from "./media/editions/cover-cards.webp";
 import yutCover from "./media/editions/cover-yut.webp";
 import chessCover from "./media/editions/cover-chess.webp";
 
+import journeyCover from "./media/journey/journey-start.webp";
+
 const photos: Partial<Record<Id, string>> = {
+  journey: journeyCover,
   yacht: yachtCover,
   one: cardCover,
   yut: yutCover,
@@ -15,6 +18,7 @@ const photos: Partial<Record<Id, string>> = {
 };
 
 const editions: Record<string, [string, string]> = {
+  journey: ["MILEPOST", "TEN YEARS"],
   yacht: ["YACHT", "DICE"],
   one: ["ONE", "CARD"],
   stud: ["SEVEN CARD", "STUD"],

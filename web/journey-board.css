@@ -1,0 +1,523 @@
+/* MILEPOST / letterpress registry, folded route map, story card and compass wheel. */
+.journeyBoard {
+  --page: #f2dfb8;
+  --ink: #362b22;
+  --rule: #a88a63;
+  --press: #74604b;
+  width: min(100%, 1050px);
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  min-width: 0;
+  text-align: left;
+}
+.roomStage .play[data-game="journey"] .felt {
+  background: #263e37;
+}
+.journeyBoard button:focus-visible,
+.milePassport summary:focus-visible {
+  outline: 3px solid #a44333;
+  outline-offset: 2px;
+}
+.mileYear {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 5px 9px;
+  color: #fff1ca;
+  font-size: 13px;
+  border-block: 1px solid #b49a6f9e;
+}
+.mileYear > div {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 24px));
+  gap: 4px;
+  justify-content: center;
+}
+.mileYear i {
+  border: 1px solid #b3996e;
+  min-width: 0;
+  padding: 3px 1px;
+  border-radius: 3px;
+  text-align: center;
+  font:
+    700 11px/1.3 Georgia,
+    serif;
+  font-style: normal;
+}
+.mileYear i[data-now="true"] {
+  background: #ebc785;
+  color: #372a20;
+  border-color: #f8dfa6;
+}
+.mileYear i[data-past="true"] {
+  color: #e8d2a3;
+  border-style: dashed;
+}
+.mileYear > strong,
+.mileYear > span {
+  white-space: nowrap;
+}
+.mileAtlas {
+  min-width: 0;
+  background: var(--page);
+  padding: 5px;
+  border: 1px solid #af8e62;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #694c34;
+}
+.mileStrips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mileStrip {
+  --district: #c3b88c;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  height: clamp(142px, 19vh, 190px);
+  border: 1px solid #927856;
+  background:
+    radial-gradient(ellipse at 81% 68%, #f5e1a482, transparent 63%),
+    repeating-linear-gradient(93deg, #695a340e 0 1px, transparent 1px 4px),
+    var(--district);
+  overflow: hidden;
+}
+.mileStrip[data-stage="1"] {
+  --district: #bbaf83;
+}
+.mileStrip[data-stage="2"] {
+  --district: #a5ad87;
+}
+.mileStrip + .mileStrip {
+  border-left: none;
+}
+.mileStrip[data-selected="true"] {
+  box-shadow: inset 0 0 0 2px #f6e5b4;
+}
+.mileStrip header {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 2px 6px;
+  border: 1px solid #9a7f58;
+  background: #f9e8c6;
+}
+.mileStrip header span {
+  color: #8c4737;
+  font:
+    700 12px/1.1 Georgia,
+    serif;
+}
+.mileStrip header strong {
+  font-size: 15px;
+}
+.mileLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mileLine polyline {
+  fill: none;
+  stroke: #675338;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+.mileStop {
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+}
+.mileIcon {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 4px;
+  font:
+    800 12px/1 Arial,
+    sans-serif;
+  background: #f3dfb0;
+  color: #4e4431;
+  border: 1px solid #7d6747;
+}
+.mileIcon[data-story="learn"] {
+  color: #3b5578;
+}
+.mileIcon[data-story="work"] {
+  color: #725018;
+}
+.mileIcon[data-story="memory"] {
+  color: #8a463a;
+}
+.mileIcon[data-story="town"] {
+  color: #3a6550;
+}
+.mileMarkers {
+  position: absolute;
+  transform: translate(-50%, -95%);
+  left: 50%;
+  top: 2px;
+  display: flex;
+  z-index: 2;
+}
+.milePawn {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 22px;
+  border-radius: 44% 44% 28% 28%;
+  color: #fff9df;
+  border: 1px solid #fff1c1;
+  background: var(--seat-ink);
+  box-shadow: 0 2px #443423;
+  font-size: 11px;
+  font-weight: 800;
+}
+.mileMarkers > span + span {
+  margin-inline-start: -6px;
+}
+.milePawn[data-mine="true"] {
+  box-shadow:
+    0 0 0 1px #21483d,
+    0 2px #584332;
+}
+.mileLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px clamp(8px, 2vw, 18px);
+  justify-content: center;
+  padding: 6px 2px 2px;
+}
+.mileLegend > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+.mileTabs {
+  display: none;
+}
+.mileAction {
+  background: #ecd9b2;
+  border: 1px solid #ac8b61;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #e4c693;
+  padding: 8px;
+  display: grid;
+  grid-template-columns: minmax(116px, 1fr) minmax(200px, 3fr);
+  gap: 11px;
+  align-items: start;
+}
+.mileWheel {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 4px;
+  color: #3d3026;
+  text-align: center;
+}
+.mileSpinner {
+  width: clamp(67px, 9vw, 103px);
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px #80623d69);
+}
+.mileSpinnerDigits {
+  fill: #412d20;
+  font-size: 15px;
+  font-family: Georgia, serif;
+  font-weight: 800;
+}
+.mileSpinnerDigits text:nth-child(odd) {
+  fill: #fff0cc;
+}
+.mileNeedle {
+  transform-origin: 60px 60px;
+  transform: rotate(var(--sector));
+}
+.mileNeedle[data-spinning="true"] {
+  animation: mileTwirl 0.61s cubic-bezier(0.11, 0.57, 0.3, 1) both;
+}
+@keyframes mileTwirl {
+  from {
+    transform: rotate(calc(var(--sector) - 530deg));
+  }
+}
+.journeyBoard .mileGo {
+  min-height: 44px;
+  padding: 5px 11px;
+  color: #fff3cc;
+  background: #29594c;
+  border: 1px solid #50725c;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #143e34;
+  font-size: 13px;
+}
+.mileStory,
+.mileStart {
+  min-width: 0;
+}
+.mileStory {
+  border-inline-start: 1px solid #af946c;
+  padding-inline-start: 10px;
+}
+.mileStory header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.mileStory header .mileIcon,
+.mileOrigins .mileIcon {
+  width: 26px;
+  height: 26px;
+  font-size: 16px;
+}
+.mileStory header small,
+.mileStart > div > small {
+  color: #68442e;
+  font-size: 11px;
+  font-weight: 800;
+}
+.mileStory h3,
+.mileStart h3 {
+  margin: 1px 0;
+  font-size: clamp(15px, 2.7vw, 21px);
+  color: #33261e;
+}
+.mileStory p {
+  margin: 5px 0 7px;
+  color: #423226;
+  font-size: 13px;
+  text-align: left;
+}
+.mileStory .mileWaiting {
+  font-weight: 750;
+}
+.mileStart {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(98px, 0.64fr) minmax(0, 2fr);
+  gap: 5px 10px;
+  align-items: center;
+}
+.mileStart h3 {
+  line-height: 1.2;
+}
+.mileOrigins,
+.mileOptions {
+  display: grid;
+  gap: 5px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mileOptions:has(button:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.journeyBoard :is(.mileOrigins, .mileOptions) button {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  padding: 6px 7px;
+  gap: 3px;
+  min-width: 0;
+  min-height: 51px;
+  border-radius: 4px;
+  background: #ffeecc;
+  color: #372820;
+  border: 1px solid #ab855a;
+  box-shadow: 0 2px 0 #be9764;
+  text-align: left;
+  line-height: 1.25;
+}
+.journeyBoard :is(.mileOrigins, .mileOptions) button:hover:not(:disabled) {
+  background: #fff8db;
+  border-color: #316050;
+}
+.journeyBoard :is(.mileOrigins, .mileOptions) button:disabled {
+  opacity: 0.7;
+  box-shadow: none;
+}
+.mileOptions strong,
+.mileOrigins strong {
+  font-size: 13px;
+}
+.mileOptions small,
+.mileOrigins small {
+  color: #5b4935;
+  font-size: 11px;
+}
+.mileOptions small.mileBlocked {
+  color: #8a352c;
+}
+.milePassport {
+  color: #fceac4;
+  border: 1px solid #a78b61;
+  background: #28382d;
+  border-radius: 4px;
+}
+.milePassport summary {
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.milePassport summary strong {
+  float: inline-end;
+  color: #ffe3a6;
+}
+.milePassportBody {
+  display: grid;
+  gap: 4px;
+  padding: 5px 9px 7px;
+}
+.milePassportBody p {
+  margin: 0;
+  color: #f9e7c0;
+  font-size: 12px;
+}
+.milePassport dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+}
+.milePassport dl div {
+  display: inline-flex;
+  gap: 5px;
+}
+.milePassport dt,
+.milePassport dd {
+  font-size: 12px;
+  margin: 0;
+}
+.milePassport dd {
+  color: #f9d7a0;
+  font-weight: 800;
+}
+.milePassport small {
+  color: #e7cba4;
+}
+@media (max-width: 740px) {
+  .mileYear {
+    grid-template-columns: 1fr auto;
+    padding-inline: 3px;
+    gap: 6px;
+  }
+  .mileYear > span {
+    display: none;
+  }
+  .mileYear > div {
+    justify-content: start;
+    gap: 3px;
+  }
+  .mileYear i {
+    font-size: 10px;
+  }
+  .mileAtlas {
+    grid-row: 3;
+  }
+  .mileStrips {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mileStrip {
+    height: 135px;
+    border: 1px solid #927856 !important;
+  }
+  .mileStrip[data-selected="false"] {
+    display: none;
+  }
+  .mileTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .journeyBoard .mileTabs button {
+    min-height: 36px;
+    padding: 3px 2px;
+    color: #402d21;
+    background: #ead29f;
+    border: 1px solid #a4875e;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+  .journeyBoard .mileTabs button[aria-pressed="true"] {
+    color: #fff0c5;
+    background: #345548;
+  }
+  .mileAction {
+    grid-template-columns: minmax(88px, 103px) minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px;
+  }
+  .mileStory {
+    padding-inline-start: 6px;
+  }
+  .mileWheel small {
+    font-size: 11px;
+  }
+  .mileStart {
+    display: block;
+  }
+  .mileStart > div:first-child {
+    margin-bottom: 5px;
+  }
+  .mileOptions,
+  .mileOptions:has(button:nth-child(3)) {
+    grid-template-columns: 1fr;
+  }
+  .journeyBoard .mileGo {
+    padding-inline: 4px;
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mileNeedle[data-spinning="true"] {
+    animation: none;
+  }
+}
+
+.mileArtwork {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 54%;
+  z-index: -2;
+  opacity: 0.86;
+}
+.mileStrip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #2a29194f 0%,
+    transparent 29%,
+    #4d352534 72%,
+    #412c224d
+  );
+  pointer-events: none;
+}
+.mileLine polyline {
+  stroke: #f6dfac;
+  stroke-width: 4px;
+  stroke-dasharray: 3 5;
+  filter: drop-shadow(0 1px 1px #3c2a18);
+}
+.mileStop .mileIcon {
+  box-shadow:
+    0 0 0 1px #fce9be,
+    0 2px 3px #302119ad;
+}

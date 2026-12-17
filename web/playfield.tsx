@@ -23,6 +23,7 @@ import "./card-table.css";
 import "./card-court.css";
 
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
+const JourneyBoard = lazy(() => import("./journey-board.tsx"));
 type Play = (key: string) => void;
 const cardTables = new Set([
   "one",
@@ -419,7 +420,7 @@ export function Playfield({
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;
-  const boardTable = !!(t.grid || t.duel || t.yut);
+  const boardTable = !!(t.grid || t.duel || t.yut || t.journey);
   const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
   const actions = { move, locked };
@@ -475,6 +476,11 @@ export function Playfield({
           </Suspense>
         )}
         {t.grid && <GomokuScene {...props} {...actions} />}
+        {t.journey && (
+          <Suspense fallback={<p role="status">여정 지도를 펼치고 있어요…</p>}>
+            <JourneyBoard {...props} {...actions} />
+          </Suspense>
+        )}
         {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
         {t.yacht && <YachtScene {...props} {...actions} />}
         {s.game === "liar" && <LiarScene {...props} />}
@@ -537,6 +543,7 @@ export function Playfield({
           stage
         )}
         {!inactive &&
+          !t.journey &&
           mine &&
           (cardMode
             ? simple.length > 0 || suitMoves.length > 0
