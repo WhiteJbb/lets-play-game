@@ -76,8 +76,9 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   await expect(a.locator(".winner")).toHaveCount(0);
   await expect(b.locator(".fieldTop")).toContainText("1 / 12");
   for (const id of [
-    ...ids.filter((i) => i !== "yacht" && i !== "hearts"),
+    ...ids.filter((i) => i !== "yacht" && i !== "hearts" && i !== "oldmaid"),
     "hearts",
+    "oldmaid",
   ] as const) {
     if (await a.locator(".winner").count()) await btn(a, "대기실").click();
     else {

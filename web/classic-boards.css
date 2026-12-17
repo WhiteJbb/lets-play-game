@@ -1,0 +1,485 @@
+/* A wooden insert in the same felt table. Percent geometry is kept independent
+   of device pixel ratios and hit areas are the full square, not the glyph. */
+.duelFrame,
+.yutArea {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+}
+.duelFrame {
+  max-width: min(470px, max(330px, 56dvh));
+  container-type: inline-size;
+}
+.janggiFrame {
+  max-width: min(430px, max(324px, 53dvh));
+}
+.woodRim,
+.yutBoard {
+  width: 100%;
+  border-radius: 9px;
+  padding: 1.9%;
+  background:
+    repeating-linear-gradient(3deg, #3113050c 0 1px, transparent 1px 4px),
+    linear-gradient(35deg, #62301b, #9f673d 45%, #784422 77%, #542812);
+  box-shadow:
+    inset 0 1px 3px #f7cf85,
+    0 4px 0 #381b10,
+    0 10px 16px #07171190;
+}
+.duelGrid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  aspect-ratio: 1;
+  box-shadow: 0 0 0 1px #4c2c18;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(2deg, #5e310909 0 1px, transparent 1px 3px),
+    linear-gradient(140deg, #ffe7bc, #ebc488);
+}
+.janggiFrame .duelGrid {
+  grid-template-columns: repeat(9, 1fr);
+  aspect-ratio: 9/10;
+}
+.janggiLines {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #724c2f;
+  stroke-width: 0.33;
+  pointer-events: none;
+}
+.duelCell {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 1;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+.duelCell:focus-visible {
+  outline-offset: -3px;
+  z-index: 2;
+}
+.chessFrame .cedar {
+  background-color: #896140;
+  color: #ffefd1;
+}
+.duelCell.trail {
+  box-shadow: inset 0 0 0 100px #ecd74659;
+}
+.duelCell.selected {
+  box-shadow:
+    inset 0 0 0 3px #fbcb54,
+    inset 0 0 0 100px #edaa4057;
+}
+.duelCell.danger {
+  background: radial-gradient(#e45145, #eb655d55 67%, transparent 72%);
+}
+.duelCell.target::after {
+  content: "";
+  position: absolute;
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: #15594bd9;
+  box-shadow: 0 0 0 1px #fff4c99e;
+}
+.duelCell.target.occupied::after {
+  width: 92%;
+  height: 92%;
+  box-shadow:
+    inset 0 0 0 3px #ac3322,
+    0 0 0 1px #fdd99e;
+  background: none;
+}
+.duelCell small {
+  pointer-events: none;
+  position: absolute;
+  font:
+    bold max(7px, 2.15cqw)/1 Georgia,
+    serif;
+  color: #47260b;
+}
+.chessFrame .cedar small {
+  color: #fff4d5;
+}
+.rowMark {
+  left: 3%;
+  top: 3%;
+}
+.fileMark {
+  right: 4%;
+  bottom: 3%;
+}
+.man {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 91%;
+  aspect-ratio: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 1.5px 1px #2a1d1270);
+}
+.man svg {
+  width: 96%;
+  height: 96%;
+  overflow: visible;
+}
+.lightArmy svg {
+  fill: #fffbee;
+  stroke: #362412;
+}
+.darkArmy svg {
+  fill: #1d2724;
+  stroke: #f0dcb3;
+  stroke-width: 1.55;
+}
+.janggiFrame .man {
+  width: 86%;
+  background: #85512c;
+  clip-path: polygon(
+    29% 0,
+    71% 0,
+    100% 29%,
+    100% 71%,
+    71% 100%,
+    29% 100%,
+    0 71%,
+    0 29%
+  );
+}
+.janggiFrame .man b {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inset: 3% 4% 10%;
+  background: linear-gradient(120deg, #fffbe3, #ead199);
+  clip-path: inherit;
+  font:
+    bold 6.05cqw/1 "Noto Serif CJK KR",
+    "Noto Sans CJK KR",
+    "Malgun Gothic",
+    serif;
+  letter-spacing: 0;
+}
+.janggiFrame .lightArmy {
+  color: #085651;
+}
+.janggiFrame .darkArmy {
+  color: #aa3120;
+}
+.janggiFrame .duelCell.occupied small {
+  display: none;
+}
+.promotion {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: flex;
+  align-content: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #0b2b21cf;
+  backdrop-filter: blur(3px);
+}
+.promotion strong {
+  width: 100%;
+  color: #fff4d5;
+  margin-bottom: 10px;
+}
+.promotion button {
+  padding: 8px 12px;
+  min-height: 44px;
+}
+.tableBody .positionHelp {
+  font-size: 13px;
+  color: #f2dfbe;
+}
+.yutArea {
+  max-width: 640px;
+  grid-template-columns: minmax(0, 1fr) 172px;
+  gap: 16px;
+}
+.yutBoard {
+  position: relative;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  box-shadow:
+    inset 0 0 0 2px #744319,
+    inset 0 0 0 4px #ffc877,
+    inset 0 0 0 7px #a26a39,
+    0 4px 0 #381b10,
+    0 10px 16px #07171190;
+  background:
+    repeating-linear-gradient(4deg, #7354350c 0 1px, transparent 1px 3px),
+    linear-gradient(35deg, #deb472, #ffe5b6 45%, #e4b97e);
+}
+.yutBoard svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+}
+.yutBoard .yutNode {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.yutNode i,
+.yutNode b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #895328;
+  background: #f7e3ba;
+  aspect-ratio: 1;
+  width: 43%;
+  box-shadow: inset 0 0 2px #965422;
+}
+.yutNode.major i {
+  width: 67%;
+  outline: 1px solid #b48249;
+  outline-offset: 2px;
+}
+.yutNode b {
+  width: 77%;
+  font-size: 4cqw;
+  letter-spacing: -0.07em;
+  font-weight: 800;
+  color: white;
+  border: 2px solid #ffefd7;
+  text-shadow: 0 1px 2px #14201e;
+  box-shadow:
+    0 2px 0 #553a21,
+    0 4px 6px #27180b66;
+}
+.yutNode .bluePawn {
+  background: #185976;
+}
+.yutNode .redPawn {
+  background: #ae3b2a;
+}
+.yutNode.ready b {
+  outline: 2px solid #9a651c;
+  outline-offset: 2px;
+}
+.yutNode[aria-pressed="true"] b,
+.yutNode.aim :is(i, b) {
+  outline: 3px solid #fff;
+  box-shadow: 0 0 0 6px #224835;
+}
+.yutNode.aim i {
+  background: #207b5b;
+  width: 52%;
+}
+.throwPanel,
+.throwTray,
+.earned,
+.yutChoices,
+.maidFan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.throwPanel {
+  width: 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+.throwPanel .gold,
+.throwPanel .light {
+  padding: 9px 12px;
+  min-height: 43px;
+  font-size: 14px;
+}
+.throwTray {
+  padding: 9px;
+  gap: 9px;
+}
+.throwTray i {
+  display: block;
+  width: 18px;
+  height: 85px;
+  border-radius: 28%/10%;
+  border: 1px solid #c2955f;
+  box-shadow: 2px 4px 4px #150f0a66;
+  background: linear-gradient(90deg, #714426, #bd8247, #81502d);
+  rotate: calc((var(--offset) - 1.5) * 6deg);
+}
+.throwTray i.flatStick {
+  background: linear-gradient(90deg, #ceb07d, #ffdfaa, #dfbd83);
+  position: relative;
+}
+.flatStick::before,
+.flatStick::after {
+  content: "×";
+  color: #773816;
+  font: bold 17px/1 Georgia;
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.flatStick::before {
+  top: 11%;
+}
+.flatStick::after {
+  bottom: 11%;
+}
+.earned {
+  gap: 5px;
+}
+.earned:empty {
+  display: none;
+}
+.earned button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px 8px;
+  border-radius: 50%;
+  background: #112f28;
+  border: 1px solid #d5b68177;
+  font-size: 14px;
+}
+.earned button[aria-pressed="true"] {
+  background: #f7d7a2;
+  color: #422911;
+}
+.maidFan {
+  max-width: 535px;
+  gap: 12px 6px;
+}
+.maidFan button {
+  flex-direction: column;
+  gap: 5px;
+}
+.maidFan button small {
+  font-variant-numeric: tabular-nums;
+  color: #f7cf88;
+}
+.maidFan .card.back {
+  width: clamp(44px, 10vw, 68px);
+  height: auto;
+  aspect-ratio: 0.72;
+  box-shadow:
+    0 0 0 1px #f8c581,
+    0 3px 0 #b99254,
+    0 6px 9px #0004;
+}
+@media (hover: hover) {
+  .duelCell:not(:disabled):hover {
+    background-color: #ffd685aa;
+  }
+  .maidFan button:not(:disabled):hover {
+    transform: translateY(-8px);
+  }
+  .yutNode:not(:disabled):hover {
+    background: #a56e397d;
+  }
+}
+@media (max-width: 1120px) and (min-width: 906px), (max-width: 710px) {
+  .yutArea {
+    grid-template-columns: 1fr;
+    max-width: 400px;
+  }
+  .throwPanel {
+    flex-direction: row;
+    gap: 8px;
+  }
+  .throwTray {
+    gap: 4px;
+    padding: 3px 7px;
+  }
+  .throwTray i {
+    width: 11px;
+    height: 46px;
+  }
+  .flatStick::before,
+  .flatStick::after {
+    font-size: 10px;
+  }
+  .throwPanel strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .felt[data-cue="roll"] .throwTray i {
+    animation: cast-stick 0.46s ease-out both;
+    animation-delay: calc(var(--offset) * 33ms);
+  }
+  .felt[data-cue="place"] :is(.man.landed, .yutNode.latest b) {
+    animation: seat-man 0.24s ease-out;
+  }
+}
+@keyframes cast-stick {
+  from {
+    transform: translateY(-22px) rotate(-55deg) rotateX(280deg);
+  }
+  70% {
+    transform: translateY(4px);
+  }
+  85% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes seat-man {
+  from {
+    opacity: 0.62;
+    scale: 1.18;
+    translate: 0 -12%;
+  }
+  72% {
+    scale: 0.94;
+  }
+}
+.felt[data-game="janggi"] .dock {
+  position: static;
+  box-shadow: none;
+  background: none;
+  min-height: auto;
+}
+.felt[data-game="janggi"] .dock .turn {
+  display: none;
+}
+.felt[data-game="yut"] .seatTop small {
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.tableBody .privateReceipt {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #ffdfa3;
+}
+.yutNode.major i {
+  background: radial-gradient(circle at 40% 28%, #ffedbe, #d4a46e);
+  box-shadow:
+    inset 0 1px 3px #fff5d4,
+    0 1px 1px #582c14;
+}
+.drawBack {
+  display: block;
+  line-height: 0;
+}
+.maidFan button:active .drawBack {
+  scale: 0.94;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drawBack {
+    animation: draw-fan 0.22s ease-out backwards;
+    animation-delay: calc(var(--ordinal) * 18ms);
+  }
+}
+@keyframes draw-fan {
+  from {
+    opacity: 0;
+    transform: translate(-14px, -8px) rotate(-9deg);
+  }
+}

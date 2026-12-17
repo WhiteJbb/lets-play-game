@@ -1,3 +1,4 @@
+import { expansionBooks } from "./expansion-rulebooks.ts";
 import type { Id } from "../shared/games.ts";
 
 export type RuleBook = {
@@ -10,7 +11,8 @@ export type RuleBook = {
 };
 
 // TABLE NO. 5 rules: written for the current engine, not for commercial variants.
-export const books: Partial<Record<Id, RuleBook>> = {
+export const books: Record<Id, RuleBook> = {
+  ...expansionBooks,
   yacht: {
     setup: [
       "모두 같은 주사위 5개와 각자의 빈 점수판 12칸을 사용해요. 시작하면 입장 순서대로 돌아가요.",

@@ -1,7 +1,7 @@
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
-import { catalog, ids } from "../shared/games.ts";
+import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
 import { friendService } from "./friends.ts";
 import { start } from "./engine.ts";
@@ -349,7 +349,7 @@ export function rooms(
           case "start": {
             if (r.board && !r.board.result) return fail("이미 게임 중이에요.");
             if (
-              r.players.length < catalog[r.game].min ||
+              !playerCounts(r.game).includes(r.players.length) ||
               r.players.some((p) => !p.socket)
             )
               return fail("친구가 더 필요하거나 연결을 기다리는 중이에요.");

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { LockKeyhole, ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName, ranks, suits } from "../shared/games.ts";
@@ -7,6 +7,7 @@ import { Card } from "./cards-art.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { Bone, Pips } from "./art.tsx";
 
+const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 type Play = (key: string) => void;
 function Bid({ moves, move }: { moves: Move[]; move: Play }) {
   const [choice, set] = useState(moves[0].key);
@@ -355,8 +356,11 @@ export function Playfield({
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
-  const simple = t.moves.filter(
-    (m) => !/^(bid|card|put|keep|score|tile):/.test(m.key),
+  const classic = t.duel || t.yut || s.game === "oldmaid";
+  const simple = t.moves.filter((m) =>
+    classic
+      ? m.key === "pass"
+      : !/^(bid|card|put|keep|score|tile):/.test(m.key),
   );
   const roll = t.moves.find((m) => m.key === "roll");
   const dice = t.sheet && !t.dice?.length ? [0, 0, 0, 0, 0] : t.dice;
@@ -386,6 +390,17 @@ export function Playfield({
             <br />
             N° 05
           </span>
+          {classic && (
+            <Suspense fallback={<p>게임판을 준비하는 중…</p>}>
+              <ClassicBoards
+                key={s.rev + ":" + s.me}
+                t={t}
+                s={s}
+                locked={locked}
+                move={move}
+              />
+            </Suspense>
+          )}
           {t.grid && (
             <div className="grid">
               {t.grid.map((n, i) => (
@@ -580,6 +595,11 @@ export function Playfield({
               <strong>{s.players[s.me].name}</strong>
               <small>{t.stats[s.me].value}</small>
             </div>
+            {t.receipt && (
+              <p className="privateReceipt" role="status">
+                {t.receipt}
+              </p>
+            )}
             {t.hand && (
               <Cards
                 hand={t.hand}
@@ -593,7 +613,7 @@ export function Playfield({
             )}
           </div>
         </div>
-        {!inactive && (
+        {!inactive && (!classic || simple.length > 0) && (
           <div className="dock">
             <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
             <fieldset className="buttons" disabled={locked}>

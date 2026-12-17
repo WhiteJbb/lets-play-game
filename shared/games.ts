@@ -119,9 +119,64 @@ export const catalog = {
       "먼저 다 놓으면 승리. 전부 막히면 남은 눈 합이 가장 적은 사람이 이겨요.",
     ],
   },
+  yut: {
+    name: "윷놀이",
+    kind: "보드",
+    min: 2,
+    max: 4,
+    tag: "업고 잡고, 네 말을 먼저 집으로",
+    rules: [
+      "2인전 또는 4인 팀전. 홀수 자리는 청팀, 짝수 자리는 홍팀이에요. 팀마다 말 4개를 함께 움직여요.",
+      "도·개·걸·윷·모는 1~5칸. 윷·모엔 다시 던진 뒤 원하는 순서로 써요. 빽도는 없어요. 위 두 모서리에 멈춰야 다음에 지름길을 고를 수 있어요.",
+      "같은 편은 업고 상대는 잡아요. 도·개·걸로 잡으면 다시 던져요. 오른쪽 아래 출구를 지나간 말 4개면 승리!",
+    ],
+  },
+  oldmaid: {
+    name: "도둑잡기",
+    kind: "카드",
+    min: 3,
+    max: 6,
+    tag: "마지막에 Q를 쥐고 있는 사람은?",
+    rules: [
+      "♥Q를 뺀 51장을 나눠 갖고, 같은 숫자나 글자 두 장씩 자동으로 버려요.",
+      "내 다음 사람의 뒷면 중 한 장을 골라요. 짝이 맞으면 버리고, 손을 비우면 차례에서 빠져요.",
+      "Q 한 장이 남은 한 사람만 패배, 나머지는 모두 승리예요.",
+    ],
+  },
+  chess: {
+    name: "체스",
+    kind: "보드",
+    min: 2,
+    max: 2,
+    tag: "킹을 몰아넣는 결정적인 한 수",
+    rules: [
+      "백부터 내 기물을 누르고 표시된 칸을 골라요. 내 킹을 위험에 두는 수는 불가능해요.",
+      "킹을 룩 쪽으로 두 칸 옮기면 캐슬링. 앙파상은 바로 다음 수만, 끝 줄에 닿은 폰은 퀸·룩·비숍·나이트 중 하나로 승격해요.",
+      "체크를 피할 수 없으면 패배. 스테일메이트·기물 부족·같은 위치 3회·50수 규칙은 자동 무승부예요.",
+    ],
+  },
+  janggi: {
+    name: "장기",
+    kind: "보드",
+    min: 2,
+    max: 2,
+    tag: "포다리를 놓고 궁성을 지켜요",
+    rules: [
+      "초부터 내 기물을 선택해 표시된 교차점으로 옮겨요. 궁과 사는 자기 궁성 안에서 선을 따라 한 칸씩 움직여요.",
+      "마와 상은 중간 길이 막히면 못 움직여요. 포는 다른 기물 하나를 넘어야 하며 포를 넘거나 잡지 못해요.",
+      "외통장군이면 승리. 두 궁이 마주 보고 다음 응수 뒤에도 그대로면 빅장. 빅장·연속 두 번 쉼·같은 위치 3회는 무승부예요.",
+    ],
+  },
 } as const;
 export type Id = keyof typeof catalog;
 export const ids = Object.keys(catalog) as Id[];
+export const playerCounts = (game: Id) =>
+  game === "yut"
+    ? [2, 4]
+    : Array.from(
+        { length: catalog[game].max - catalog[game].min + 1 },
+        (_, i) => catalog[game].min + i,
+      );
 export const suits = ["♣", "♦", "♥", "♠"];
 export const ranks = [
   "A",
@@ -167,6 +222,9 @@ export type TableCue = {
   side?: "left" | "right";
 };
 export type Table = {
+  receipt?: string;
+  duel?: import("./classics.ts").Duel;
+  yut?: import("./classics.ts").YutView;
   cue: TableCue;
   turn: number;
   result?: string;

@@ -4,7 +4,15 @@ import { Yacht, Liar } from "./dice.ts";
 import { Stud } from "./stud.ts";
 import { Shed, Sevens, Hearts, Blackjack } from "./cards.ts";
 import { Domino, Gomoku } from "./boards.ts";
+import { ChessTable } from "./chess.ts";
+import { Janggi } from "./janggi.ts";
+import { Yut } from "./yut.ts";
+import { OldMaid } from "./oldmaid.ts";
 export const start: Record<Id, (names: string[]) => Game> = {
+  yut: (n) => new Yut(n),
+  oldmaid: (n) => new OldMaid(n),
+  chess: (n) => new ChessTable(n),
+  janggi: (n) => new Janggi(n),
   yacht: (n) => new Yacht(n),
   liar: (n) => new Liar(n),
   one: (n) => new Shed(n, true),

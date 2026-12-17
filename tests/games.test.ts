@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { catalog, ids } from "../shared/games.ts";
+import { playerCounts, ids } from "../shared/games.ts";
 import { start } from "../server/engine.ts";
 import { scores, Yacht, Liar } from "../server/dice.ts";
 import { Stud, rank, seven } from "../server/stud.ts";
@@ -12,7 +12,7 @@ import { seq, sum } from "../server/core.ts";
 const players = ["민트", "망고"];
 for (const id of ids) {
   test(id + " · all supported player counts finish by valid actions", () => {
-    for (let count = catalog[id].min; count <= catalog[id].max; count++) {
+    for (const count of playerCounts(id)) {
       const g = start[id](seq(count).map((i) => "player" + i));
       for (let i = 0; !g.result && i < 1500; i++) {
         const view = g.view(g.turn);

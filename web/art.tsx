@@ -132,12 +132,17 @@ const palettes: Partial<Record<Id, [string, string]>> = {
   hearts: ["#e8d8be", "#8a4150"],
   sevens: ["#e9e0cd", "#745c59"],
   eights: ["#e5d9bc", "#615d45"],
+  chess: ["#e6dcc1", "#66543e"],
+  janggi: ["#ebd4b3", "#745540"],
+  yut: ["#e9d7ae", "#825532"],
+  oldmaid: ["#ebd6bc", "#813941"],
   domino: ["#e9dbc0", "#58605a"],
 };
 export function Cover({ id }: { id: Id }) {
   const [bg, accent] = palettes[id] ?? ["#e4d5bb", "#66583f"];
   const cards: Partial<Record<Id, string[]>> = {
     one: ["Q♠", "A♥"],
+    oldmaid: ["Q♣", "Q♦", "Q♠"],
     stud: ["K♦", "K♠", "K♥"],
     blackjack: ["A♠", "J♦"],
     sevens: ["6♣", "7♦", "8♠"],
@@ -173,6 +178,59 @@ export function Cover({ id }: { id: Id }) {
           <Face x={118} y={54} a={14} num={6} size={39} />
         </>
       )}
+      {id === "yut" &&
+        [0, 1, 2, 3].map((i) => (
+          <g
+            key={i}
+            transform={`translate(${65 + i * 20} 48) rotate(${i * 7 - 12})`}
+          >
+            <rect
+              width="15"
+              height="68"
+              rx="6"
+              y="-34"
+              x="-7"
+              fill={i === 1 ? "#bd7539" : "#f8e2ac"}
+              stroke="#834f29"
+            />
+            {i !== 1 && (
+              <path
+                d="M-4 -22L4 -14M-4 -14L4 -22M-4 22L4 14M-4 14L4 22"
+                stroke="#98462e"
+                strokeWidth="2"
+              />
+            )}
+          </g>
+        ))}
+      {id === "chess" && (
+        <path
+          transform="translate(95 47)"
+          fill="#1e382b"
+          d="M-17 16Q-12 11 -11 -5 Q-23 -14 -17 -24 L-4 -17 V-24 H-10 V-30 H-4 V-36 H4 V-30 H10 V-24 H4 V-17 L17 -24 Q23 -14 11 -5 Q12 11 17 16 L20 21 V26 H-20 V21ZM-24 30H24V36H-24Z"
+        />
+      )}
+      {id === "janggi" &&
+        ["楚", "漢"].map((name, i) => (
+          <g
+            key={name}
+            transform={`translate(${68 + i * 54} ${43 + i * 10}) rotate(${i ? 7 : -10})`}
+          >
+            <path
+              d="M-12 -28H12L28 -12V12L12 28H-12L-28 12V-12Z"
+              fill="#fff1ce"
+              stroke="#9f6637"
+              strokeWidth="3"
+            />
+            <text
+              textAnchor="middle"
+              y="12"
+              fontSize="34"
+              fill={i ? "#b63827" : "#145846"}
+            >
+              {name}
+            </text>
+          </g>
+        ))}
       {id === "gomoku" && (
         <g transform="translate(95 47) rotate(-8)">
           {[-32, -16, 0, 16, 32].map((n) => (

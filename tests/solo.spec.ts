@@ -10,7 +10,7 @@ const widthFits = async (p: Page) =>
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
 
-test("solo: real turns, bots, result screen and ten games, with no room or account traffic", async ({
+test("solo: real turns, bots, result screen and all games, with no room or account traffic", async ({
   page,
 }, info) => {
   const gameTraffic: string[] = [];

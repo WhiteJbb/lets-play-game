@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { FlaskConical, RotateCcw, SkipForward } from "lucide-react";
-import { catalog, ids } from "../shared/games.ts";
+import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { start } from "../server/engine.ts";
 import type { Game } from "../server/core.ts";
@@ -12,12 +12,6 @@ import type { RoomViewProps } from "./room.tsx";
 import "./debug.css";
 
 const names = ["민트", "망고", "누리", "모카", "여울", "유자"];
-const playerCounts = (game: Id) =>
-  Array.from(
-    { length: catalog[game].max - catalog[game].min + 1 },
-    (_, i) => catalog[game].min + i,
-  );
-
 function sampleMove(game: Id, board: Game) {
   const table = board.view(board.turn);
   if (game === "yacht") {
@@ -27,6 +21,15 @@ function sampleMove(game: Id, board: Game) {
   }
   if (game === "blackjack" && table.hand && total(table.hand) >= 16)
     return table.moves.find((m) => m.key === "stand");
+  if (game === "chess" || game === "janggi") {
+    const choices = table.moves.filter((m) => m.key.startsWith("put:"));
+    const captures = choices.filter(
+      (m) => table.duel?.pieces[Number(m.key.split(":")[2])],
+    );
+    const options = captures.length ? captures : choices;
+    if (options.length)
+      return options[Math.floor(Math.random() * options.length)];
+  }
   return table.moves[0];
 }
 
@@ -85,7 +88,7 @@ export function Debug({
     message("");
     setModel({
       game: next,
-      count: Math.min(range.max, Math.max(range.min, count)),
+      count: playerCounts(next).find((n) => n >= count) ?? range.max,
       rev: rev + 1,
     });
   }

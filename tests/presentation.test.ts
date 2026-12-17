@@ -25,6 +25,7 @@ test("masked counts are safe fields, never extra opponents' cards or dice", () =
         assert.equal(limited.dice, undefined);
         if (
           [
+            "oldmaid",
             "one",
             "hearts",
             "eights",

@@ -81,7 +81,7 @@ function Home({
             <br />
             다섯 번째 테이블.
           </h1>
-          <p>친구들과 둘러앉아 즐기는 열 가지 테이블 게임.</p>
+          <p>친구들과 둘러앉아 즐기는 {ids.length}가지 테이블 게임.</p>
           <a className="heroCta" href="#entry">
             {joining ? "방 코드로 입장" : "새 테이블 열기"}
             <ArrowRight size={15} />

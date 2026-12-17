@@ -13,7 +13,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { outcomeLabels, rewards } from "../shared/account.ts";
-import { catalog, ids } from "../shared/games.ts";
+import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { Cover } from "./art.tsx";
 import { Playfield } from "./playfield.tsx";
@@ -100,7 +100,13 @@ function Roster({ s, send }: { s: Snapshot; send: Send }) {
               {!p.online
                 ? "복귀 대기 중"
                 : (s.table?.stats[i].value ??
-                  (s.host === i ? "방장" : "참여자"))}
+                  (s.game === "yut"
+                    ? i % 2 === 0
+                      ? "청팀"
+                      : "홍팀"
+                    : s.host === i
+                      ? "방장"
+                      : "참여자"))}
             </span>
           </div>
           {!p.online && !s.table && s.me === s.host && (
@@ -138,7 +144,9 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
   const activeCue = event?.id === s.rev ? event : undefined;
   const mine = s.host === me,
     g = catalog[game];
-  const more = g.min - players.length;
+  const more =
+    (playerCounts(game).find((n) => n >= players.length) ?? g.max) -
+    players.length;
   const missing = players.some((p) => !p.online);
   const active = t && !t.result;
   const cancel = () => {

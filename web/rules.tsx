@@ -6,6 +6,7 @@ import type { Id } from "../shared/games.ts";
 
 const Reader = lazy(() => import("./rulebook-dialog.tsx"));
 export const seats = (id: Id) => {
+  if (id === "yut") return "2인 / 4인";
   const { min, max } = catalog[id];
   return (min === max ? min : min + "–" + max) + "인";
 };
