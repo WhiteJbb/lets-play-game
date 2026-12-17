@@ -16,11 +16,13 @@ export function SeatAvatar({
   preview,
   className = "",
   label,
+  playSeat,
 }: {
   avatar?: string | null;
   preview?: string;
   className?: string;
   label?: string;
+  playSeat?: number;
 }) {
   const source = preview?.startsWith("blob:") ? preview : avatarPath(avatar);
   const [failed, setFailed] = useState<string>();
@@ -28,6 +30,8 @@ export function SeatAvatar({
   return (
     <span
       className={"seatAvatar " + className}
+      data-play-seat-avatar={playSeat !== undefined || undefined}
+      data-seat-token={playSeat}
       data-avatar-kind={picture ? "photo" : "person"}
       aria-hidden={label ? undefined : true}
       role={label ? "img" : undefined}

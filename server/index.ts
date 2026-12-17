@@ -1,10 +1,8 @@
 import express from "express";
+import { serveBuildAssets } from "./static-assets.ts";
 import { createApp, listen } from "./app.ts";
 const { app, server, stop } = createApp();
-app.use(
-  "/assets",
-  express.static("dist/assets", { maxAge: "1y", immutable: true }),
-);
+app.use("/assets", serveBuildAssets("dist/assets"));
 app.use(express.static("dist"));
 listen(server);
 

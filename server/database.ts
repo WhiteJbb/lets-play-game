@@ -2,7 +2,7 @@ import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
 import { avatarSchema, avatarStore } from "./avatars.ts";
 import { rankStore } from "./rank-store.ts";
-import { rankSchema } from "./rank-schema.ts";
+import { rankSchema, rankSettlementSchema } from "./rank-schema.ts";
 import type { RankCanonical } from "../shared/rank.ts";
 import { friendStore, friendSchema } from "./friend-store.ts";
 import { DatabaseSync } from "node:sqlite";
@@ -46,6 +46,7 @@ const revisions = [
   friendSchema,
   rankSchema,
   avatarSchema,
+  rankSettlementSchema,
 ];
 
 export type MatchRecord = {
@@ -150,8 +151,27 @@ export function openDatabase(path: string) {
     friends,
     avatars: avatarStore(db),
     rank,
+    stageRank: rank.stage,
+    finishRank: (id: string) => rank.finishStaged(id, recordInside),
     settleRank(match: MatchRecord, official: RankCanonical) {
-      rank.settle(match.id, match.endedAt, official, () => recordInside(match));
+      rank.stage(match, official);
+      rank.finishStaged(match.id, recordInside);
+    },
+    recoverRankResults(live?: ReadonlySet<string>) {
+      let failed = 0;
+      for (const row of db
+        .prepare(
+          "SELECT match_id FROM rank_settlement_queue ORDER BY ended,match_id",
+        )
+        .all()) {
+        if (live?.has(String(row.match_id))) continue;
+        try {
+          rank.finishStaged(String(row.match_id), recordInside);
+        } catch {
+          failed++;
+        } // Keep the row; never void or discard evidence.
+      }
+      return failed;
     },
     adminStatus,
     bootstrapAdmin(username: string, password: string): BootstrapResult {

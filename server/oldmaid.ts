@@ -28,6 +28,9 @@ export class OldMaid extends Game {
     );
     this.advance(-1);
   }
+  override seatFinished(seat: number) {
+    return this.hands[seat]?.length === 0;
+  }
   private advance(previous: number) {
     const remaining = seq(this.n)
       .map((i) => (previous + 1 + i) % this.n)

@@ -19,6 +19,7 @@ import type {
   RankTitle,
   RankVersus,
 } from "../shared/rank.ts";
+import type { MatchRecord } from "./database.ts";
 import type { FriendStore } from "./friend-store.ts";
 import {
   RANK_BASE,
@@ -137,6 +138,27 @@ function addPair(v: RankVersus, outcome: RankPairOutcome) {
   return next;
 }
 
+// Preserve the v4 hash format for receipts already written on earlier versions.
+function evidence(canonical: RankCanonical) {
+  const seats = [...canonical.results].sort((a, b) => a.seat - b.seat);
+  const units = canonical.units
+    .map((u) => ({ ...u, seats: [...u.seats].sort((a, b) => a - b) }))
+    .sort((a, b) => a.seats[0] - b.seats[0]);
+  const hash = createHash("sha256")
+    .update(
+      JSON.stringify({
+        shape: canonical.shape,
+        units,
+        seats: seats.map((s) => ({
+          ...s,
+          proof: [...new Set(s.proof ?? [])].sort(),
+        })),
+      }),
+    )
+    .digest("hex");
+  return { seats, units, hash };
+}
+
 export function rankStore(
   db: DatabaseSync,
   tx: <T>(run: () => T) => T,
@@ -176,7 +198,7 @@ export function rankStore(
   }
   function voidInternal(id: string, reason: string, at: number) {
     const result = prepare(
-      "UPDATE rank_matches SET status='void', void_reason=?,ended=? WHERE id=? AND status='started'",
+      "UPDATE rank_matches SET status='void', void_reason=?,ended=? WHERE id=? AND status='started' AND NOT EXISTS(SELECT 1 FROM rank_settlement_queue q WHERE q.match_id=rank_matches.id)",
     ).run(reason, at, id);
     if (result.changes)
       prepare("DELETE FROM rank_locks WHERE match_id=?").run(id);
@@ -577,6 +599,55 @@ export function rankStore(
       title.push("journey-family");
     return title;
   }
+  // Separate fsynced intake from settlement: a failed XP/legacy write must
+  // roll back the ledger, but not the authoritative finish that players saw.
+  function stage(match: MatchRecord, official: RankCanonical) {
+    tx(() => {
+      const m = getMatch(match.id);
+      if (!m || m.game !== match.game) throw Error("rank match mismatch");
+      const lineup = json<Line[]>(m.lineup);
+      if (
+        m.policy !== RANK_POLICY ||
+        !Number.isSafeInteger(match.endedAt) ||
+        !validCanonical(official, lineup.length, m.division === "team") ||
+        match.players.length !== lineup.length ||
+        match.players.some(
+          (p, i) =>
+            p.userId !== lineup[i].userId ||
+            !["win", "loss", "draw"].includes(p.outcome),
+        )
+      )
+        throw Error("invalid settlement evidence");
+      const { seats, units, hash } = evidence(official);
+      if (m.status === "void") throw Error("rank match already void");
+      if (m.status === "final") {
+        if (m.result_hash !== hash) throw Error("rank result conflict");
+        return;
+      }
+      const packed = JSON.stringify({
+        shape: official.shape,
+        units,
+        results: seats,
+      });
+      const outcomes = JSON.stringify(match.players.map((p) => p.outcome));
+      const row = prepare(
+        "SELECT canonical,outcomes FROM rank_settlement_queue WHERE match_id=?",
+      ).get(match.id);
+      if (row) {
+        // The first timestamp is authoritative, even on a later/reordered retry.
+        if (
+          evidence(json<RankCanonical>(String(row.canonical))).hash !== hash ||
+          row.outcomes !== outcomes
+        )
+          throw Error("rank result conflict");
+        return;
+      }
+      prepare(
+        "INSERT INTO rank_settlement_queue(match_id,ended,canonical,outcomes) VALUES(?,?,?,?)",
+      ).run(match.id, match.endedAt, packed, outcomes);
+    });
+  }
+
   /** Results, legacy record, Elo, H2H, titles and XP share this writer transaction. */
   function settle(
     id: string,
@@ -590,22 +661,7 @@ export function rankStore(
       const lineup = json<Line[]>(m.lineup);
       if (!validCanonical(canonical, lineup.length, m.division === "team"))
         throw Error("bad ranking evidence");
-      const seats = [...canonical.results].sort((a, b) => a.seat - b.seat);
-      const units = canonical.units
-        .map((u) => ({ ...u, seats: [...u.seats].sort((a, b) => a - b) }))
-        .sort((a, b) => a.seats[0] - b.seats[0]);
-      const hash = createHash("sha256")
-        .update(
-          JSON.stringify({
-            shape: canonical.shape,
-            units,
-            seats: seats.map((s) => ({
-              ...s,
-              proof: [...new Set(s.proof ?? [])].sort(),
-            })),
-          }),
-        )
-        .digest("hex");
+      const { seats, units, hash } = evidence(canonical);
       if (m.status === "final") {
         if (m.result_hash !== hash) throw Error("rank result conflict");
         return;
@@ -806,7 +862,35 @@ export function rankStore(
         "UPDATE rank_matches SET status='final',result_hash=?,shape=?,ended=?,result_version=1 WHERE id=?",
       ).run(hash, canonical.shape, endedAt, id);
       prepare("DELETE FROM rank_locks WHERE match_id=?").run(id);
+      prepare("DELETE FROM rank_settlement_queue WHERE match_id=?").run(id);
     });
+  }
+  // Another process may already have consumed an item. settle()'s in-lock
+  // status/hash check makes a concurrent or repeated replay a no-op.
+  function finishStaged(id: string, legacy: (match: MatchRecord) => void) {
+    const row = prepare(`SELECT q.ended,q.canonical,q.outcomes,m.game,m.lineup
+      FROM rank_settlement_queue q JOIN rank_matches m ON m.id=q.match_id
+      WHERE q.match_id=?`).get(id);
+    if (!row) {
+      if (getMatch(id)?.status === "final") return;
+      throw Error("rank finish not staged");
+    }
+    const outcomes = json<MatchRecord["players"][number]["outcome"][]>(
+      String(row.outcomes),
+    );
+    const endedAt = Number(row.ended);
+    const match: MatchRecord = {
+      id,
+      game: row.game as Id,
+      endedAt,
+      players: json<Line[]>(String(row.lineup)).map((p, i) => ({
+        userId: p.userId,
+        outcome: outcomes[i],
+      })),
+    };
+    settle(id, endedAt, json<RankCanonical>(String(row.canonical)), () =>
+      legacy(match),
+    );
   }
   function personal(
     id: string,
@@ -1014,7 +1098,8 @@ export function rankStore(
   }
   return {
     begin,
-    settle,
+    stage,
+    finishStaged,
     personal,
     seatBadge,
     profile,

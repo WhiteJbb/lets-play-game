@@ -207,6 +207,9 @@ export class NightMarket extends Game {
       text,
     });
   }
+  override seatFinished(seat: number) {
+    return this.bankrupt[seat] === true;
+  }
   #finish() {
     this.phase = "done";
     this.#auction = undefined;

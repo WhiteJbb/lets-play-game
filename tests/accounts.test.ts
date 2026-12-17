@@ -377,7 +377,7 @@ test(
     try {
       assert.equal(
         inspect.prepare("PRAGMA user_version").get()!.user_version,
-        5,
+        6,
       );
       const hashes = inspect.prepare("SELECT password FROM users").all();
       assert.equal(new Set(hashes.map((v) => v.password)).size, 2);

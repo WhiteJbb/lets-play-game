@@ -23,6 +23,8 @@ export function createApp(
   const db = openDatabase(
     options.dbPath ?? process.env.DB_PATH ?? "./data/hanpan.sqlite",
   );
+  if (db.recoverRankResults())
+    console.error("TABLE NO. 5: 일부 확정 전적의 정산을 재시도합니다.");
   let avatarAccess: (viewer: number, owner: number) => boolean = () => false;
   const auth = accounts(
     app,
@@ -39,7 +41,9 @@ export function createApp(
     recordUnrankedCompatibility: db.recordUnrankedCompatibility,
     contacts: db.friends,
     rank: db.rank,
-    settleRank: db.settleRank,
+    stageRank: db.stageRank,
+    finishRank: db.finishRank,
+    recoverRankResults: db.recoverRankResults,
   });
   avatarAccess = canSeeAvatar;
   const maintenance = setInterval(() => {
@@ -54,8 +58,11 @@ export function createApp(
     server,
     stop: async () => {
       clearInterval(maintenance);
-      await stop();
-      db.close();
+      try {
+        await stop();
+      } finally {
+        db.close();
+      }
     },
   };
 }

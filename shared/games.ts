@@ -264,6 +264,23 @@ export type TableCue = {
   actor?: number;
   side?: "left" | "right";
 };
+// Only a completed Stud showdown has public best-five evidence. An uncontested
+// pot never carries cards here (not even the surviving player's).
+export type StudVerdict =
+  | { kind: "uncontested" }
+  | {
+      kind: "showdown";
+      hands: { seat: number; cards: number[] }[];
+      decision:
+        | { kind: "tie" }
+        | {
+            kind: "comparison";
+            title: string;
+            shared?: string;
+            first: { seat: number; value: string };
+            second: { seat: number; value: string };
+          };
+    };
 export type BlackjackState = "playing" | "held" | "bust";
 export type Table = {
   market?: import("./market.ts").MarketView;
@@ -304,7 +321,7 @@ export type Table = {
   last?: number;
   chain?: Tile[];
   tiles?: Tile[];
-  stud?: { street: number; pot: number };
+  stud?: { street: number; pot: number; verdict?: StudVerdict };
   lanes?: number[][];
   count?: number;
   // Staging metadata is derived only from visible cards and public actions.
@@ -331,13 +348,14 @@ export type Snapshot = {
   rev: number;
   me: number;
   host: number;
-  players: { name: string; online: boolean; avatar?: string }[];
+  players: { name: string; online: boolean; avatar?: string; departed?: boolean; finished?: boolean }[];
   // Private to this viewer: mutual friend accounts already in this waiting room.
   seatedFriends?: string[];
   table?: Table;
   boardVersion?: number;
   cardHints?: boolean;
   notice?: string;
+  confirmingResult?: true;
   record?: { outcome: Outcome; saved: boolean };
   rank?: import("./rank.ts").RankRoom;
   rankResult?: import("./rank.ts").RankPersonalResult;
@@ -377,6 +395,7 @@ export type Reply = {
   error?: string;
   entryIssue?: EntryIssue;
   reauth?: boolean;
+  recoveredName?: string;
   token?: string;
   code?: string;
 };

@@ -21,6 +21,7 @@ import {
   YachtScene,
 } from "./table-scenes.tsx";
 
+import { SeatAvatar } from "./seat-avatar.tsx";
 import { SuitPicker } from "./suit-picker.tsx";
 import { YachtScorebook } from "./yacht-scorebook.tsx";
 import "./card-table.css";
@@ -220,18 +221,11 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
             }
           >
             <div className="seatTop">
-              <span
-                className="seatNumber"
-                aria-hidden="true"
-                data-seat-token={i}
-                data-play-seat-avatar
-              >
-                {[...player.name][0]}
-              </span>
+              <SeatAvatar avatar={player.avatar} className="seatNumber" playSeat={i} />
               <div className="playSeatIdentity">
                 <strong title={player.name}>{player.name}</strong>
                 <span className="playSeatMeta">
-                  <small>{player.online ? stat.value : "연결 끊김"}</small>
+                  <small>{player.departed ? "플레이 완료 · 나감" : player.online ? stat.value : "연결 끊김"}</small>
                   {active && (
                     <span className="playSeatTurn" aria-label="현재 차례">
                       차례
@@ -398,9 +392,7 @@ export function Playfield({
   const selfSeat = (
     <div className={"selfSeat " + (mine ? "selfActive" : "")}>
       <div className="selfTag">
-        <span data-seat-token={s.me} data-play-seat-avatar aria-hidden="true">
-          {[...s.players[s.me].name][0]}
-        </span>
+        <SeatAvatar avatar={s.players[s.me].avatar} playSeat={s.me} />
         <strong>
           <span
             className={s.game === "one" ? "oneSelfName" : "playSelfName"}

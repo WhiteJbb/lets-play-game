@@ -114,6 +114,9 @@ export class JourneyCity extends Game {
   private id(kind: string) {
     return `J-${kind}-${++this.serial}`;
   }
+  override seatFinished(seat: number) {
+    return this.players[seat]?.retired === true;
+  }
   private active() {
     return this.players[this.turn];
   }

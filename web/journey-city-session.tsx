@@ -632,7 +632,7 @@ export default function JourneyCitySession({
                   <span className="journeyPlayerStatus">
                     <span>
                       {p.retired
-                        ? "은퇴"
+                        ? s.players[p.seat]?.departed ? "은퇴 · 나감" : "은퇴"
                         : s.players[p.seat]?.online === false
                           ? "연결 끊김"
                           : (p.job?.title ?? "진로 선택 전")}

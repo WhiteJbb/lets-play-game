@@ -63,3 +63,12 @@ CREATE TABLE IF NOT EXISTS rank_preferences(
  title TEXT
 ) STRICT;
 `;
+
+// v6 is additive. Do not serialize rooms, nicknames, hands, or session data.
+// Compatibility outcomes are positional and use the immutable v4 lineup.
+export const rankSettlementSchema = `
+CREATE TABLE IF NOT EXISTS rank_settlement_queue(
+ match_id TEXT PRIMARY KEY REFERENCES rank_matches(id) ON DELETE CASCADE,
+ ended INTEGER NOT NULL, canonical TEXT NOT NULL, outcomes TEXT NOT NULL
+) STRICT;
+`;

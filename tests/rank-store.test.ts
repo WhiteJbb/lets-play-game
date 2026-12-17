@@ -230,7 +230,7 @@ test("existing v3 bytes are not rewritten; legacy result is visible separately w
   const db = openDatabase(file.path);
   const raw = new DatabaseSync(file.path);
   try {
-    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 5);
+    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 6);
     assert.deepEqual(
       {
         ...raw
@@ -289,13 +289,14 @@ test("KST boundary, immutable begin RP, hidden placement and atomic rollback/ret
     assert.match(competing ?? "", /이미 다른 방/);
     const result = winnerOnly(2, 0);
     result.results[0].proof = ["one-last-card"];
+    check.exec(
+      "CREATE TRIGGER fail_final BEFORE INSERT ON matches BEGIN SELECT RAISE(ABORT,'post-ranking writer failure'); END",
+    );
     assert.throws(
-      () =>
-        db.rank.settle(id, kstBoundary + 5, result, () => {
-          throw Error("post-ranking writer failure");
-        }),
+      () => finish(db, id, "one", users, result, kstBoundary + 5),
       /post-ranking/,
     );
+    check.exec("DROP TRIGGER fail_final");
     for (const table of [
       "rank_results",
       "rank_xp",

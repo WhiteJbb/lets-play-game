@@ -27,6 +27,8 @@ interface Player {
   token: string;
   socket?: string;
   left?: number;
+  // A departed finisher keeps their original index until the engine is discarded.
+  departed?: boolean;
   userId?: number;
   sessionKey?: string;
 }
@@ -70,7 +72,9 @@ export function rooms(
     recordUnrankedCompatibility,
     contacts,
     rank,
-    settleRank,
+    stageRank,
+    finishRank,
+    recoverRankResults,
     grace = 120000,
     invitationMs,
   }: {
@@ -79,7 +83,9 @@ export function rooms(
     record: Database["record"];
     recordUnrankedCompatibility: Database["recordUnrankedCompatibility"];
     rank: Database["rank"];
-    settleRank: Database["settleRank"];
+    stageRank: Database["stageRank"];
+    finishRank: Database["finishRank"];
+    recoverRankResults: Database["recoverRankResults"];
     grace?: number;
     invitationMs?: number;
   },
@@ -94,15 +100,14 @@ export function rooms(
   });
   const friends = friendService(auth, contacts, invitationMs);
   const list = new Map<string, Room>();
-  const pending = new Map<
-    string,
-    {
-      record: MatchRecord;
-      room: Room;
-      official?: RankCanonical;
-      mark?: "practice" | "untracked";
-    }
-  >();
+  type Pending = {
+    record: MatchRecord;
+    room: Room;
+    official?: RankCanonical;
+    mark?: "practice" | "untracked";
+    staged?: boolean;
+  };
+  const pending = new Map<string, Pending>();
   const voidPending = new Map<string, string>();
   function voidRecord(id: string, reason: string) {
     try {
@@ -173,15 +178,16 @@ export function rooms(
       return;
     }
   };
-  const persist = (
-    result: MatchRecord,
-    official?: RankCanonical,
-    mark?: "practice" | "untracked",
-  ) => {
+  const persist = (item: Pending) => {
     try {
-      if (official) settleRank(result, official);
-      else if (mark) recordUnrankedCompatibility(result, mark);
-      else record(result);
+      if (item.official) {
+        if (!item.staged) {
+          stageRank(item.record, item.official);
+          item.staged = true;
+        }
+        finishRank(item.record.id);
+      } else if (item.mark) recordUnrankedCompatibility(item.record, item.mark);
+      else record(item.record);
       return true;
     } catch {
       return false;
@@ -227,10 +233,11 @@ export function rooms(
       : match.users.some((id) => id === undefined)
         ? "practice"
         : "untracked";
-    match.saved = persist(completed, official, mark);
+    const item: Pending = { record: completed, room: r, official, mark };
+    match.saved = persist(item);
     if (!match.saved) {
       console.error("TABLE NO. 5: 전적 저장 실패, 재시도 예정");
-      pending.set(match.id, { record: completed, room: r, official, mark });
+      pending.set(match.id, item);
     }
   };
   const boardTimers = new Map<
@@ -295,10 +302,16 @@ export function rooms(
   const send = (r: Room) => {
     scheduleBoard(r);
     if (!r.board || r.boardVersion === r.rev) friends.roomChanged(r);
+    const item = r.match && pending.get(r.match.id);
+    // If even the intake write failed, do not publish a winner or uncovered
+    // cards. A durable but unsettled finish may show the game result, not RP.
+    const confirming = !!item?.official && !item.staged;
     const identities = r.players.map(activeIdentity);
-    const players = r.players.map((p) => ({
+    const players = r.players.map((p, seat) => ({
       name: p.name,
       online: !!p.socket,
+      ...(r.board && !r.board.result && r.board.seatFinished?.(seat) && { finished: true }),
+      ...(p.departed && { departed: true }),
     }));
     const authenticatedPlayers = players.map((player, i) => {
       const id = identities[i];
@@ -320,13 +333,17 @@ export function rooms(
             !r.board && p.userId !== undefined
               ? friends.seatedFriends(r, p.userId)
               : undefined,
-          table: withoutCardHints(r.game, r.board?.view(me), r.cardHints),
+          table: confirming
+            ? undefined
+            : withoutCardHints(r.game, r.board?.view(me), r.cardHints),
+          confirmingResult: confirming || undefined,
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
           rank: viewRank(r, rankViewer),
           rankResult: savePersonal(r, rankViewer),
           record:
+            !confirming &&
             r.match?.ledger &&
             r.match?.users[me] !== undefined &&
             outcome &&
@@ -345,16 +362,34 @@ export function rooms(
         : r.players.find((p) => p.userId !== undefined));
     if (account) r.host = account;
   };
+  const pruneDeparted = (r: Room) => {
+    r.players = r.players.filter((p) => !p.departed);
+  };
   const drop = (r: Room, p: Player) => {
     if (!list.has(r.code) || !r.players.includes(p)) return;
     const active = !!r.board && !r.board.result;
+    if (active && r.board?.seatFinished?.(r.players.indexOf(p))) {
+      // The engine, rank ledger and match users all refer to the opening seat
+      // indices. Keep them stable, but revoke every route back into this seat.
+      if (p.departed) return;
+      p.departed = true;
+      p.socket = undefined;
+      p.left = undefined;
+      p.sessionKey = undefined;
+      p.token = "";
+      transfer(r);
+      r.notice = p.name + " 님이 먼저 나갔어요. 남은 참가자는 계속 플레이해요.";
+      r.rev++;
+      send(r);
+      return;
+    }
     const voided =
       active && r.match?.ledger
         ? "참가자가 돌아오지 않아 판을 종료했어요. 공식 기권 결과가 없어 점수와 보상은 반영하지 않았어요."
         : undefined;
     if (voided && r.match) voidRecord(r.match.id, voided);
     resetReady(r);
-    r.players = r.players.filter((x) => x !== p);
+    r.players = r.players.filter((x) => x !== p && !x.departed);
     if (!r.players.some((p) => p.userId !== undefined)) {
       list.delete(r.code);
       stopTimer(r);
@@ -427,12 +462,29 @@ export function rooms(
           console.error("TABLE NO. 5: 친구 목록 정리 실패");
         }
         for (const [id, item] of pending) {
-          if (!persist(item.record, item.official, item.mark)) break;
+          const wasStaged = item.staged;
+          if (!persist(item)) {
+            if (!wasStaged && item.staged && item.room.match?.id === id)
+              send(item.room);
+            // A blocked SQLite writer can already wait for its busy timeout.
+            // Yield to live games; rotate a bad item instead of starving later ones.
+            pending.delete(id);
+            pending.set(id, item);
+            break;
+          }
           pending.delete(id);
           if (item.room.match?.id === id) {
             item.room.match.saved = true;
             send(item.room);
           }
+        }
+        try {
+          if (recoverRankResults(new Set(pending.keys())))
+            console.error(
+              "TABLE NO. 5: 복구하지 못한 확정 전적이 남아 있어요.",
+            );
+        } catch {
+          console.error("TABLE NO. 5: 확정 전적 복구 대기 중");
         }
       }
     },
@@ -480,7 +532,7 @@ export function rooms(
       if (!seat) {
         if (m.kind === "resume") {
           const r = list.get(m.code ?? ""),
-            p = r?.players.find((p) => p.token === m.token);
+            p = r?.players.find((p) => !p.departed && p.token === m.token);
           if (!r || !p)
             return fail("복귀할 자리가 없어요. 방에 다시 입장해 주세요.");
           if (p.userId !== undefined && p.userId !== user?.id)
@@ -489,6 +541,10 @@ export function rooms(
                 "이 자리에 입장했던 계정으로 다시 로그인하면 복귀할 수 있어요.",
               reauth: true,
             };
+          if (p.left !== undefined && Date.now() - p.left >= grace)
+            return fail("복귀 시간이 지났어요. 다음 판에 다시 참여해 주세요.");
+          // During a fast reload, the old transport may not have closed yet.
+          // Only this authenticated token path may hand an occupied seat over.
           return enter(r, p);
         }
         if (
@@ -499,6 +555,26 @@ export function rooms(
           return fail("먼저 입장해 주세요.");
         if (m.kind === "create" && !user)
           return fail("로그인한 계정만 방을 만들 수 있어요.");
+        const joiningRoom = m.kind === "join" ? list.get(m.code ?? "") : undefined;
+        if (m.kind === "join" && !joiningRoom)
+          return fail("방을 찾지 못했어요. 코드를 확인해 주세요.", "roomCode");
+        if (joiningRoom) {
+          const own = user && joiningRoom.players.find((player) => player.userId === user.id);
+          if (own) {
+            if (own.departed)
+              return fail("이미 이 판에서 나왔어요. 다음 대기실에서 다시 참여해 주세요.", "roomCode");
+            if (own.socket)
+              return fail("다른 탭에서 이미 플레이 중이에요. 그 탭으로 돌아가 주세요.", "roomCode");
+            if (own.left === undefined || Date.now() - own.left >= grace)
+              return fail("복귀 시간이 지났어요. 다음 판에 다시 참여해 주세요.", "roomCode");
+            // Account ID comes only from the verified session, never from the
+            // nickname, code or caller. Synchronously consume this vacant seat.
+            own.token = randomBytes(24).toString("hex");
+            return { ...enter(joiningRoom, own), recoveredName: own.name };
+          }
+          if (joiningRoom.board)
+            return fail("게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.", "roomCode");
+        }
         const name =
           typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
         if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}]/u.test(name))
@@ -532,7 +608,7 @@ export function rooms(
         const r =
           invited && user
             ? friends.invitedRoom(user, m.invitation)
-            : list.get(m.code ?? "");
+            : joiningRoom;
         if (!r || list.get(r.code) !== r)
           return invited
             ? fail(friends.invalid)
@@ -742,6 +818,8 @@ export function rooms(
               voidRecord(r.match.id, "정상 종료 전에 판이 중단됐어요.");
             r.board = undefined;
             r.match = undefined;
+            pruneDeparted(r);
+            transfer(r);
             resetReady(r);
             break;
           case "remove": {
@@ -821,6 +899,11 @@ export function rooms(
       unsubscribe();
       unsubscribeAvatar();
       await io.close();
+      // Last opportunity to journal an in-memory finish. A confirmed journal
+      // survives stop() even if its ledger writer remains unavailable.
+      for (const item of pending.values()) persist(item);
+      if ([...pending.values()].some((item) => item.official && !item.staged))
+        throw Error("저장소에 기록할 수 없어 경기 결과를 확정하지 못했어요.");
       rank.stop();
     },
   };

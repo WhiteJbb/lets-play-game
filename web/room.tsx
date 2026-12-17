@@ -209,6 +209,7 @@ export function Room({
     (playerCounts(game).find((n) => n >= players.length) ?? g.max) -
     players.length;
   const missing = players.some((p) => !p.online);
+  const reconnectingSeats = players.filter((p) => !p.online && !p.departed);
   const active = t && !t.result;
   const cardHints = s.cardHints !== false;
   const canChangeHints =
@@ -248,7 +249,9 @@ export function Room({
     send({ kind: "start" });
   };
   const leave = () => {
-    if (!active || confirm("나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
+    if (!active || confirm(players[me]?.finished
+      ? "이번 판에서 할 일이 모두 끝났어요. 지금 나가도 남은 참가자는 계속 플레이해요. 나갈까요?"
+      : "나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
       send({ kind: "leave" });
   };
   const waitingReady = rankAllowed;
@@ -335,6 +338,12 @@ export function Room({
       <span>나가기</span>
     </button>
   );
+  if (s.confirmingResult)
+    return (
+      <div className="roomStage" role="status">
+        <p>경기 결과를 확인하고 있어요. 연결이 복구되면 자동으로 반영돼요.</p>
+      </div>
+    );
   return (
     <div
       ref={screen.ref}
@@ -420,13 +429,18 @@ export function Room({
           다시 연결하고 있어요. 자리는 그대로예요.
         </div>
       )}
-      {missing && (
+      {reconnectingSeats.length > 0 && (
         <div className="warn">
           연결이 끊긴 자리는 2분 동안 남겨 둬요.{" "}
           {active
-            ? "돌아오지 않으면 이 판이 종료돼요."
+            ? reconnectingSeats.some((p) => !p.finished)
+              ? "진행할 차례가 남은 참가자가 돌아오지 않으면 이 판이 종료돼요."
+              : "이미 플레이를 마친 자리라 남은 참가자는 계속할 수 있어요."
             : "그 안에 돌아오지 않으면 자리가 비워져요."}
         </div>
+      )}
+      {t?.result && players.some((p) => p.departed) && (
+        <div className="warn">먼저 나간 참가자도 이번 판 결과에 포함돼요. 다음 판은 대기실에서 남은 인원으로 시작해 주세요.</div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}
       <main

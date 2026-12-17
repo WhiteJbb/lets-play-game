@@ -92,11 +92,12 @@ export function useSession() {
           // the seat without redirecting the visible page back into the match.
           if (msg.kind !== "resume" || homeRoom() !== reply.code)
             history.replaceState(null, "", roomUrl(reply.code));
-          if (msg.name) {
+          const seatName = reply.recoveredName ?? msg.name;
+          if (seatName) {
             try {
               localStorage.setItem(
                 "hanpan.name",
-                msg.name.trim().normalize("NFC"),
+                seatName.trim().normalize("NFC"),
               );
             } catch {
               // Playing is still possible when local preferences are blocked.

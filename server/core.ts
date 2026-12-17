@@ -84,6 +84,8 @@ export abstract class Game {
   stats(f: (i: number) => Omit<Stat, "name">) {
     return this.names.map((name, i) => ({ name, ...f(i) }));
   }
+  // True only when this seat can never be required to act again in this match.
+  seatFinished?(seat: number): boolean;
   timeoutAt?(): number | undefined;
   expire?(now: number): boolean;
   acceptsConcurrent?(seat: number, key: string): boolean;

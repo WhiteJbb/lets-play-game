@@ -762,7 +762,7 @@ function PlayerRail({
                   </span>
                   <small>
                     {view.bankrupt[i]
-                      ? "파산 · 관전"
+                      ? p.departed ? "파산 · 나감" : "파산 · 관전"
                       : !p.online
                         ? "재접속 대기"
                         : current

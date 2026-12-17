@@ -149,7 +149,7 @@ export function EntryDialog({
           className="entryHost"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!locked && name.trim()) joinOrCreate();
+            if (!locked && (name.trim() || (joining && !guest))) joinOrCreate();
           }}
         >
           <label>
@@ -163,7 +163,7 @@ export function EntryDialog({
               data-entry-focus={joining ? "" : undefined}
               maxLength={10}
               placeholder="이 방에서 쓸 이름"
-              required
+              required={!joining || guest}
               value={name}
               onChange={(e) => changeName(e.target.value)}
             />
@@ -173,7 +173,8 @@ export function EntryDialog({
               {error}
             </p>
           )}
-          <button className="sheetAction" disabled={locked || !name.trim()}>
+          {joining && !guest && <small>연결이 끊겼다면 닉네임 없이도 원래 자리로 돌아갈 수 있어요.</small>}
+          <button className="sheetAction" disabled={locked || (!name.trim() && (!joining || guest))}>
             {joining ? <DoorOpen size={17} /> : <ArrowRight size={17} />}
             {busy
               ? joining

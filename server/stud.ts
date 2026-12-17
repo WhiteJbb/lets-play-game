@@ -1,3 +1,4 @@
+import type { StudVerdict } from "../shared/games.ts";
 import { action, deck, Game, seq, sum, val } from "./core.ts";
 
 export const classes = [
@@ -47,12 +48,87 @@ export function rank(cards: number[]) {
   const kickers = straight ? [wheel ? 5 : a.v] : groups.map((g) => g.v);
   return category * base + sum(kickers.map((v, i) => v * 15 ** (4 - i)));
 }
-export function seven(cards: number[]) {
-  let score = 0;
+// The numeric score is the existing payout order. Keep its winning subset
+// rather than inventing a second, presentation-only poker evaluator.
+function bestFive(cards: number[]) {
+  let score = -1;
+  let best: number[] = [];
   for (let i = 0; i < 7; i++)
-    for (let j = i + 1; j < 7; j++)
-      score = Math.max(score, rank(cards.filter((_, k) => k !== i && k !== j)));
-  return score;
+    for (let j = i + 1; j < 7; j++) {
+      const subset = cards.filter((_, k) => k !== i && k !== j);
+      const candidate = rank(subset);
+      if (candidate > score) {
+        score = candidate;
+        best = subset;
+      }
+    }
+  const category = Math.floor(score / base);
+  const ranks = seq(5)
+    .map((i) => Math.floor(score / 15 ** (4 - i)) % 15)
+    .filter(Boolean);
+  // Put the combination before its kickers. A is low only in a five-high straight.
+  const straight = category === 4 || category === 8;
+  const order = (c: number) =>
+    straight
+      ? -(ranks[0] === 5 && val(c) === 14 ? 1 : val(c))
+      : ranks.indexOf(val(c));
+  return {
+    score,
+    category,
+    ranks,
+    cards: best.sort((a, b) => order(a) - order(b)),
+  };
+}
+export const seven = (cards: number[]) => bestFive(cards).score;
+const face = (n: number) =>
+  (({ 14: "A", 13: "K", 12: "Q", 11: "J" }) as Record<number, string>)[n] ??
+  String(n);
+const ordinal = ["첫", "두", "세", "네", "다섯"];
+function compareStud(
+  first: ReturnType<typeof bestFive> & { seat: number },
+  second: ReturnType<typeof bestFive> & { seat: number },
+) {
+  const result = (title: string, a: string, b: string, shared?: string) => ({
+    kind: "comparison" as const,
+    title,
+    shared,
+    first: { seat: first.seat, value: a },
+    second: { seat: second.seat, value: b },
+  });
+  if (first.category !== second.category)
+    return result(
+      "족보 순위",
+      classes[first.category],
+      classes[second.category],
+    );
+  const i = first.ranks.findIndex((v, i) => v !== second.ranks[i]);
+  const group = [
+    [],
+    ["페어"],
+    ["높은 페어", "낮은 페어"],
+    ["트리플"],
+    [],
+    [],
+    ["트리플", "페어"],
+    ["포카드"],
+    [],
+  ][first.category];
+  const a = face(first.ranks[i]),
+    b = face(second.ranks[i]);
+  const combination =
+    i > 0 && first.category === 1
+      ? face(first.ranks[0]) + " 원 페어"
+      : classes[first.category];
+  if (first.category === 8 || first.category === 4)
+    return result("가장 높은 카드", a, b, combination);
+  const title =
+    group[i] ??
+    (group.length
+      ? ordinal[i - group.length] + " 번째 키커"
+      : i
+        ? ordinal[i] + " 번째 높은 카드"
+        : "가장 높은 카드");
+  return result(title, a, b, combination);
 }
 export class Stud extends Game {
   stock = deck();
@@ -65,6 +141,7 @@ export class Stud extends Game {
   raises = 0;
   reveal = false;
   final: string[] = [];
+  verdict?: StudVerdict;
   constructor(names: string[]) {
     super(names);
     const low = seq(this.n).sort(
@@ -85,9 +162,25 @@ export class Stud extends Game {
   }
   finish() {
     this.reveal = this.active.length > 1;
-    const ranks = this.hands.map((h, i) =>
-      this.folded[i] ? -1 : this.reveal ? seven(h) : 0,
+    // Never evaluate a mucked hand for public evidence.
+    const shown = this.reveal
+      ? this.active
+          .map((seat) => ({ seat, ...bestFive(this.hands[seat]) }))
+          .sort((a, b) => b.score - a.score || a.seat - b.seat)
+      : [];
+    const ranks = this.hands.map((_, i) =>
+      this.folded[i] ? -1 : (shown.find((h) => h.seat === i)?.score ?? 0),
     );
+    this.verdict = !this.reveal
+      ? { kind: "uncontested" }
+      : {
+          kind: "showdown",
+          hands: shown.map(({ seat, cards }) => ({ seat, cards })),
+          decision:
+            shown[0].score === shown[1].score
+              ? { kind: "tie" }
+              : compareStud(shown[0], shown[1]),
+        };
     this.final = ranks.map((r) =>
       r < 0 ? "폴드" : this.reveal ? classes[Math.floor(r / base)] : "단독",
     );
@@ -165,7 +258,11 @@ export class Stud extends Game {
         ? "최종 칩"
         : this.street + "번째 카드 · 팟 " + this.pot + "칩",
       hand: this.hands[me],
-      stud: { street: this.street, pot: this.pot },
+      stud: {
+        street: this.street,
+        pot: this.pot,
+        ...(this.verdict && { verdict: this.verdict }),
+      },
       stats: this.stats((i) => ({
         value:
           this.chips[i] +

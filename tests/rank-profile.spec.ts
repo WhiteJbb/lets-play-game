@@ -82,15 +82,26 @@ function seedHistory(dbPath: string) {
         rank: seat === winner ? 1 : null,
         outcome: seat === winner ? "win" : "loss",
       }));
-      writer.rank.settle(id, startedAt + 1, {
-        shape: "winnerOnly",
-        units: results.map(({ seat, rank }) => ({
-          group: rank === 1 ? 1 : 2,
-          rank,
-          seats: [seat],
-        })),
-        results,
-      });
+      writer.settleRank(
+        {
+          id,
+          game: "one",
+          endedAt: startedAt + 1,
+          players: IDs.map((userId, seat) => ({
+            userId,
+            outcome: seat === winner ? "win" : "loss",
+          })),
+        },
+        {
+          shape: "winnerOnly",
+          units: results.map(({ seat, rank }) => ({
+            group: rank === 1 ? 1 : 2,
+            rank,
+            seats: [seat],
+          })),
+          results,
+        },
+      );
     }
   } finally {
     writer.close();

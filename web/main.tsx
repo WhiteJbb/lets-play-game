@@ -185,7 +185,7 @@ function Home({
     initiator.current = codeEl.current;
     previousError.current = "";
     const draft = cleanName(name);
-    if (draft) {
+    if (draft || username) {
       setSubmitted("quick");
       send({ kind: "join", code: parsed, name: draft });
     } else {
@@ -198,7 +198,7 @@ function Home({
     if (
       retained ||
       !entry ||
-      !nickname ||
+      (!nickname && !(entry.type === "join" && username)) ||
       locked ||
       (entry.type === "game" && !username)
     )
