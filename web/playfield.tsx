@@ -19,6 +19,8 @@ import {
   tableLabels,
 } from "./table-scenes.tsx";
 
+import { SuitPicker } from "./suit-picker.tsx";
+
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 type Play = (key: string) => void;
 function Bid({ moves, move }: { moves: Move[]; move: Play }) {
@@ -324,10 +326,11 @@ export function Playfield({
   const name = s.players[t.turn].name;
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
   const classic = t.duel || t.yut || s.game === "oldmaid";
+  const suitMoves = t.moves.filter((m) => m.key.startsWith("suit:"));
   const simple = t.moves.filter((m) =>
     classic
       ? m.key === "pass"
-      : !/^(bid|card|put|keep|score|tile):/.test(m.key),
+      : !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
   const inactive = !!t.result;
@@ -414,17 +417,25 @@ export function Playfield({
           </div>
         </div>
         {!inactive && (!classic || simple.length > 0) && (
-          <div className="dock">
+          <div
+            className="dock"
+            data-choose-suit={suitMoves.length || undefined}
+          >
             <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
             <fieldset className="buttons" disabled={locked}>
               {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
+              {!!suitMoves.length && (
+                <SuitPicker
+                  moves={suitMoves}
+                  locked={locked}
+                  move={move}
+                  focus={cue?.kind === "play" && cue.actor === s.me}
+                />
+              )}
               {simple.map((m) => (
                 <button
                   key={m.key}
                   data-action={m.key.split(":")[0]}
-                  data-suit={
-                    m.key.startsWith("suit:") ? m.key.slice(-1) : undefined
-                  }
                   className={
                     ["fold", "stand", "doubt", "draw"].includes(m.key)
                       ? "light"
@@ -436,7 +447,7 @@ export function Playfield({
                   {m.label}
                 </button>
               ))}
-              {mine && !simple.length && !bids.length && (
+              {mine && !simple.length && !bids.length && !suitMoves.length && (
                 <span>
                   {t.sheet
                     ? "점수를 선택하세요"

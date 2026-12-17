@@ -122,10 +122,6 @@
 .roomStage .play .dock .turn {
   white-space: nowrap;
 }
-.roomStage .play .dock button[data-suit="1"],
-.roomStage .play .dock button[data-suit="2"] {
-  color: #852e41;
-}
 .scenePlaque {
   display: flex;
   align-items: center;
