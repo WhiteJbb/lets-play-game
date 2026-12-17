@@ -1,0 +1,212 @@
+/* Yut board: one cream wooden field, burned-in track, and a quiet throw tray. */
+.roomStage .felt[data-game="yut"] .yutArea {
+  max-width: min(765px, 100%);
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 217px);
+  column-gap: 15px;
+}
+.roomStage .felt[data-game="yut"] .yutBoard {
+  background:
+    url("./media/materials/board-maple.webp") center / cover,
+    #e8c995;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 2px #b48c61,
+    inset 0 0 0 5px #6c442e,
+    0 3px 0 #4d3123,
+    0 8px 14px #1a241c8c;
+}
+.felt[data-game="yut"] .yutBoard > svg {
+  background: none;
+}
+.yutTrackOuter,
+.yutTrackInner,
+.yutDirection {
+  fill: none;
+  stroke: #6d452d;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.yutTrackOuter {
+  stroke-width: 0.83;
+}
+.yutTrackInner {
+  stroke-width: 0.57;
+  stroke: #825737;
+}
+.yutDirection {
+  stroke-width: 0.63;
+}
+.yutGate {
+  fill: #543623;
+  font-size: 3.4px;
+  font-weight: 800;
+}
+.felt[data-game="yut"] .yutBoard .yutRouteInk {
+  stroke: #175444;
+  stroke-width: 1.55;
+  opacity: 1;
+}
+.roomStage .felt[data-game="yut"] .yutNode i {
+  width: 41%;
+  border-color: #725035;
+  background: radial-gradient(circle at 33% 27%, #fff1d2, #e6c994);
+  box-shadow: 0 1px 1px #5f3c2b5c;
+}
+.roomStage .felt[data-game="yut"] .yutNode.major i {
+  width: 61%;
+  outline: 1px solid #795439;
+  outline-offset: 2px;
+}
+.roomStage .felt[data-game="yut"] .yutNode.aim i {
+  width: 63%;
+  background: #225844;
+  outline: 2px solid #fff4cf;
+  box-shadow: 0 0 0 4px #17392d;
+}
+.felt[data-game="yut"] .yutNode.aim b {
+  outline: 3px double #fff1ba;
+}
+.felt[data-game="yut"] .yutNode:focus-visible {
+  outline: 3px solid #773a2c;
+  outline-offset: -4px;
+}
+.felt[data-game="yut"] .throwPanel {
+  border: 0;
+  background: #24362b;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #9a7d57;
+  padding: 9px 10px;
+  flex-wrap: nowrap;
+  justify-content: center;
+}
+.felt[data-game="yut"] .throwStation {
+  width: 100%;
+  color: #ffebc9;
+}
+.felt[data-game="yut"] .throwStation > small {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.felt[data-game="yut"] .yutThrow {
+  width: 100%;
+  position: relative;
+  display: block;
+  overflow: clip;
+  min-height: 0;
+  aspect-ratio: 1.42;
+  isolation: isolate;
+  margin-block: 3px;
+  border-radius: 11px;
+  border: 4px solid #775238;
+  padding: 0;
+  background:
+    repeating-linear-gradient(58deg, #ded1a218 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 52% 43%, #465342, #29382d);
+  box-shadow:
+    inset 0 0 0 1px #a28050,
+    inset 0 3px 15px #141d15ad,
+    0 2px #1a2218;
+}
+.yutThrowCanvas,
+.yutThrowStill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.yutThrowStill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8%;
+}
+.yutThrow[data-yut-renderer="webgl"] .yutThrowStill {
+  visibility: hidden;
+}
+.felt[data-game="yut"] .yutThrowStill > i {
+  flex: 0 0 11%;
+  height: 73%;
+  border-radius: 30% / 8%;
+  border-color: #9a713a;
+  box-shadow: 0 3px 4px #111b13;
+}
+.felt[data-game="yut"] .yutThrowStill .flatStick {
+  background:
+    url("./media/materials/board-maple.webp") center / auto 100%,
+    #edca99;
+}
+.felt[data-game="yut"] .yutThrowStill .flatStick::before,
+.felt[data-game="yut"] .yutThrowStill .flatStick::after {
+  content: "";
+  inset: 42% 19% auto;
+  height: 2%;
+  background: #8b603a;
+  box-shadow:
+    0 4px #8b603a,
+    0 8px #8b603a;
+}
+.felt[data-game="yut"] .yutThrowStill .flatStick::after {
+  display: none;
+}
+.felt[data-game="yut"] .throwPanel .gold {
+  background: #f3dbad;
+  color: #332819;
+  border-color: #ad8551;
+}
+.felt[data-game="yut"] .throwPanel .gold:hover:not(:disabled) {
+  background: #ffe9c2;
+}
+.felt[data-game="yut"] .yutHome > div {
+  padding-block: 6px;
+}
+@media (max-width: 710px), (min-width: 906px) and (max-width: 1120px) {
+  .roomStage .felt[data-game="yut"] .yutArea {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .felt[data-game="yut"] .throwPanel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center;
+    padding: 6px 8px;
+    gap: 5px 7px;
+  }
+  .felt[data-game="yut"] .throwStation {
+    grid-column: 1 / -1;
+    gap: 8px;
+    grid-template-columns: minmax(111px, 132px) max-content;
+    justify-content: center;
+  }
+  .felt[data-game="yut"] .throwPanel > :is(.gold, .light) {
+    grid-column: 2;
+    justify-self: end;
+    white-space: nowrap;
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  .felt[data-game="yut"] .throwPanel .earned {
+    grid-row: 2;
+    grid-column: 1;
+    gap: 4px;
+  }
+  .felt[data-game="yut"] .throwPanel .earned:empty {
+    display: none;
+  }
+  .felt[data-game="yut"] .throwPanel .yutChoices {
+    grid-column: 1 / -1;
+  }
+  .felt[data-game="yut"] .throwPanel[data-station="roll"] > .gold {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .felt[data-game="yut"] .throwStation > small {
+    display: none;
+  }
+  .felt[data-game="yut"] .yutThrow {
+    margin-block: 0;
+    aspect-ratio: 1.72;
+    border-width: 3px;
+  }
+  .felt[data-game="yut"] .throwStation > strong {
+    justify-self: start;
+  }
+}
