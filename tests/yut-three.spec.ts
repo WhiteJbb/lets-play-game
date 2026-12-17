@@ -1,3 +1,4 @@
+import { swipeYut } from "./yut-input.ts";
 import { test, expect, chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -79,7 +80,7 @@ test("3D Yut throws, lands all matching server faces and stays mounted across re
       ["0000", "모"],
       ["1010", "개"],
     ]) {
-      await btn(page, "윷 던지기").press("Enter");
+      await swipeYut(page);
       await expect(canvas).toHaveAttribute("data-test-tosses", String(++toss));
       await expect(canvas).toHaveAttribute("data-yut-facing", faces);
       await expect(tray.locator("..")).toContainText(name);
@@ -142,11 +143,11 @@ test("Yut uses four useful flat sticks and reachable controls on reduced-motion 
   const tray = page.locator(".yutThrow");
   await expect(tray).toHaveAttribute("data-yut-renderer", "flat");
   await expect(tray.locator("canvas")).toHaveCount(0);
-  await btn(page, "윷 던지기").press("Enter");
+  await swipeYut(page);
   await expect(tray.locator("i.flatStick")).toHaveCount(4);
-  await btn(page, "윷 던지기").press("Enter");
+  await swipeYut(page);
   await expect(tray.locator("i.roundStick")).toHaveCount(4);
-  await btn(page, "윷 던지기").press("Enter");
+  await swipeYut(page);
   await expect(tray).toHaveAttribute("aria-label", "평평한 면 2개");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,

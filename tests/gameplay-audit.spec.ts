@@ -1,3 +1,4 @@
+import { swipeYut } from "./yut-input.ts";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { ids } from "../shared/games.ts";
 import type { Id } from "../shared/games.ts";
@@ -211,7 +212,7 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     while (
       (await p.locator(".fieldTop strong").textContent())?.includes("던지세요")
     )
-      await button(p, "윷 던지기").press("Enter");
+      await swipeYut(p);
     await button(p, /^새 말 꺼내기/).click();
     await measure();
     await p.locator(".yutChoices button").first().click();

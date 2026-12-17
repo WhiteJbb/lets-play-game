@@ -125,11 +125,20 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
         .getByRole("button", { name: "전체 화면 종료", exact: true })
         .click();
     }
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.getByRole("button", { name: "전체 화면", exact: true }).click();
     const turn = page.locator(".roomStage main");
     const revision = await turn.getAttribute("data-revision");
+    const fallback = page.getByRole("button", { name: "동작 없이 던지기" });
+    for (const target of [roll, fallback]) {
+      await target.focus();
+      await expect(target).toBeFocused();
+      await target.press("Enter");
+      await target.press("Space");
+      await expect(turn).toHaveAttribute("data-revision", revision!);
+    }
+    await expect(page.getByText(/Enter 또는 Space/)).toHaveCount(0);
     const bounds = await box(roll);
     const center = {
       x: bounds.x + bounds.width * 0.45,
@@ -157,7 +166,7 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
     await expect(turn).toHaveAttribute("data-revision", revision!);
     if (process.env.YUT_PLAY_COMBINED_CAPTURE)
       await page.screenshot({
-        path: info.outputPath("yut-swipe-armed-1440.png"),
+        path: info.outputPath("yut-swipe-armed-1280.png"),
       });
     await page.mouse.up();
     await expect(turn).not.toHaveAttribute("data-revision", revision!);
@@ -166,10 +175,6 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
     );
     await expect(tray.locator(".yutThrowStill > i")).toHaveCount(4);
     await expect(tray).toBeInViewport({ ratio: 0.99 });
-    await start(page);
-    const keyboardRev = await turn.getAttribute("data-revision");
-    await roll.press("Space");
-    await expect(turn).not.toHaveAttribute("data-revision", keyboardRev!);
   } finally {
     await page.close();
   }

@@ -1,3 +1,4 @@
+import { swipeYut } from "./yut-input.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const button = (page: Page, label: string) =>
@@ -254,7 +255,7 @@ test("a tall fullscreen Yut board grows while its separate finish gate stays vis
     const beforeMove = await stage(page)
       .locator("main")
       .getAttribute("data-revision");
-    await button(page, "윷 던지기").press("Enter");
+    await swipeYut(page);
     await expect(stage(page).locator("main")).not.toHaveAttribute(
       "data-revision",
       beforeMove!,

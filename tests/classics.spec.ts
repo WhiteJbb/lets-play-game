@@ -1,3 +1,4 @@
+import { swipeYut } from "./yut-input.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -107,7 +108,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await expect(a.getByLabel("팀별 완주")).toContainText("0/4");
     do {
       const rev = await a.locator("main").getAttribute("data-revision");
-      await btn(a, "윷 던지기").press("Enter");
+      await swipeYut(a);
       await expect(a.locator("main")).not.toHaveAttribute(
         "data-revision",
         rev!,

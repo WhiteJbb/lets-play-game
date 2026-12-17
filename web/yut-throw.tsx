@@ -301,9 +301,8 @@ export function YutThrow({
             onLostPointerCapture={cancelDrag}
             onKeyDown={(event) => {
               if (event.key === "Escape") cancelDrag();
-            }}
-            onClick={(event) => {
-              if (event.detail === 0) fire();
+              if (event.key === "Enter" || event.key === " ")
+                event.preventDefault();
             }}
           >
             <span aria-hidden="true">
@@ -314,12 +313,18 @@ export function YutThrow({
       </div>
       {onThrow && (
         <div className="yutGrabHelp">
-          <small id={hint}>잡아 위로 밀고 놓기 · Enter 또는 Space</small>
+          <small id={hint}>잡아 위로 밀고 놓기</small>
           <button
             type="button"
             className="yutAlternateThrow"
             disabled={locked || sending}
-            onClick={() => fire()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ")
+                event.preventDefault();
+            }}
+            onClick={(event) => {
+              if (event.detail > 0) fire();
+            }}
           >
             동작 없이 던지기
           </button>
