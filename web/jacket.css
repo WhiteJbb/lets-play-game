@@ -1,0 +1,309 @@
+/* The lineup shares a binding size, not a cover template. Printed motifs and
+   the games' actual objects are layered as inline vectors, not downloaded art. */
+.gameJacket {
+  --jacket: #325846;
+  --foil: #f2dcaa;
+  position: relative;
+  display: block;
+  isolation: isolate;
+  aspect-ratio: 1.095;
+  width: 100%;
+  overflow: hidden;
+  color: var(--foil);
+  background: var(--jacket);
+  border-radius: 4px;
+  box-shadow:
+    inset 4px 0 #0004,
+    inset -3px 0 #fff3,
+    0 4px 4px #3e2e1b3b;
+  transition:
+    transform 150ms ease,
+    filter 150ms ease;
+  container-type: inline-size;
+}
+.jacketInk {
+  position: absolute;
+  inset: 5%;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--foil), transparent 68%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.jacketBrand {
+  font:
+    700 clamp(8px, 5.1cqw, 16px)/1 Georgia,
+    serif;
+  letter-spacing: 0.11em;
+  position: absolute;
+  inset: 7% 8% auto;
+  text-align: center;
+  z-index: 2;
+}
+.jacketBrand sup {
+  font-style: italic;
+  text-decoration: underline;
+}
+.jacketTitle {
+  position: absolute;
+  inset: 24% 6% auto;
+  text-align: center;
+  color: var(--foil);
+  white-space: nowrap;
+  font:
+    700 clamp(18px, 15.6cqw, 52px)/0.81 Georgia,
+    serif;
+  letter-spacing: -0.065em;
+  text-shadow: 0 1px 2px #0008;
+  z-index: 2;
+}
+.jacketTitle span {
+  display: block;
+  font-size: 0.59em;
+  line-height: 1.04;
+  letter-spacing: 0.06em;
+}
+.jacketMotif {
+  position: absolute;
+  inset: 48% 0 0;
+  width: 100%;
+  overflow: hidden;
+}
+.jacketMotif svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent !important;
+  filter: drop-shadow(2px 5px 3px #0005);
+  scale: 1.16;
+}
+.jacketMotif svg > g:first-child {
+  display: none;
+}
+.gameJacket[data-game="yacht"] {
+  --jacket: #2e5540;
+  --foil: #f2e3be;
+  background-image: radial-gradient(
+    ellipse at 50% 75%,
+    #759b664d 0 32%,
+    transparent 32%
+  );
+}
+.gameJacket[data-game="yacht"] .jacketInk {
+  border-radius: 45% 45% 3px 3px / 24% 24% 3px 3px;
+}
+.gameJacket[data-game="one"] {
+  --jacket: #973f33;
+  --foil: #ffe0a0;
+}
+.gameJacket[data-game="one"] .jacketInk {
+  align-items: start;
+  transform: rotate(-6deg) scale(0.99);
+  box-shadow:
+    0 0 0 5px #aa533e,
+    0 0 0 6px #e29b7377;
+}
+.gameJacket[data-game="one"] .jacketTitle {
+  inset: 26% auto auto 10%;
+  font-style: italic;
+}
+.gameJacket[data-game="one"] .jacketMotif {
+  inset: 31% auto 0 13%;
+  width: 122%;
+  transform: rotate(10deg);
+}
+.gameJacket[data-game="stud"] {
+  --jacket: #402e26;
+  --foil: #efc180;
+}
+.gameJacket[data-game="stud"] .jacketTitle {
+  font-size: 10cqw;
+  inset-block-start: 24%;
+  letter-spacing: 0.02em;
+}
+.gameJacket[data-game="stud"] .jacketTitle span {
+  font-size: 1.38em;
+}
+.gameJacket[data-game="stud"] .jacketInk {
+  background: linear-gradient(
+    105deg,
+    transparent 13%,
+    #c7995c21 13% 14%,
+    transparent 14%,
+    transparent 86%,
+    #c7995c21 86% 87%,
+    transparent 87%
+  );
+}
+.gameJacket[data-game="blackjack"] {
+  --jacket: #142f28;
+  --foil: #ebdcac;
+}
+.gameJacket[data-game="blackjack"] .jacketInk {
+  background: repeating-radial-gradient(
+    ellipse at 80% 85%,
+    #d3bf7a36 0 1px,
+    transparent 1px 8px
+  );
+}
+.gameJacket[data-game="blackjack"] .jacketTitle {
+  inset: 28% auto auto 8%;
+  transform: skew(-6deg);
+  font-size: 13cqw;
+}
+.gameJacket[data-game="blackjack"] .jacketMotif {
+  inset: 32% auto 0 19%;
+  width: 120%;
+}
+.gameJacket[data-game="liar"] {
+  --jacket: #733f49;
+  --foil: #f9deb0;
+}
+.gameJacket[data-game="liar"] .jacketTitle {
+  inset-block-start: 20%;
+  font-style: italic;
+}
+.gameJacket[data-game="liar"] .jacketInk {
+  background: radial-gradient(
+    ellipse at 50% 94%,
+    #3d2125 0 55%,
+    transparent 56%
+  );
+}
+.gameJacket[data-game="gomoku"] {
+  --jacket: #c99f60;
+  --foil: #312a25;
+}
+.gameJacket[data-game="gomoku"] .jacketInk {
+  border: 0;
+  background-image:
+    repeating-linear-gradient(0deg, #73553630 0 1px, transparent 1px 13%),
+    repeating-linear-gradient(90deg, #73553630 0 1px, transparent 1px 13px);
+}
+.gameJacket[data-game="gomoku"] .jacketTitle {
+  font-size: 12.5cqw;
+  text-shadow: none;
+}
+.gameJacket[data-game="gomoku"] .jacketTitle span {
+  background: #e5c58d;
+  width: max-content;
+  margin: 0.3em auto 0;
+  padding: 2px 5px;
+}
+.gameJacket[data-game="hearts"] {
+  --jacket: #802739;
+  --foil: #fce7c1;
+}
+.gameJacket[data-game="hearts"] .jacketInk {
+  border-radius: 42% 42% 0 0;
+  border-width: 3px 1px 0;
+  background: radial-gradient(circle, #e8987770, transparent 70%);
+}
+.gameJacket[data-game="hearts"] .jacketTitle {
+  font-size: 13cqw;
+  font-style: italic;
+}
+.gameJacket[data-game="hearts"] .jacketTitle span {
+  font-size: 0.45em;
+}
+.gameJacket[data-game="sevens"] {
+  --jacket: #324a66;
+  --foil: #ffe8c1;
+}
+.gameJacket[data-game="sevens"] .jacketTitle {
+  font-size: 12cqw;
+  letter-spacing: 0.04em;
+}
+.gameJacket[data-game="sevens"] .jacketTitle span {
+  position: absolute;
+  top: -0.12em;
+  left: 0;
+  opacity: 0.42;
+  color: #eaad73;
+  font-size: 5em;
+  z-index: -1;
+}
+.gameJacket[data-game="sevens"] .jacketMotif {
+  inset-block-start: 39%;
+}
+.gameJacket[data-game="eights"] {
+  --jacket: #5c5c36;
+  --foil: #f2edbb;
+}
+.gameJacket[data-game="eights"] .jacketInk {
+  background: conic-gradient(
+    from -0.25turn at 53% 94%,
+    transparent 0 16%,
+    #e1c77d2e 16% 22%,
+    transparent 22% 26%,
+    #e1c77d2e 26% 32%,
+    transparent 32%
+  );
+}
+.gameJacket[data-game="eights"] .jacketTitle {
+  font-size: 13cqw;
+  transform: rotate(-9deg);
+}
+.gameJacket[data-game="domino"] {
+  --jacket: #315559;
+  --foil: #f6deb1;
+}
+.gameJacket[data-game="domino"] .jacketInk {
+  border-style: dashed;
+}
+.gameJacket[data-game="domino"] .jacketTitle {
+  inset-block-start: 22%;
+  font-size: 12.3cqw;
+  letter-spacing: -0.04em;
+}
+.gameJacket[data-game="domino"] .jacketTitle span {
+  font-size: 0.38em;
+}
+.gameJacket[data-game="yut"] {
+  --jacket: #a55937;
+  --foil: #ffecaf;
+  background-image: radial-gradient(closest-side, #e5a56c58, transparent);
+}
+.gameJacket[data-game="oldmaid"] {
+  --jacket: #56387a;
+  --foil: #f6e0b9;
+}
+.gameJacket[data-game="oldmaid"] .jacketInk {
+  border-radius: 50% 50% 4% 4%;
+}
+.gameJacket[data-game="chess"] {
+  --jacket: #303638;
+  --foil: #f4e9d8;
+  background-image: repeating-conic-gradient(#fff1 0% 25%, transparent 0% 50%);
+  background-size: 25% 25%;
+}
+.gameJacket[data-game="chess"] .jacketTitle {
+  font-size: 14cqw;
+}
+.gameJacket[data-game="janggi"] {
+  --jacket: #345066;
+  --foil: #f6dfaf;
+}
+.gameJacket[data-game="janggi"] .jacketInk {
+  background-image:
+    linear-gradient(45deg, transparent 49%, #dab78849 49% 51%, transparent 51%),
+    linear-gradient(-45deg, transparent 49%, #dab78849 49% 51%, transparent 51%);
+}
+.gameJacket[data-game="janggi"] .jacketTitle {
+  font-size: 13cqw;
+}
+
+.gameJacket[data-game="chess"] .jacketMotif svg > path {
+  fill: #e0cd9f;
+  stroke: #7e7052;
+  stroke-width: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gameJacket {
+    transition: none;
+  }
+}

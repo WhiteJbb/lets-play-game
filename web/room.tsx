@@ -17,7 +17,7 @@ import {
 import { outcomeLabels, rewards } from "../shared/account.ts";
 import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
-import { Cover } from "./art.tsx";
+import { Jacket } from "./jacket.tsx";
 import { Playfield } from "./playfield.tsx";
 import { between } from "./cues.ts";
 import type { ActiveCue } from "./cues.ts";
@@ -29,6 +29,7 @@ import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
 import "./room-fullscreen.css";
+import "./waiting-room.css";
 type Send = (m: Request) => void;
 function Share({ code }: { code: string }) {
   const [notice, show] = useState("");
@@ -123,6 +124,17 @@ function Roster({ s, send }: { s: Snapshot; send: Send }) {
           )}
         </div>
       ))}
+      {Array.from(
+        { length: catalog[s.game].max - s.players.length },
+        (_, i) => (
+          <div className="seat seatOpen" key={"open:" + i}>
+            <span className="openToken" aria-hidden="true">
+              {String(s.players.length + i + 1).padStart(2, "0")}
+            </span>
+            <span>빈 자리</span>
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -308,37 +320,50 @@ export function Room({
             move={(key) => send({ kind: "move", key })}
           />
         ) : (
-          <section className="lounge">
-            <div className="preview">
-              <Cover id={game} />
+          <section className="lounge waitingDesk">
+            <div className="waitingJacket">
+              <Jacket game={game} />
             </div>
-            <h2>{more > 0 ? "친구를 초대해 보세요" : "한 판 시작할까요?"}</h2>
-            <p>
-              {g.tag} · {seats(game)}
-            </p>
-            {mine && !solo && (
-              <label>
-                게임 변경
-                <select
-                  value={game}
-                  disabled={locked}
-                  onChange={(e) =>
-                    send({ kind: "choose", game: e.target.value as Id })
-                  }
-                >
-                  {ids.map((id) => (
-                    <option
-                      key={id}
-                      value={id}
-                      disabled={catalog[id].max < players.length}
-                    >
-                      {catalog[id].name} · {seats(id)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {next}
+            <div className="waitingGuide">
+              <span className="waitingProgress">
+                {players.length} / {g.max}명 착석
+              </span>
+              <h2>
+                {missing
+                  ? "친구가 돌아오는 중"
+                  : more > 0
+                    ? "자리를 채워 주세요"
+                    : "테이블이 준비됐어요"}
+              </h2>
+              <p>
+                {more > 0 && !solo
+                  ? "위의 초대 링크를 보내 친구를 불러요."
+                  : g.tag}
+              </p>
+              {mine && !solo && (
+                <label>
+                  게임 변경
+                  <select
+                    value={game}
+                    disabled={locked}
+                    onChange={(e) =>
+                      send({ kind: "choose", game: e.target.value as Id })
+                    }
+                  >
+                    {ids.map((id) => (
+                      <option
+                        key={id}
+                        value={id}
+                        disabled={catalog[id].max < players.length}
+                      >
+                        {catalog[id].name} · {seats(id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {next}
+            </div>
           </section>
         )}
         <aside className="panel rosterPanel">

@@ -1,15 +1,24 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ArrowRight, DoorOpen, Gamepad2, Users, UserRound } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  DoorOpen,
+  Gamepad2,
+  Users,
+  UserRound,
+} from "lucide-react";
 import { useAccount } from "./account-model.ts";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request } from "../shared/games.ts";
-import { Cover } from "./art.tsx";
+import { Jacket } from "./jacket.tsx";
 import { invite, useSession } from "./session.ts";
 import { Rules, seats } from "./rules.tsx";
 import { Brand } from "./brand.tsx";
 import "./style.css";
 import "./lobby.css";
+import "./collection.css";
 import heroWide from "./media/room05-1120.webp";
 import heroSmall from "./media/room05-640.webp";
 
@@ -26,13 +35,29 @@ const Waiting = () => (
     테이블을 준비하고 있어요…
   </div>
 );
+function Edition({ game }: { game: Id }) {
+  return (
+    <>
+      <Jacket game={game} />
+      <span className="editionCaption">
+        <strong>{catalog[game].name}</strong>
+        <span>
+          <Users aria-hidden size={14} />
+          {seats(game)}
+        </span>
+      </span>
+    </>
+  );
+}
 function Home({
   send,
   locked,
+  busy,
   username,
 }: {
   send: Send;
   locked: boolean;
+  busy: boolean;
   username?: string;
 }) {
   const [id, set] = useState<Id>("yacht");
@@ -42,6 +67,26 @@ function Home({
   const [name, nick] = useState(localStorage.getItem("hanpan.name") ?? "");
   const [code, edit] = useState(invite() ?? "");
   const g = catalog[id];
+  const rail = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const games = ids.filter((i) => kind === "전체" || catalog[i].kind === kind);
+  function updateEdges() {
+    const node = rail.current;
+    if (!node) return;
+    const start = node.scrollLeft <= 6;
+    const end = node.scrollLeft + node.clientWidth >= node.scrollWidth - 6;
+    setEdges((old) =>
+      old.start === start && old.end === end ? old : { start, end },
+    );
+  }
+  useEffect(() => {
+    const node = rail.current;
+    if (!node) return;
+    const observer = new ResizeObserver(updateEdges);
+    observer.observe(node);
+    updateEdges();
+    return () => observer.disconnect();
+  }, [kind]);
   function submit() {
     if (name.trim()) localStorage.setItem("hanpan.name", name.trim());
     send(
@@ -53,18 +98,21 @@ function Home({
   function choose(game: Id) {
     set(game);
     join(false);
-    if (window.innerWidth <= 840)
-      document
-        .getElementById("entry")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (username)
+      document.getElementById("entry")?.scrollIntoView({ block: "nearest" });
+  }
+  function browse(direction: number) {
+    const node = rail.current;
+    if (node)
+      node.scrollBy({ left: direction * Math.round(0.82 * node.clientWidth) });
   }
   return (
     <main className="clubLobby">
-      <section className="hero" aria-labelledby="lobbyTitle">
+      <section className="hero titleStage" aria-labelledby="lobbyTitle">
         <picture className="clubPhoto">
           <source media="(min-width: 701px)" srcSet={heroWide} />
+          <source srcSet={heroSmall} />
           <img
-            src={heroSmall}
             alt=""
             width="640"
             height="427"
@@ -73,27 +121,28 @@ function Home({
           />
         </picture>
         <div className="coverCopy">
-          <span className="coverRule" aria-hidden="true">
-            <span>05</span>
-          </span>
-          <h1 id="lobbyTitle">
-            오늘 밤,
-            <br />
-            다섯 번째 테이블.
+          <p className="titleKicker">친구들과 즐기는 테이블 게임</p>
+          <h1 id="lobbyTitle" className="editionMark">
+            <span>TABLE</span>
+            <span className="editionNumber">
+              <i>No.</i> 5
+            </span>
           </h1>
-          <p>친구들과 둘러앉아 즐기는 {ids.length}가지 테이블 게임.</p>
-          <a className="heroCta" href="#entry">
-            {joining ? "방 코드로 입장" : "새 테이블 열기"}
-            <ArrowRight size={15} />
-          </a>
+          <div className="titleActions">
+            <a className="heroCta" href="#entry">
+              {joining ? "방 코드로 입장" : "새 테이블 열기"}
+              <ArrowRight size={15} />
+            </a>
+            <a className="collectionLink" href="#games">
+              게임 둘러보기
+            </a>
+          </div>
         </div>
       </section>
       <aside className="entry ticket" id="entry" aria-label="방 입장">
-        <div className="ticketHeading">
-          <h2>{joining ? "초대받았나요?" : g.name}</h2>
-          <p>{joining ? "친구가 보낸 6자리 방 코드를 입력하세요." : g.tag}</p>
+        <div className="ticketTop">
           {username && (
-            <div className="tabs">
+            <div className="tabs" aria-label="테이블 이용 방법">
               <button aria-pressed={!joining} onClick={() => join(false)}>
                 <Gamepad2 size={16} />방 만들기
               </button>
@@ -103,6 +152,12 @@ function Home({
               </button>
             </div>
           )}
+          <div className="ticketHeading" aria-live="polite">
+            <h2>{joining ? "초대받은 방에 입장" : g.name}</h2>
+            <p>
+              {joining ? "친구에게 받은 6자리 코드를 사용하세요." : seats(id)}
+            </p>
+          </div>
         </div>
         <form
           onSubmit={(e) => {
@@ -138,7 +193,11 @@ function Home({
             </label>
           )}
           <button className="primary" disabled={locked}>
-            {joining ? "입장하기" : "방 만들고 초대하기"}
+            {busy
+              ? "테이블 연결 중…"
+              : joining
+                ? "입장하기"
+                : "방 만들고 초대하기"}
             <ArrowRight size={17} />
           </button>
         </form>
@@ -150,12 +209,15 @@ function Home({
         )}
       </aside>
       <section
-        className="gameShelf"
+        className="gameShelf collection"
         id="games"
         aria-labelledby="gameShelfHeading"
       >
         <div className="sectionTitle">
-          <h2 id="gameShelfHeading">게임 고르기</h2>
+          <div className="collectionHeading">
+            <h2 id="gameShelfHeading">게임 컬렉션</h2>
+            <span aria-live="polite">{games.length}종</span>
+          </div>
           <nav aria-label="게임 종류">
             {["전체", "카드", "주사위", "보드"].map((k) => (
               <button
@@ -167,42 +229,58 @@ function Home({
               </button>
             ))}
           </nav>
+          <div className="browseButtons">
+            <button
+              type="button"
+              aria-label="앞쪽 게임 보기"
+              aria-controls="gameRail"
+              disabled={edges.start}
+              onClick={() => browse(-1)}
+            >
+              <ChevronLeft size={19} />
+            </button>
+            <button
+              type="button"
+              aria-label="뒤쪽 게임 보기"
+              aria-controls="gameRail"
+              disabled={edges.end}
+              onClick={() => browse(1)}
+            >
+              <ChevronRight size={19} />
+            </button>
+          </div>
         </div>
-        <div className="games">
-          {ids
-            .filter((i) => kind === "전체" || catalog[i].kind === kind)
-            .map((i) => {
-              const content = (
-                <>
-                  <div className="art">
-                    <Cover id={i} />
-                  </div>
-                  <div className="caption">
-                    <small aria-hidden="true">
-                      {String(ids.indexOf(i) + 1).padStart(2, "0")} /{" "}
-                      {catalog[i].kind}
-                    </small>
-                    <strong>{catalog[i].name}</strong>
-                    <span>
-                      <Users size={13} />
-                      {seats(i)}
-                    </span>
-                  </div>
-                </>
-              );
-              return (
-                <article key={i} className="shelfItem">
-                  <button
-                    className="tile"
-                    aria-pressed={!joining && i === id}
-                    onClick={() => choose(i)}
-                  >
-                    {content}
-                  </button>
-                  <Rules game={i} compact />
-                </article>
-              );
-            })}
+        <div
+          key={kind}
+          ref={rail}
+          onScroll={updateEdges}
+          className="games collectionRail"
+          id="gameRail"
+        >
+          {games.map((i) => (
+            <article
+              key={i}
+              className="shelfItem collectionEdition"
+              data-game={i}
+              data-selected={!joining && i === id}
+            >
+              {username ? (
+                <button
+                  className="tile"
+                  aria-label={catalog[i].name + " " + seats(i)}
+                  aria-pressed={!joining && i === id}
+                  onClick={() => choose(i)}
+                >
+                  <Edition game={i} />
+                </button>
+              ) : (
+                <Rules game={i}>
+                  <Edition game={i} />
+                </Rules>
+              )}
+              <Rules game={i} compact />
+            </article>
+          ))}
         </div>
       </section>
     </main>
@@ -220,7 +298,7 @@ function App() {
     if (saved) void refresh();
   }, [saved, refresh]);
   return (
-    <div className="frame">
+    <div className={state ? "frame" : "frame titleFrame"}>
       <header>
         <Brand />
         <span className={"connection " + (!online ? "offline" : "")}>
@@ -279,7 +357,12 @@ function App() {
           />
         </Suspense>
       ) : (
-        <Home send={request} locked={locked} username={profile?.username} />
+        <Home
+          send={request}
+          locked={locked}
+          busy={busy}
+          username={profile?.username}
+        />
       )}
       <footer>
         TABLE NO. 5 <span>✦</span> 친구끼리 즐기는 테이블 게임 · 게임 칩과

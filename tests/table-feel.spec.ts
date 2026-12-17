@@ -141,7 +141,9 @@ test("lobby first paint defers room, account dialog and effects; hashed asset ca
     if (req.url().includes("/assets/")) assets.push(req.url());
   });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /오늘 밤,/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /TABLE No\. 5/i }),
+  ).toBeVisible();
   await expect(page.getByText("서버 연결됨")).toBeVisible();
   expect(assets.every((url) => !/\/(?:room|account|sound)-/.test(url))).toBe(
     true,
@@ -179,7 +181,7 @@ test("title screen uses only one compact mobile image and remains readable at na
   try {
     await phone.goto("/");
     await expect(
-      phone.getByRole("heading", { name: /다섯 번째 테이블/ }),
+      phone.getByRole("heading", { name: /TABLE No\. 5/i }),
     ).toBeVisible();
     const loaded = await phone
       .locator(".clubPhoto img")

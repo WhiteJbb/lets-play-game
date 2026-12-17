@@ -117,32 +117,6 @@ header {
   width: min(55%, 485px);
   position: relative;
 }
-.coverRule {
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #bd955e;
-  border-radius: 50%;
-  color: #d6b27d;
-  font:
-    800 14px/1 Georgia,
-    serif;
-}
-.hero h1 {
-  margin: 17px 0 12px;
-  font-family: "Table Five Display", "Noto Serif CJK KR", "Batang", serif;
-  font-size: clamp(33px, 4.9vw, 64px);
-  font-weight: 700;
-  letter-spacing: -0.1em;
-  line-height: 1.13;
-}
-.hero p {
-  color: #e3d1ac;
-  font-size: 14px;
-  line-height: 1.55;
-  max-width: 29ch;
-}
 .heroCta {
   display: inline-flex;
   align-items: center;
@@ -250,10 +224,6 @@ header {
   border-radius: 3px;
   color: #662938;
 }
-.ticket .rules {
-  margin: 0;
-  grid-column: 2;
-}
 .gameShelf .sectionTitle {
   gap: 12px;
   border-bottom: 1px solid #b39d80;
@@ -277,66 +247,6 @@ header {
   background: #eadac4;
   color: #752637;
   box-shadow: inset 0 -2px #8c4351;
-}
-.clubLobby .games {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 26px;
-}
-.gameShelf .tile {
-  position: relative;
-  min-height: 99px;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  text-align: left;
-  gap: 11px;
-  margin: 0;
-  padding: 10px 5px;
-  align-items: center;
-  justify-content: stretch;
-  border: 0;
-  border-bottom: 1px solid #cdbb9d;
-  border-radius: 0;
-  box-shadow: none;
-  background: none;
-}
-.gameShelf .tile:hover {
-  background: #faefdb;
-}
-.gameShelf .tile[aria-pressed="true"] {
-  background: #faefdb;
-  box-shadow: inset 2px 0 #8b3d4e;
-  padding-left: 7px;
-}
-.gameShelf .art {
-  border-radius: 0;
-  border: 1px solid #cdbb9f;
-  background: #e8dac1;
-  overflow: hidden;
-}
-.gameShelf .art > svg {
-  width: 100%;
-  height: 72px;
-  display: block;
-}
-.gameShelf .caption {
-  display: grid;
-  gap: 3px;
-  padding: 0;
-}
-.gameShelf .caption small {
-  font:
-    700 10px/1 Georgia,
-    serif;
-  letter-spacing: 0.06em;
-  color: #77503d;
-}
-.gameShelf .caption strong {
-  font-size: 17px;
-}
-.gameShelf .caption span {
-  font-size: 11px;
-  color: #6a5e4d;
 }
 .loading {
   min-height: 220px;
@@ -377,14 +287,6 @@ header {
   }
   .coverCopy {
     width: 100%;
-  }
-  .hero h1 {
-    margin-top: 12px;
-    font-size: clamp(28px, 8.8vw, 48px);
-  }
-  .hero p {
-    max-width: 19ch;
-    font-size: 12px;
   }
   .clubPhoto {
     width: 76%;
@@ -437,37 +339,10 @@ header {
     padding-inline: 6px;
     font-size: 12px;
   }
-  .clubLobby .games {
-    column-gap: 12px;
-  }
-  .gameShelf .tile {
-    grid-template-columns: 60px minmax(0, 1fr);
-    min-height: 66px;
-    gap: 7px;
-    padding: 6px 1px;
-  }
-  .gameShelf .art > svg {
-    height: 48px;
-  }
-  .gameShelf .caption strong {
-    font-size: 13px;
-  }
-  .gameShelf .caption span {
-    font-size: 10px;
-  }
 }
 @media (max-width: 355px) {
   .frame {
     width: calc(100% - 16px);
-  }
-  .clubLobby .games {
-    column-gap: 8px;
-  }
-  .gameShelf .tile {
-    grid-template-columns: 47px minmax(0, 1fr);
-  }
-  .gameShelf .art > svg {
-    height: 42px;
   }
 }
 
@@ -475,18 +350,6 @@ header {
   top: auto;
 }
 
-.gameShelf .shelfItem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  border-bottom: 1px solid #cdbb9d;
-}
-.gameShelf .shelfItem .tile {
-  border-bottom: 0;
-  min-width: 0;
-}
 .ruleTrigger {
   display: inline-flex;
   align-items: center;
@@ -517,29 +380,7 @@ header {
   justify-self: start;
 }
 @media (max-width: 700px) {
-  .shelfItem .ruleCompact {
-    width: 42px;
-    grid-column: 2;
-  }
-  .gameShelf .shelfItem {
-    gap: 2px;
-  }
-  .gameShelf .shelfItem .tile {
-    grid-template-columns: 48px minmax(0, 1fr);
-    gap: 3px;
-  }
-  .gameShelf .shelfItem .art > svg {
-    height: 37px;
-  }
   .ticket > .ruleTrigger {
     margin-top: 8px;
-  }
-}
-@media (max-width: 375px) {
-  .gameShelf .shelfItem .tile {
-    grid-template-columns: 35px minmax(0, 1fr);
-  }
-  .gameShelf .shelfItem .art > svg {
-    height: 29px;
   }
 }

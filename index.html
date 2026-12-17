@@ -15,21 +15,21 @@
   </head>
   <body style="margin: 0; background-color: #efe8d8">
     <div id="root">
-      <div class="frame" aria-busy="true">
+      <div class="frame titleFrame" aria-busy="true">
         <header>
           <div class="clubBrand" aria-label="TABLE NO. 5">
             <span class="clubMark" aria-hidden="true"><span>05</span></span>
             <strong>TABLE <span>NO.</span> 5</strong>
           </div>
         </header>
-        <main class="hero">
+        <main class="hero titleStage">
           <picture class="clubPhoto">
             <source
               media="(min-width: 701px)"
               srcset="/web/media/room05-1120.webp"
             />
+            <source srcset="/web/media/room05-640.webp" />
             <img
-              src="/web/media/room05-640.webp"
               alt=""
               width="640"
               height="427"
@@ -38,12 +38,18 @@
             />
           </picture>
           <div class="coverCopy">
-            <span class="coverRule" aria-hidden="true"><span>05</span></span>
-            <h1>오늘 밤,<br />다섯 번째 테이블.</h1>
-            <p>친구들과 둘러앉아 즐기는 14가지 테이블 게임.</p>
-            <span class="heroCta loadingCta" aria-hidden="true"
-              >방 코드로 입장 →</span
-            >
+            <p class="titleKicker">친구들과 즐기는 테이블 게임</p>
+            <h1 class="editionMark">
+              <span>TABLE</span><span class="editionNumber"><i>No.</i> 5</span>
+            </h1>
+            <div class="titleActions">
+              <span class="heroCta loadingCta" aria-hidden="true"
+                >방 코드로 입장 →</span
+              >
+              <span class="collectionLink" aria-hidden="true"
+                >게임 둘러보기</span
+              >
+            </div>
           </div>
         </main>
       </div>

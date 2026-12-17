@@ -1,0 +1,417 @@
+/* Title screen and collection. A single pool of light, bound editions, and a
+   table ticket are the visual vocabulary; no alternate gameplay layout. */
+.titleFrame {
+  --stage: #171e17;
+  --ivory: #f0e0bd;
+  --folio: #f2e8d2;
+  width: min(1360px, calc(100% - 72px));
+}
+.titleFrame > header {
+  min-height: 64px;
+  padding-block: 10px;
+}
+.clubLobby .titleStage,
+.titleFrame > .titleStage {
+  min-height: clamp(375px, 34vw, 496px);
+  padding: 40px 6%;
+  border: 0;
+  isolation: isolate;
+  border-radius: 5px 5px 0 0;
+  background: var(--stage);
+  box-shadow: 0 1px 0 #b69363;
+}
+.titleStage .clubPhoto {
+  width: 78%;
+  mask-image: none;
+}
+.titleStage .clubPhoto img {
+  object-position: 56% 61%;
+  opacity: 1;
+}
+.titleStage::after {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #171e17 10%,
+    #171e17f5 21%,
+    #171e1770 48%,
+    transparent 74%
+  );
+  pointer-events: none;
+}
+.titleStage .coverCopy {
+  width: min(50%, 485px);
+  position: relative;
+  z-index: 1;
+}
+.titleStage .titleKicker {
+  color: #e8d9b7;
+  font-size: 13px;
+  max-width: none;
+  margin: 0 0 22px;
+  letter-spacing: 0.025em;
+}
+.titleStage .editionMark {
+  display: grid;
+  gap: 0.055em;
+  color: var(--ivory, #f0e0bd);
+  font:
+    700 clamp(68px, 10vw, 143px)/0.77 Georgia,
+    serif;
+  font-variant-numeric: lining-nums;
+  letter-spacing: -0.075em;
+  margin: 0 0 24px;
+  overflow: visible;
+}
+.editionNumber {
+  display: flex;
+  align-items: baseline;
+  gap: 0.09em;
+}
+.editionNumber i {
+  color: #dfb780;
+  font-size: 0.52em;
+  font-weight: 400;
+  letter-spacing: -0.06em;
+}
+.titleStage .titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-top: 25px;
+}
+.titleStage .heroCta {
+  min-height: 42px;
+  margin: 0;
+  background: #e9d2a5;
+  font-size: 13px;
+}
+.titleStage .heroCta:hover {
+  background: #f5e2bd;
+}
+.titleStage .collectionLink {
+  color: #f6e8c9;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.titleStage .collectionLink:hover {
+  color: #fff6e5;
+}
+.clubLobby .ticket.entry {
+  border-radius: 0 0 5px 5px;
+  border: 0;
+  display: grid;
+  gap: 10px 24px;
+  align-items: center;
+  grid-template-columns: minmax(265px, 1fr) minmax(0, 2.3fr) auto;
+  border-top: 3px solid #96744d;
+  padding: 17px 26px 16px;
+  background: var(--folio, #f2e8d2);
+  box-shadow:
+    inset 0 0 0 1px #c7b18e,
+    0 3px #d8c9ae;
+  margin: 0 0 34px;
+}
+.ticketTop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline-end: 18px;
+  border-inline-end: 1px dashed #ae926b;
+}
+.clubLobby .ticketTop .tabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  margin: 0;
+  flex: none;
+}
+.clubLobby .ticketTop .tabs button {
+  min-height: 30px;
+  padding: 3px 7px;
+  justify-content: flex-start;
+  font-size: 11px;
+  border: 1px solid transparent;
+}
+.clubLobby .ticketTop .tabs button[aria-pressed="true"] {
+  border-color: #b08379;
+}
+.clubLobby .ticketHeading h2 {
+  color: #3c3327;
+  font-size: 19px;
+  letter-spacing: -0.045em;
+}
+.clubLobby .ticketHeading p {
+  margin-top: 2px;
+}
+.clubLobby .ticket.entry form {
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+}
+.clubLobby .ticket.entry form label {
+  flex: 1;
+  min-width: 115px;
+}
+.clubLobby .ticket.entry > .ruleTrigger {
+  align-self: end;
+  grid-column: auto;
+}
+.clubLobby .ticketHint {
+  grid-column: 2 / -1;
+}
+.gameShelf.collection .sectionTitle {
+  margin: 0 0 14px;
+  border-bottom: 1px solid #ad9879;
+  gap: 14px;
+  padding-bottom: 12px;
+  align-items: center;
+}
+.collectionHeading {
+  min-width: 0;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-right: auto;
+}
+.collectionHeading span {
+  color: var(--muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.browseButtons {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+.browseButtons button {
+  width: 36px;
+  min-height: 38px;
+  border: 1px solid #bba789;
+  border-radius: 4px;
+  color: #5c4637;
+}
+.browseButtons button:hover:not(:disabled) {
+  background: #faefd6;
+}
+.browseButtons button:disabled {
+  opacity: 0.36;
+}
+.clubLobby .collection .collectionRail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(175px, 21%, 260px);
+  grid-template-columns: none;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 5px 5px 14px;
+  overscroll-behavior-inline: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: inline proximity;
+  scroll-padding-inline: 5px;
+  scrollbar-color: #ad9270 transparent;
+  scrollbar-width: thin;
+}
+.titleFrame .collection .collectionEdition {
+  scroll-snap-align: start;
+  position: relative;
+  display: block;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.titleFrame .collection .collectionEdition .tile {
+  position: static;
+  display: block;
+  transform: none;
+  width: 100%;
+  background: none;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+.collection .tile:focus-visible .gameJacket {
+  outline: 3px solid #8d4821;
+  outline-offset: 3px;
+}
+.collection .tile:hover .gameJacket {
+  transform: translateY(-2px);
+  filter: brightness(1.07);
+}
+.collection .tile[aria-pressed="true"] .gameJacket {
+  outline: 2px solid #7b3344;
+  outline-offset: 3px;
+}
+.collectionEdition .ruleCompact {
+  position: absolute;
+  inset: auto 0 1px auto;
+  width: 38px;
+  min-height: 38px;
+}
+.collectionEdition .ruleLoading {
+  position: absolute;
+  inset: auto 0 0;
+}
+.editionCaption {
+  text-align: left;
+  min-height: 44px;
+  padding: 5px 42px 0 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 7px;
+}
+.editionCaption strong {
+  font-size: 16px;
+  align-self: center;
+}
+.editionCaption span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.collectionEdition[data-selected="true"] .editionCaption strong {
+  color: #762d3d;
+}
+@media (max-width: 1060px) {
+  .clubLobby .ticket.entry {
+    grid-template-columns: minmax(245px, 1fr) minmax(0, 2fr);
+  }
+  .clubLobby .ticket.entry > .ruleTrigger {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+@media (max-width: 700px) {
+  .titleFrame {
+    width: calc(100% - 22px);
+  }
+  .titleFrame > header {
+    min-height: 58px;
+  }
+  .clubLobby .titleStage,
+  .titleFrame > .titleStage {
+    min-height: 346px;
+    align-items: end;
+    padding: 30px 17px 19px;
+  }
+  .titleStage .clubPhoto {
+    width: 100%;
+    inset: 0;
+    height: 100%;
+  }
+  .titleStage .clubPhoto img {
+    object-position: 51% 38%;
+  }
+  .titleStage::after {
+    background:
+      linear-gradient(
+        to top,
+        #171e17 0%,
+        #171e17e8 23%,
+        #171e1792 48%,
+        #171e1700 91%
+      ),
+      linear-gradient(100deg, #171e17ae, transparent 66%);
+  }
+  .titleStage .coverCopy {
+    width: 100%;
+  }
+  .titleStage .titleKicker {
+    margin-bottom: 13px;
+    font-size: 12px;
+  }
+  .titleStage .editionMark {
+    font-size: clamp(64px, 17vw, 95px);
+    margin-bottom: 18px;
+  }
+  .titleStage .titleActions {
+    margin-top: 20px;
+    gap: 10px 14px;
+  }
+  .titleStage .heroCta {
+    font-size: 12px;
+    min-height: 40px;
+  }
+  .titleStage .collectionLink {
+    font-size: 12px;
+  }
+  .clubLobby .ticket.entry {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 13px;
+    gap: 9px;
+    margin-bottom: 25px;
+  }
+  .ticketTop {
+    padding: 0 0 8px;
+    border-inline-end: 0;
+    border-bottom: 1px dashed #ae926b;
+  }
+  .clubLobby .ticketTop .tabs {
+    grid-template-columns: 1fr;
+  }
+  .clubLobby .ticket.entry form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+  .clubLobby .ticket.entry form label {
+    min-width: 0;
+  }
+  .clubLobby .ticket.entry form label:only-of-type {
+    grid-column: 1 / -1;
+  }
+  .clubLobby .ticket.entry > .ruleTrigger,
+  .clubLobby .ticketHint {
+    grid-column: 1;
+  }
+  .clubLobby .ticket.entry > .ruleTrigger {
+    justify-self: start;
+  }
+  .gameShelf.collection .sectionTitle {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .collectionHeading {
+    flex: 1 0 100%;
+  }
+  .collectionHeading span {
+    margin-left: auto;
+  }
+  .collection nav {
+    margin-right: auto;
+  }
+  .browseButtons button {
+    width: 32px;
+    min-height: 36px;
+  }
+  .clubLobby .collection .collectionRail {
+    grid-auto-columns: clamp(144px, 42vw, 215px);
+    gap: 12px;
+  }
+  .editionCaption strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 355px) {
+  .titleFrame {
+    width: calc(100% - 16px);
+  }
+  .titleFrame > header .connection {
+    font-size: 0;
+  }
+  .clubLobby .ticketHeading h2 {
+    font-size: 17px;
+  }
+}
