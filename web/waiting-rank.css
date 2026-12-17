@@ -106,7 +106,7 @@
 .waitingRankSeatProfile {
   --rank-accent: #c0c7c3;
   --rank-coin: 56px;
-  --rank-pin: 27px;
+  --rank-pin: 29px;
   pointer-events: auto;
   position: relative;
   display: grid;
@@ -152,9 +152,13 @@ button.waitingRankSeatTarget {
   cursor: pointer;
 }
 .waitingRankAvatar {
+  /* Keep the rim/photo, foreground metal pin, and tools in a local stack.
+     The coin's rounded photo clip does not enclose the pin. */
   position: relative;
   display: grid;
   place-items: center;
+  isolation: isolate;
+  overflow: visible;
 }
 .waitingRankAvatar .waitingSeatCoin {
   width: var(--rank-coin);
@@ -168,15 +172,18 @@ button.waitingRankSeatTarget {
 }
 .waitingSeatPin {
   position: absolute;
+  z-index: 3;
+  pointer-events: none;
   width: var(--rank-pin);
   height: var(--rank-pin);
-  top: -7px;
-  right: -7px;
-  filter: drop-shadow(0 1px 2px #070e0c);
+  top: -6px;
+  right: -8px;
+  filter: drop-shadow(0 1px 2px #070e0c) drop-shadow(0 0 1px #14221c);
   object-fit: contain;
 }
 .waitingRankCheck {
   position: absolute;
+  z-index: 2;
   top: 15%;
   left: -11px;
   display: grid;
@@ -190,6 +197,7 @@ button.waitingRankSeatTarget {
 }
 .waitingRankMuted {
   position: absolute;
+  z-index: 2;
   bottom: -3px;
   left: -5px;
   color: #f6ead1;
@@ -328,7 +336,7 @@ button.waitingRankSeatTarget {
 @media (max-height: 780px), (max-width: 1300px) {
   .waitingRankSeatProfile {
     --rank-coin: 48px;
-    --rank-pin: 22px;
+    --rank-pin: 23px;
   }
   .waitingRankNameRow strong {
     font-size: 13px;

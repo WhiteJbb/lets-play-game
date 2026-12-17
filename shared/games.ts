@@ -324,7 +324,7 @@ export type Snapshot = {
   rev: number;
   me: number;
   host: number;
-  players: { name: string; online: boolean }[];
+  players: { name: string; online: boolean; avatar?: string }[];
   // Private to this viewer: mutual friend accounts already in this waiting room.
   seatedFriends?: string[];
   table?: Table;
@@ -379,6 +379,11 @@ export interface Up {
 export interface Down {
   friends: (list: FriendList | null) => void;
   state: (snapshot: Snapshot) => void;
+  seatAvatars: (update: {
+    code: string;
+    rev: number;
+    avatars: (string | null)[];
+  }) => void;
   gone: (reason: string) => void;
   reauth: (reason: string) => void;
 }

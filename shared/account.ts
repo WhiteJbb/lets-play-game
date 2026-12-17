@@ -28,6 +28,7 @@ export type AccountResponse = {
   enabled: boolean;
   registrationOpen: boolean;
   profile: Profile | null;
+  avatar: string | null;
 };
 export const xpTotal = (stats: Counts) =>
   outcomes.reduce(

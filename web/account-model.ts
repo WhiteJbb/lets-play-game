@@ -97,6 +97,12 @@ export function useAccount() {
       setBusy(false);
     }
   }
+  const applyAvatar = useCallback((avatar: string | null) => {
+    // Updating an avatar must not reconnect the room or reassign its host.
+    revision.current++;
+    setChecking(false);
+    setData((value) => (value?.profile ? { ...value, avatar } : value));
+  }, []);
   return {
     data,
     error,
@@ -104,6 +110,7 @@ export function useAccount() {
     checking,
     refresh,
     update,
+    applyAvatar,
     clearError: () => setError(""),
   };
 }

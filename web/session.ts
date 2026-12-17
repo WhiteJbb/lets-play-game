@@ -135,6 +135,19 @@ export function useSession() {
                 s.code,
             );
           });
+          live.on("seatAvatars", ({ code, rev, avatars }) => {
+            setState((state) =>
+              state && state.code === code && state.rev === rev
+                ? {
+                    ...state,
+                    players: state.players.map((p, i) => ({
+                      ...p,
+                      avatar: avatars[i] ?? undefined,
+                    })),
+                  }
+                : state,
+            );
+          });
           live.on("friends", (list) => {
             setFriends(list ?? undefined);
             if (!list) window.dispatchEvent(new Event("table:session-ended"));

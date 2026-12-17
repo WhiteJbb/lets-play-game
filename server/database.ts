@@ -1,5 +1,6 @@
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
+import { avatarSchema, avatarStore } from "./avatars.ts";
 import { rankStore } from "./rank-store.ts";
 import { rankSchema } from "./rank-schema.ts";
 import type { RankCanonical } from "../shared/rank.ts";
@@ -44,6 +45,7 @@ const revisions = [
 `,
   friendSchema,
   rankSchema,
+  avatarSchema,
 ];
 
 export type MatchRecord = {
@@ -146,6 +148,7 @@ export function openDatabase(path: string) {
   }
   return {
     friends,
+    avatars: avatarStore(db),
     rank,
     settleRank(match: MatchRecord, official: RankCanonical) {
       rank.settle(match.id, match.endedAt, official, () => recordInside(match));

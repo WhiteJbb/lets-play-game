@@ -1,0 +1,49 @@
+.avatarEditor {
+  --rank-ink: var(--sheet-ink);
+  --rank-warm: var(--sheet-error);
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  margin-block: 8px;
+  padding: 10px 0;
+  border-block: 1px solid var(--sheet-divider);
+}
+.avatarEditor .accountPhoto {
+  width: 58px;
+  height: 58px;
+  color: #eee8ce;
+  background: #203e30;
+  border: 2px solid #a2b49c;
+}
+.avatarEditorBody {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.avatarEditorTitle {
+  color: var(--sheet-ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.avatarEditorHelp {
+  color: var(--sheet-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.avatarControls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.avatarControls :is(button.rankSecondary, button.sheetAction) {
+  width: max-content;
+  max-width: 100%;
+  min-height: 38px;
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.avatarControls button svg {
+  flex-shrink: 0;
+}

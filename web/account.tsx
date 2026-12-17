@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LogOut, X } from "lucide-react";
 import RankAccount from "./rank-profile.tsx";
+import AvatarEditor from "./avatar-editor.tsx";
 import type { Account } from "./account-model.ts";
 import "./account.css";
 
@@ -61,6 +62,11 @@ export function AccountDialog({
       </div>
       {profile ? (
         <>
+          <AvatarEditor
+            key={profile.username}
+            avatar={data?.avatar}
+            onSaved={account.applyAvatar}
+          />
           <RankAccount
             key={profile.username}
             profile={profile}

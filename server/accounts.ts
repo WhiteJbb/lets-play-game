@@ -4,6 +4,12 @@ import type { TLSSocket } from "node:tls";
 import express from "express";
 import type { Express, RequestHandler, ErrorRequestHandler } from "express";
 import type { AccountResponse } from "../shared/account.ts";
+import {
+  avatarLimit,
+  avatarPixels,
+  avatarToken,
+  avatarTypes,
+} from "./avatars.ts";
 import { rankEndpoints } from "./rank-api.ts";
 import type { Database } from "./database.ts";
 import {
@@ -49,6 +55,7 @@ export function accounts(
   db: Database,
   allowInsecure: boolean,
   signupInviteCode?: string,
+  canSeeAvatar: (viewer: number, owner: number) => boolean = () => false,
 ) {
   const limiter = attempts();
   const inviteDigest =
@@ -57,6 +64,7 @@ export function accounts(
       : undefined;
 
   let hashing = 0;
+  const avatarListeners = new Set<(id: number) => void>();
   const revokeListeners = new Set<(key: string) => void>();
   const revoked = (key: string | undefined) => {
     if (key) for (const fn of revokeListeners) fn(key);
@@ -113,6 +121,7 @@ export function accounts(
       enabled: enabled(req),
       registrationOpen: !!inviteDigest && enabled(req),
       profile: user ? db.profile(user) : null,
+      avatar: user ? db.avatars.ref(user.id) : null,
     } satisfies AccountResponse);
   });
   const sameOrigin: RequestHandler = (req, res, next) => {
@@ -236,6 +245,7 @@ export function accounts(
           enabled: true,
           registrationOpen: !!inviteDigest,
           profile: db.profile(user),
+          avatar: db.avatars.ref(user.id),
         } satisfies AccountResponse);
       } finally {
         hashing--;
@@ -258,7 +268,149 @@ export function accounts(
       enabled: true,
       registrationOpen: !!inviteDigest,
       profile: null,
+      avatar: null,
     } satisfies AccountResponse);
+  });
+  const avatarUpload = express.raw({
+    type: () => true,
+    limit: avatarLimit,
+    inflate: false,
+  });
+  const avatarInputError = {
+    error: "2MB 이하의 PNG, JPG, WebP 사진을 올려 주세요.",
+  };
+  const identify = (req: IncomingMessage) => db.getSession(sessionKey(req));
+  const acceptsAvatar: RequestHandler = (req, res, next) => {
+    const user = identify(req);
+    if (!user) {
+      res.status(401).json({ error: "먼저 로그인해 주세요." });
+      return;
+    }
+    const format = avatarTypes.get(
+      (req.get("content-type") ?? "").split(";")[0].trim().toLowerCase(),
+    );
+    if (
+      !format ||
+      (req.headers["content-encoding"] &&
+        req.headers["content-encoding"] !== "identity")
+    ) {
+      res.status(415).json(avatarInputError);
+      return;
+    }
+    // Bound decoder concurrency (including uploads still being read) and per-user work.
+    if (avatarWork >= 2 || busyAvatars.has(user.id)) {
+      res
+        .status(503)
+        .set("Retry-After", "2")
+        .json({ error: "잠시 후 다시 시도해 주세요." });
+      return;
+    }
+    if (!limiter.hit("avatar:" + user.id, 12)) {
+      res
+        .status(429)
+        .set("Retry-After", "600")
+        .json({ error: "잠시 후 다시 시도해 주세요." });
+      return;
+    }
+    avatarWork++;
+    busyAvatars.add(user.id);
+    let released = false;
+    const done = () => {
+      if (released) return;
+      released = true;
+      busyAvatars.delete(user.id);
+      avatarWork--;
+    };
+    // An incomplete request cannot occupy a decoder slot indefinitely.
+    const readDeadline = setTimeout(() => {
+      req.destroy();
+      done();
+    }, 12_000).unref();
+    avatarUpload(req, res, (error) => {
+      clearTimeout(readDeadline);
+      if (req.destroyed) {
+        done();
+        return;
+      }
+      if (error) {
+        done();
+        if (!res.destroyed)
+          res.status(error.status === 413 ? 413 : 400).json(avatarInputError);
+        return;
+      }
+      void (async () => {
+        try {
+          const pixels = Buffer.isBuffer(req.body)
+            ? await avatarPixels(req.body, format)
+            : undefined;
+          if (res.destroyed) return;
+          if (identify(req)?.id !== user.id) {
+            res.status(401).json({ error: "먼저 로그인해 주세요." });
+            return;
+          }
+          if (!pixels) {
+            res.status(422).json({
+              error: "사진을 읽을 수 없어요. 다른 사진을 골라 주세요.",
+            });
+            return;
+          }
+          const avatar = db.avatars.replace(user.id, pixels);
+          res.json({ avatar });
+          for (const fn of avatarListeners) fn(user.id);
+        } catch (failure) {
+          if (!res.headersSent) next(failure);
+          else console.error("TABLE NO. 5: 프로필 사진 갱신 알림 실패");
+        } finally {
+          done();
+        }
+      })();
+    });
+  };
+  let avatarWork = 0;
+  const busyAvatars = new Set<number>();
+  api.post("/account/avatar", sameOrigin, acceptsAvatar);
+  api.delete("/account/avatar", sameOrigin, (req, res) => {
+    const user = identify(req);
+    if (!user) {
+      res.status(401).json({ error: "먼저 로그인해 주세요." });
+      return;
+    }
+    if (busyAvatars.has(user.id)) {
+      res
+        .status(409)
+        .json({ error: "사진을 저장 중이에요. 잠시 후 다시 시도해 주세요." });
+      return;
+    }
+    const changed = db.avatars.remove(user.id).changes;
+    res.json({ avatar: null });
+    if (changed) for (const fn of avatarListeners) fn(user.id);
+  });
+  api.get("/avatars/:token", (req, res) => {
+    const viewer = identify(req);
+    const avatar =
+      viewer &&
+      req.headers["sec-fetch-site"] !== "cross-site" &&
+      avatarToken.test(req.params.token)
+        ? db.avatars.get(req.params.token)
+        : undefined;
+    if (
+      !avatar ||
+      !viewer ||
+      (avatar.owner !== viewer.id && !canSeeAvatar(viewer.id, avatar.owner))
+    ) {
+      res.status(404).end();
+      return;
+    }
+    const body = Buffer.from(avatar.pixels);
+    res
+      .set({
+        "Content-Type": "image/webp",
+        "Content-Length": String(body.length),
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+      })
+      .end(body);
   });
   api.use("/rank", rankEndpoints(db, sessionKey, sameOrigin));
   api.use((_req, res) => res.status(404).json({ error: "잘못된 요청이에요." }));
@@ -282,6 +434,11 @@ export function accounts(
     origin,
     sessionKey,
     getUser: db.getSession,
+    avatarRef: db.avatars.ref,
+    onAvatar(fn: (id: number) => void) {
+      avatarListeners.add(fn);
+      return () => avatarListeners.delete(fn);
+    },
     onRevoke(fn: (key: string) => void) {
       revokeListeners.add(fn);
       return () => revokeListeners.delete(fn);

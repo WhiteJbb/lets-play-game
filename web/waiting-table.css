@@ -218,6 +218,9 @@
   color: #2b2720;
   font: 800 18px/1 var(--type-print, Georgia, serif);
 }
+.waitingSeat > .seatAvatar + .waitingSeatCard {
+  margin-top: 4px;
+}
 .waitingSeat[data-away="true"] .waitingSeatCoin {
   filter: saturate(0.25) brightness(0.86);
 }

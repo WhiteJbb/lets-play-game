@@ -23,13 +23,15 @@ export function createApp(
   const db = openDatabase(
     options.dbPath ?? process.env.DB_PATH ?? "./data/hanpan.sqlite",
   );
+  let avatarAccess: (viewer: number, owner: number) => boolean = () => false;
   const auth = accounts(
     app,
     db,
     options.allowInsecure ?? process.env.ALLOW_INSECURE_LAN_LOGIN === "1",
     options.signupInviteCode ?? process.env.SIGNUP_INVITE_CODE,
+    (viewer, owner) => avatarAccess(viewer, owner),
   );
-  const { stop } = rooms(server, {
+  const { stop, canSeeAvatar } = rooms(server, {
     grace: options.grace,
     invitationMs: options.invitationMs,
     auth,
@@ -39,6 +41,7 @@ export function createApp(
     rank: db.rank,
     settleRank: db.settleRank,
   });
+  avatarAccess = canSeeAvatar;
   const maintenance = setInterval(() => {
     try {
       auth.sweep();

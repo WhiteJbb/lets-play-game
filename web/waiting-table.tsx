@@ -1,3 +1,4 @@
+import { SeatAvatar } from "./seat-avatar.tsx";
 import { Crown, Grid2X2, Plus, X } from "lucide-react";
 import {
   useEffect,
@@ -298,6 +299,7 @@ export function WaitingTable({
                     {rank ? (
                       <WaitingRankSeat
                         name={p.name}
+                        avatar={p.avatar}
                         badge={rank.seats[seat] ?? null}
                         host={host}
                         own={isMine}
@@ -308,9 +310,10 @@ export function WaitingTable({
                       />
                     ) : (
                       <>
-                        <span className="waitingSeatCoin" aria-hidden="true">
-                          {[...p.name][0]}
-                        </span>
+                        <SeatAvatar
+                          avatar={p.avatar}
+                          className="waitingSeatCoin"
+                        />
                         <div className="waitingSeatCard">
                           <strong title={p.name}>{p.name}</strong>
                           <span className="waitingSeatNote">

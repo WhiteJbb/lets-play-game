@@ -230,7 +230,7 @@ test("existing v3 bytes are not rewritten; legacy result is visible separately w
   const db = openDatabase(file.path);
   const raw = new DatabaseSync(file.path);
   try {
-    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 4);
+    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 5);
     assert.deepEqual(
       {
         ...raw

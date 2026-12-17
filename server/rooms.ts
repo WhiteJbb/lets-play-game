@@ -266,26 +266,48 @@ export function rooms(
     ).unref();
     boardTimers.set(r, { timer, board, at });
   };
+  function activeIdentity(p: Player) {
+    try {
+      if (
+        p.socket &&
+        p.userId !== undefined &&
+        p.sessionKey &&
+        auth.getUser(p.sessionKey)?.id === p.userId
+      )
+        return p.userId;
+    } catch {
+      // No account visibility from an unverifiable session.
+    }
+  }
+  const canSeeAvatar = (viewer: number, owner: number) => {
+    for (const room of list.values()) {
+      const seats = room.players;
+      if (
+        seats.some(
+          (p) => p.userId === viewer && activeIdentity(p) === viewer,
+        ) &&
+        seats.some((p) => p.userId === owner && activeIdentity(p) === owner)
+      )
+        return true;
+    }
+    return false;
+  };
   const send = (r: Room) => {
     scheduleBoard(r);
     if (!r.board || r.boardVersion === r.rev) friends.roomChanged(r);
+    const identities = r.players.map(activeIdentity);
     const players = r.players.map((p) => ({
       name: p.name,
       online: !!p.socket,
     }));
+    const authenticatedPlayers = players.map((player, i) => {
+      const id = identities[i];
+      const avatar = id === undefined ? null : auth.avatarRef(id);
+      return avatar ? { ...player, avatar } : player;
+    });
     r.players.forEach((p, me) => {
       const outcome = r.board?.outcomes?.[me];
-      let rankViewer: number | undefined;
-      try {
-        if (
-          p.userId !== undefined &&
-          p.sessionKey &&
-          auth.getUser(p.sessionKey)?.id === p.userId
-        )
-          rankViewer = p.userId;
-      } catch {
-        /* Never read private rank data for an unverifiable session. */
-      }
+      const rankViewer = identities[me];
       if (p.socket)
         io.sockets.sockets.get(p.socket)?.emit("state", {
           code: r.code,
@@ -293,7 +315,7 @@ export function rooms(
           rev: r.rev,
           me,
           host: r.players.indexOf(r.host),
-          players,
+          players: rankViewer === undefined ? players : authenticatedPlayers,
           seatedFriends:
             !r.board && p.userId !== undefined
               ? friends.seatedFriends(r, p.userId)
@@ -772,12 +794,32 @@ export function rooms(
       send(r);
     });
   });
+  const unsubscribeAvatar = auth.onAvatar((id) => {
+    for (const room of list.values()) {
+      if (
+        !room.players.some((p) => p.userId === id && activeIdentity(p) === id)
+      )
+        continue;
+      const ids = room.players.map(activeIdentity);
+      const avatars = ids.map((id) =>
+        id === undefined ? null : auth.avatarRef(id),
+      );
+      room.players.forEach((p, i) => {
+        if (ids[i] !== undefined && p.socket)
+          io.sockets.sockets
+            .get(p.socket)
+            ?.emit("seatAvatars", { code: room.code, rev: room.rev, avatars });
+      });
+    }
+  });
   return {
     io,
+    canSeeAvatar,
     stop: async () => {
       clearInterval(sweep);
       for (const r of boardTimers.keys()) stopTimer(r);
       unsubscribe();
+      unsubscribeAvatar();
       await io.close();
       rank.stop();
     },

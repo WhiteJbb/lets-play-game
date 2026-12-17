@@ -2,6 +2,7 @@ import { Check, Crown, VolumeX } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import type { Snapshot, Request } from "../shared/games.ts";
 import { TierPin, tierPinId } from "./tier-pin.tsx";
+import { SeatAvatar } from "./seat-avatar.tsx";
 import "./waiting-rank.css";
 
 type RoomRank = NonNullable<Snapshot["rank"]>;
@@ -80,6 +81,7 @@ const resultLabel: Record<string, string> = {
 
 export function WaitingRankSeat({
   name,
+  avatar,
   badge,
   host,
   own,
@@ -90,6 +92,7 @@ export function WaitingRankSeat({
   onOpen,
 }: {
   name: string;
+  avatar?: string;
   badge: Badge | null;
   host: boolean;
   own: boolean;
@@ -138,9 +141,7 @@ export function WaitingRankSeat({
   const content: ReactNode = (
     <>
       <span className="waitingRankAvatar">
-        <span className="waitingSeatCoin" aria-hidden="true">
-          {[...name][0]}
-        </span>
+        <SeatAvatar avatar={avatar} className="waitingSeatCoin" />
         {badge && <TierPin tier={tier} className="waitingSeatPin" />}
         {ready && (
           <span className="waitingRankCheck" aria-label="랭크 동의 완료">

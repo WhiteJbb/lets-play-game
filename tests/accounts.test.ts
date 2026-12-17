@@ -1,4 +1,5 @@
 import test from "node:test";
+import sharp from "sharp";
 import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { request as http } from "node:http";
@@ -141,6 +142,7 @@ test(
       enabled: true,
       registrationOpen: true,
       profile: null,
+      avatar: null,
     });
     for (const inviteCode of [undefined, "x".repeat(44)]) {
       const response = await post(url, "register", {
@@ -375,7 +377,7 @@ test(
     try {
       assert.equal(
         inspect.prepare("PRAGMA user_version").get()!.user_version,
-        4,
+        5,
       );
       const hashes = inspect.prepare("SELECT password FROM users").all();
       assert.equal(new Set(hashes.map((v) => v.password)).size, 2);
@@ -479,6 +481,7 @@ test(
       enabled: false,
       registrationOpen: false,
       profile: null,
+      avatar: null,
     });
     assert.equal((await throughProxy(local.url, true)).status, 403);
     const res = await throughProxy(proxied.url, true);
@@ -550,5 +553,201 @@ test(
       ).status,
       401,
     );
+  },
+);
+
+test(
+  "profile photo is a private, revocable, bounded raster derivative with room-only live updates",
+  { timeout: 15000 },
+  async (t) => {
+    const running = await listen(":memory:");
+    const url = running.url;
+    const sockets: Awaited<ReturnType<typeof client>>[] = [];
+    t.after(async () => {
+      sockets.forEach((p) => p.socket.close());
+      await running.stop();
+    });
+    const identify = async (username: string) => {
+      const res = await post(url, "register", {
+        username,
+        password: goodPassword,
+        inviteCode: signupCode,
+      });
+      assert.equal(res.status, 201);
+      const body = (await res.json()) as AccountResponse;
+      assert.equal(body.avatar, null);
+      const cookie = cookieOf(res);
+      assert(cookie);
+      return cookie;
+    };
+    const owner = await identify("avatar_owner"),
+      peer = await identify("avatar_peer"),
+      other = await identify("avatar_other");
+    const open = await client(url, owner);
+    sockets.push(open);
+    const waiting = await open.req({
+      kind: "create",
+      game: "one",
+      name: "카드 친구",
+    });
+    assert(waiting.code);
+    const second = await client(url, peer);
+    sockets.push(second);
+    const guest = await client(url);
+    sockets.push(guest);
+    assert(
+      (await second.req({ kind: "join", code: waiting.code, name: "옆자리" }))
+        .token,
+    );
+    assert(
+      (await guest.req({ kind: "join", code: waiting.code, name: "손님" }))
+        .token,
+    );
+    const mutate = (
+      method: string,
+      cookie?: string,
+      data?: Uint8Array,
+      type = "image/png",
+      origin = url,
+    ) =>
+      fetch(url + "/api/account/avatar", {
+        method,
+        headers: {
+          Origin: origin,
+          ...(cookie && { Cookie: cookie }),
+          ...(data && { "Content-Type": type }),
+        },
+        body: data ? new Blob([Buffer.from(data)]) : undefined,
+      });
+    const pixels = sharp({
+      create: { width: 580, height: 270, channels: 3, background: "#5b8269" },
+    });
+    const photo = await pixels
+      .clone()
+      .withMetadata({ orientation: 6 })
+      .png()
+      .toBuffer();
+    const jpeg = await pixels.clone().jpeg({ progressive: true }).toBuffer();
+    const doGet = (
+      ref: string,
+      cookie?: string,
+      extra?: Record<string, string>,
+    ) =>
+      fetch(url + ref, {
+        headers: { ...(cookie && { Cookie: cookie }), ...extra },
+      });
+    assert.equal((await mutate("POST", undefined, photo)).status, 401);
+    assert.equal((await mutate("DELETE")).status, 401);
+    assert.equal(
+      (await mutate("POST", owner, photo, "image/png", "https://example.test"))
+        .status,
+      403,
+    );
+    assert.equal(
+      (await mutate("POST", owner, photo, "image/svg+xml")).status,
+      415,
+    );
+    assert.equal(
+      (await mutate("POST", owner, photo, "image/jpeg")).status,
+      422,
+    );
+    assert.equal(
+      (await mutate("POST", owner, Buffer.alloc(2 * 1024 * 1024 + 1))).status,
+      413,
+    );
+    assert.equal(
+      (
+        await mutate(
+          "POST",
+          owner,
+          Buffer.concat([photo, Buffer.from("trailing")]),
+        )
+      ).status,
+      422,
+    );
+    assert.equal(
+      (
+        await mutate(
+          "POST",
+          owner,
+          Buffer.concat([
+            jpeg,
+            Buffer.from("trailing"),
+            Buffer.from([255, 217]),
+          ]),
+          "image/jpeg",
+        )
+      ).status,
+      422,
+    );
+    const tall = await sharp({
+      create: { width: 5, height: 4097, channels: 3, background: "#fff" },
+    })
+      .png()
+      .toBuffer();
+    assert.equal((await mutate("POST", owner, tall)).status, 422);
+    let guestEvents = 0;
+    guest.socket.on("seatAvatars", () => guestEvents++);
+    const updated = new Promise<Parameters<Down["seatAvatars"]>[0]>((resolve) =>
+      second.socket.once("seatAvatars", resolve),
+    );
+    const res = await mutate("POST", owner, photo);
+    assert.equal(res.status, 200);
+    const { avatar } = (await res.json()) as { avatar: string };
+    assert.match(avatar, /^\/api\/avatars\/[A-Za-z0-9_-]{32}$/);
+    assert.equal((await updated).avatars[0], avatar);
+    assert.equal((await account(url, owner)).avatar, avatar);
+    assert.equal((await account(url, peer)).avatar, null);
+    assert.equal((await doGet(avatar)).status, 404);
+    assert.equal((await doGet(avatar, other)).status, 404);
+    assert.equal(
+      (await doGet(avatar, peer, { "Sec-Fetch-Site": "cross-site" })).status,
+      404,
+    );
+    const delivery = await doGet(avatar, peer);
+    assert.equal(delivery.status, 200);
+    assert.equal(delivery.headers.get("content-type"), "image/webp");
+    assert.equal(delivery.headers.get("cache-control"), "no-store");
+    assert.equal(
+      delivery.headers.get("cross-origin-resource-policy"),
+      "same-origin",
+    );
+    const served = await sharp(
+      Buffer.from(await delivery.arrayBuffer()),
+    ).metadata();
+    assert.deepEqual(
+      [
+        served.format,
+        served.width,
+        served.height,
+        served.exif,
+        served.xmp,
+        served.icc,
+      ],
+      ["webp", 256, 256, undefined, undefined, undefined],
+    );
+    assert.equal(guestEvents, 0);
+    assert(second.state.players.every((p) => p.avatar === undefined)); // updates never mutate board snapshots
+    assert(!JSON.stringify(guest.state).includes(avatar));
+    const next = new Promise<Parameters<Down["seatAvatars"]>[0]>((resolve) =>
+      second.socket.once("seatAvatars", resolve),
+    );
+    const replaced = await mutate("POST", owner, jpeg, "image/jpeg");
+    assert.equal(replaced.status, 200);
+    const replacement = ((await replaced.json()) as { avatar: string }).avatar;
+    assert.notEqual(replacement, avatar);
+    assert.equal((await next).avatars[0], replacement);
+    assert.equal((await doGet(avatar, owner)).status, 404);
+    const drop = new Promise<Snapshot>((resolve) =>
+      open.socket.once("state", resolve),
+    );
+    second.socket.disconnect();
+    await drop;
+    assert.equal((await doGet(replacement, peer)).status, 404);
+    const removed = await mutate("DELETE", owner);
+    assert.equal(removed.status, 200);
+    assert.deepEqual(await removed.json(), { avatar: null });
+    assert.equal((await doGet(replacement, owner)).status, 404);
+    assert.equal((await account(url, owner)).avatar, null);
   },
 );
