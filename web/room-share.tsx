@@ -102,9 +102,7 @@ export function Share({ code }: { code: string }) {
               <X size={19} />
             </button>
           </div>
-          <p>
-            자동으로 복사할 수 없어요. 아래 내용을 복사해 친구에게 보내세요.
-          </p>
+          <p>자동 복사가 안 됐어요. 아래 내용을 복사해 친구에게 보내세요.</p>
           <input
             ref={field}
             className="sheetField"

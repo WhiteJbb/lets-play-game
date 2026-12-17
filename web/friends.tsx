@@ -57,15 +57,15 @@ export default function Friends({ list, room, send, locked, error }: Props) {
             05
           </span>
           <div>
-            <small>TABLE NO. 5 / INVITATION</small>
+            <small>게임 초대</small>
             <p>
-              <strong>@{card.from}</strong> 님의 초대 ·{" "}
+              <strong>@{card.from}</strong> 님이 초대했어요 ·{" "}
               {catalog[card.game].name}
             </p>
           </div>
         </div>
         {room ? (
-          <p>현재 방에서 나간 후 입장할 수 있어요.</p>
+          <p>지금 방에서 나가면 이 초대에 응할 수 있어요.</p>
         ) : (
           <form
             onSubmit={(e) => {
@@ -78,7 +78,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
           >
             <input
               className="sheetField"
-              aria-label="초대 입장 닉네임"
+              aria-label="입장할 때 쓸 닉네임"
               placeholder="닉네임"
               value={name}
               onChange={(e) => nickname(e.target.value)}
@@ -90,12 +90,12 @@ export default function Friends({ list, room, send, locked, error }: Props) {
               disabled={locked || !name.trim()}
               className="friendAction sheetAction"
             >
-              수락하고 입장
+              입장하기
             </button>
           </form>
         )}
         <div className="friendFoot">
-          <span>초대 후 2분간 유효</span>
+          <span>초대는 2분 뒤 만료돼요.</span>
           <button
             disabled={locked}
             onClick={() => command({ action: "dismiss", invitation: card.id })}
@@ -154,8 +154,8 @@ export default function Friends({ list, room, send, locked, error }: Props) {
         }}
       >
         <div className="friendTitle">
-          <h2 id="friendHeading">친구 명부</h2>
-          <span>내 아이디 · @{list.username}</span>
+          <h2 id="friendHeading">친구</h2>
+          <span>내 아이디 @{list.username}</span>
           <button
             className="sheetClose"
             aria-label="친구 창 닫기"
@@ -204,18 +204,15 @@ export default function Friends({ list, room, send, locked, error }: Props) {
             <p>
               {waiting
                 ? full
-                  ? "방에 빈자리가 없어요."
-                  : "지금 접속한 친구를 이 방으로 초대할 수 있어요."
+                  ? "빈자리가 없어요."
+                  : "접속 중인 친구를 초대할 수 있어요."
                 : room
-                  ? "대기실에 돌아가면 초대할 수 있어요."
-                  : "방에 들어가면 접속 중인 친구를 초대할 수 있어요."}
+                  ? "대기실에서 친구를 초대할 수 있어요."
+                  : "방에 들어간 뒤 친구를 초대할 수 있어요."}
             </p>
           )}
           {!friends.length && (
-            <p>
-              아이디로 친구를 추가해 보세요. 서로 수락한 친구에게만 접속 상태가
-              보여요.
-            </p>
+            <p>친구 아이디로 요청을 보내세요. 친구에게만 접속 상태가 보여요.</p>
           )}
           {friends.map(({ username, online, invited }) => (
             <div key={username} className="friendRow">
@@ -240,7 +237,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
                       remove("");
                     }}
                   >
-                    삭제 확인
+                    친구 삭제
                   </button>
                   <button onClick={() => remove("")}>취소</button>
                 </>
@@ -285,7 +282,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
               autoComplete="off"
               maxLength={21}
               required
-              placeholder="친구의 계정 아이디"
+              placeholder="친구 아이디"
               onChange={(e) => setTarget(e.target.value)}
             />
             <button

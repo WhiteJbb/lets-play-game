@@ -7,7 +7,7 @@ import {
   RotateCw,
 } from "lucide-react";
 import { cardName, ranks, suits } from "../shared/games.ts";
-import type { Id, Snapshot, Table } from "../shared/games.ts";
+import type { Id, Move, Snapshot, Table } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
 import { Card } from "./cards-art.tsx";
 import { DiceCourt, DiceFace } from "./dice-court.tsx";
@@ -267,7 +267,16 @@ export function LiarScene({ t, s, cue }: Props) {
   );
 }
 
-export function ShedScene({ t, s, cue }: Props) {
+export function ShedScene({
+  t,
+  s,
+  cue,
+  stockAction,
+  locked,
+  move,
+  capture,
+}: Props &
+  Actions & { stockAction?: Move; capture: (node: HTMLElement) => void }) {
   const row = t.shedding!;
   const eights = s.game === "eights";
   const top = t.center?.[0];
@@ -276,22 +285,44 @@ export function ShedScene({ t, s, cue }: Props) {
       className={
         "tableCards shedScene " + (eights ? "switchEight" : "oneCircle")
       }
-      aria-label={eights ? "무늬 환승대" : "더미와 공격 표시"}
+      aria-label={eights ? "카드 더미와 현재 무늬" : "카드 더미와 공격"}
     >
       <div className="center shedStations">
         <div className="deck stationsPocket">
-          <small>뽑는 더미</small>
-          <div
-            className="stackedDeck"
-            data-empty={!t.count}
-            data-motion-anchor="deck"
-          >
-            {t.count ? <Card c={-1} /> : <span aria-hidden="true">–</span>}
-          </div>
-          <small>{t.count ? t.count + "장" : "더미 비어 있음"}</small>
+          <small>카드 더미</small>
+          {stockAction && stockAction.label !== "패스" ? (
+            <button
+              className="cardStockAction stackedDeck"
+              data-empty={!t.count}
+              data-motion-anchor="deck"
+              disabled={locked}
+              aria-label={stockAction.label}
+              onClick={(event) => {
+                capture(event.currentTarget);
+                move(stockAction.key);
+              }}
+            >
+              <Card c={-1} />
+            </button>
+          ) : (
+            <span
+              className="stackedDeck"
+              data-empty={!t.count}
+              data-motion-anchor="deck"
+            >
+              {t.count ? <Card c={-1} /> : <span aria-hidden="true">–</span>}
+            </span>
+          )}
+          <small>
+            {stockAction && stockAction.label !== "패스"
+              ? stockAction.label
+              : t.count
+                ? t.count + "장 남음"
+                : "남은 카드 없음"}
+          </small>
         </div>
         <div className="stationsPocket stationsDiscard">
-          <small>맨 위 카드</small>
+          <small>마지막으로 낸 카드</small>
           <div className="discardPad">
             {top !== undefined && (
               <MotionCard
@@ -378,8 +409,8 @@ export function DealerScene({ t, cue }: Props) {
       </div>
       <small className="dealerNote">
         {dealer.revealed
-          ? "딜러와 각자 비교해 승부를 가려요."
-          : "두 번째 카드는 판정할 때 공개해요."}
+          ? "내 점수를 딜러와 비교해요."
+          : "딜러의 두 번째 카드는 라운드가 끝나면 공개돼요."}
       </small>
     </section>
   );
@@ -438,7 +469,7 @@ export function HeartScene({ t, s, cue }: Props) {
                 {p.name}
                 {i === s.me && " · 나"}
               </strong>
-              {gained && <small>트릭 획득</small>}
+              {gained && <small>가져갔어요</small>}
             </div>
           );
         })}
@@ -452,7 +483,7 @@ export function SevenScene({ t, cue }: Props) {
     <section className="sevenScene" aria-label="무늬별 카드 레일">
       <ScenePlaque>
         <ArrowLeftRight size={18} aria-hidden="true" />
-        <strong>7에서 양쪽으로 이어 놓기</strong>
+        <strong>7부터 양쪽으로 이어 놓기</strong>
         <small>
           {t.lanes!.reduce((sum, lane) => sum + lane.length, 0)}/52장
         </small>
@@ -499,7 +530,7 @@ export function SevenScene({ t, cue }: Props) {
 export function StudScene({ t, cue }: Props) {
   const { street, pot } = t.stud!;
   return (
-    <section className="studScene" aria-label="모인 게임 칩과 진행 거리">
+    <section className="studScene" aria-label="모인 칩과 진행 순서">
       <div className="studHalo" aria-hidden="true" />
       <div className="studTray" key={motion(cue, "chip")}>
         <div

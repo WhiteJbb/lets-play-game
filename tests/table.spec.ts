@@ -50,10 +50,10 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   const link = a.url();
   await b.goto("/");
   await b
-    .getByRole("textbox", { name: /방 초대 코드/ })
+    .getByRole("textbox", { name: /방 코드/ })
     .fill(new URL(link).searchParams.get("room")!);
   await btn(b, "입장").click();
-  const admission = b.getByRole("dialog", { name: "초대받은 방에 입장" });
+  const admission = b.getByRole("dialog", { name: "방 입장" });
   await admission.getByLabel("닉네임").fill("망고");
   await admission
     .getByRole("button", { name: "입장하기", exact: true })
@@ -124,9 +124,13 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
         const rev = await actor.locator("main").getAttribute("data-revision");
         if (id === "one") {
           const cards = actor.locator(".paper:enabled");
-          if (await cards.count()) await cards.first().click();
+          const suit = actor.locator(".suitTile:enabled");
+          const draw = actor.locator(".cardStockAction:enabled");
+          if (await suit.count()) await suit.first().click();
+          else if (await cards.count()) await cards.first().click();
+          else if (await draw.count()) await draw.click();
           else await actor.locator(".dock button:enabled").first().click();
-        } else if (id === "blackjack") await btn(actor, "스탠드").click();
+        } else if (id === "blackjack") await btn(actor, "그만 받기").click();
         else await actor.getByRole("button", { name: /^(체크|콜 )/ }).click();
         for (const p of [a, b])
           await expect(p.locator("main")).not.toHaveAttribute(

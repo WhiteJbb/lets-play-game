@@ -11,7 +11,7 @@ test("320px modal hierarchy, rulebook jumps, inline auth errors and focus return
   await expect(detail).toBeVisible();
   await expect(detail).toHaveCSS("background-color", "rgb(36, 44, 40)");
   await expect(
-    detail.getByRole("button", { name: "로그인하고 방 만들기" }),
+    detail.getByRole("button", { name: "로그인하러 가기" }),
   ).toHaveCSS("color", "rgb(32, 42, 35)");
   await page.screenshot({ path: info.outputPath("one-card-320.png") });
   const rules = detail.getByRole("button", { name: "게임 방법", exact: true });
@@ -39,7 +39,7 @@ test("320px modal hierarchy, rulebook jumps, inline auth errors and focus return
   await account.getByLabel("아이디").fill("shell_audit_user");
   await account.getByLabel("비밀번호").fill("synthetic invalid passphrase");
   await account
-    .getByRole("button", { name: "계정으로 로그인", exact: true })
+    .getByRole("button", { name: "로그인하기", exact: true })
     .click();
   const error = account.getByRole("alert");
   await expect(error).toContainText("아이디 또는 비밀번호");
@@ -67,12 +67,12 @@ test("the first login dialog shows a pending check instead of a false retry", as
   await page.goto("/");
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   const account = page.getByRole("dialog", { name: "TABLE NO. 5 계정" });
-  await expect(account.getByRole("status")).toContainText("계정 상태 확인 중");
-  await expect(
-    account.getByRole("button", { name: "계정 상태 다시 불러오기" }),
-  ).toHaveCount(0);
+  await expect(account.getByRole("status")).toContainText("계정 확인 중");
+  await expect(account.getByRole("button", { name: "다시 시도" })).toHaveCount(
+    0,
+  );
   unblock();
   await expect(
-    account.getByRole("button", { name: "계정으로 로그인" }),
+    account.getByRole("button", { name: "로그인하기" }),
   ).toBeVisible();
 });

@@ -59,7 +59,7 @@ export class Shed extends Game {
             this.names[this.turn] +
             " · " +
             cardName(c) +
-            (hand.length === 1 ? " · 한 장 남음!" : "");
+            (hand.length === 1 ? " · 이제 한 장!" : "");
           if (!hand.length) {
             this.winners([this.turn]);
             return;
@@ -72,7 +72,7 @@ export class Shed extends Game {
             if (r <= 1) this.attack += r === 1 ? 2 : 3;
             if (r === 11) this.direction *= -1;
             if (r === 10) {
-              this.note += " · 건너뛰기";
+              this.note += " · 다음 차례 건너뜀";
               this.next(2);
               return;
             }
@@ -123,10 +123,12 @@ export class Shed extends Game {
       headline: this.choosing
         ? "다음 무늬 선택"
         : this.attack
-          ? "공격 +" + this.attack + " · 2 또는 A로 방어"
-          : suits[this.suit] +
-            " 무늬 · " +
-            (this.direction === 1 ? "정방향" : "역방향"),
+          ? "공격 " + this.attack + "장 · 2나 A로 이어 받아요"
+          : "현재 무늬 " +
+            suits[this.suit] +
+            (this.one
+              ? " · " + (this.direction === 1 ? "정방향" : "역방향")
+              : ""),
       shedding: {
         suit: this.suit,
         choosing: this.choosing,
@@ -184,7 +186,9 @@ export class Sevens extends Game {
   }
   display(me: number) {
     return {
-      headline: this.start ? "♦7로 시작" : "숫자 줄 이어 붙이기",
+      headline: this.start
+        ? "다이아몬드 7부터 시작해요"
+        : "같은 무늬를 이어 놓으세요",
       lanes: this.lanes,
       hand: this.hands[me],
       stats: this.stats((i) => ({
@@ -328,11 +332,11 @@ export class Blackjack extends Game {
   }
   legal() {
     return [
-      action("hit", "히트 · 한 장 더", () => {
+      action("hit", "한 장 더", () => {
         this.hands[this.turn].push(this.stock.pop()!);
         this.advance();
       }),
-      action("stand", "스탠드", () => {
+      action("stand", "그만 받기", () => {
         this.turn++;
         this.advance();
       }),
@@ -340,9 +344,7 @@ export class Blackjack extends Game {
   }
   display(me: number) {
     return {
-      headline: this.result
-        ? "내 결과 · " + this.verdicts[me]
-        : "딜러 공개 카드",
+      headline: this.result ? "내 결과: " + this.verdicts[me] : "딜러 카드",
       center: this.result ? this.dealer : [this.dealer[0], -1],
       dealer: {
         score: total(this.result ? this.dealer : this.dealer.slice(0, 1)),

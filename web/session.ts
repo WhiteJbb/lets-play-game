@@ -42,7 +42,7 @@ export function useSession() {
     setErrorSource("table");
     setError(reason);
     history.replaceState(null, "", location.pathname);
-    updateTitle("TABLE NO. 5 · 친구들과 즐기는 테이블 게임");
+    updateTitle("TABLE NO. 5 · 친구랑 즐기는 테이블 게임");
   }
   function request(msg: Request) {
     if (!socket?.connected || busy) return;

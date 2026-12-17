@@ -13,7 +13,7 @@ test("every original game has its Korean rulebook in the lobby, loaded only on o
     if (/\/assets\/rulebook-.*\.js/.test(r.url())) files.push(r.url());
   });
   await page.goto("/");
-  await expect(page.getByText("서버 연결됨")).toBeVisible();
+  await expect(page.getByText("연결됨")).toBeVisible();
   expect(files).toEqual([]);
   for (const id of ids) {
     const title = catalog[id].name;

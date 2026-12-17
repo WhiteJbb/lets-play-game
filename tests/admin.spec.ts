@@ -40,7 +40,7 @@ test("admin initialized at the terminal logs in and hosts while signup is closed
     ).toBeDisabled();
     await dialog.getByLabel("아이디").fill("admin");
     await dialog.getByLabel("비밀번호").fill(password);
-    await dialog.getByRole("button", { name: "계정으로 로그인" }).click();
+    await dialog.getByRole("button", { name: "로그인하기" }).click();
     await expect(
       dialog.getByText("@admin · 관리자", { exact: true }),
     ).toBeVisible();

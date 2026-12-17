@@ -11,8 +11,8 @@ test("collection title, case rail, board category and keyboard rulebook discover
   ).toBeVisible();
   const rail = page.locator(".collectionRail");
   await expect(rail.locator(".gameJacket")).toHaveCount(ids.length);
-  const prev = page.getByRole("button", { name: "앞쪽 게임 보기" });
-  const next = page.getByRole("button", { name: "뒤쪽 게임 보기" });
+  const prev = page.getByRole("button", { name: "이전 게임 보기" });
+  const next = page.getByRole("button", { name: "다음 게임 보기" });
   await expect(prev).toBeDisabled();
   await page
     .locator(".clubPhoto img")
@@ -38,7 +38,7 @@ test("collection title, case rail, board category and keyboard rulebook discover
   await expect(detail).toBeVisible();
   await expect(detail.getByText("보드 · 2인")).toBeVisible();
   await expect(
-    detail.getByRole("button", { name: "로그인하고 방 만들기" }),
+    detail.getByRole("button", { name: "로그인하러 가기" }),
   ).toBeVisible();
   await expect(
     detail.getByRole("button", { name: "방 만들기", exact: true }),
@@ -49,7 +49,7 @@ test("collection title, case rail, board category and keyboard rulebook discover
   await expect(
     detail.getByRole("button", { name: "게임 방법", exact: true }),
   ).toBeFocused();
-  await detail.getByRole("button", { name: "로그인하고 방 만들기" }).click();
+  await detail.getByRole("button", { name: "로그인하러 가기" }).click();
   await expect(
     page.getByRole("heading", { name: "TABLE NO. 5 계정" }),
   ).toBeVisible();
@@ -109,7 +109,7 @@ test("the shelf uses local printed type and defers photos until a cover is on sc
 
   await page.unroute(socket);
   await page.reload();
-  await expect(page.getByText("서버 연결됨", { exact: true })).toBeVisible();
+  await expect(page.getByText("연결됨", { exact: true })).toBeVisible();
   const yacht = page.locator('.gameJacket[data-game="yacht"]');
   await yacht.scrollIntoViewIfNeeded();
   await expect(yacht.locator('.jacketPhoto[data-ready="true"]')).toBeVisible();
@@ -143,11 +143,11 @@ test("mobile code entry is the only lobby form and keeps the nickname and error 
   await page.goto("/");
   await expect(page.locator(".clubLobby form")).toHaveCount(1);
   await expect(page.getByLabel("닉네임")).toHaveCount(0);
-  const code = page.getByRole("textbox", { name: /방 초대 코드/ });
+  const code = page.getByRole("textbox", { name: /방 코드/ });
   const join = page.getByRole("button", { name: "입장", exact: true });
   await code.fill("ZZZZZZ");
   await join.click();
-  const sheet = page.getByRole("dialog", { name: "초대받은 방에 입장" });
+  const sheet = page.getByRole("dialog", { name: "방 입장" });
   const name = sheet.getByLabel("닉네임");
   await expect(name).toBeFocused();
   await name.fill("체리");

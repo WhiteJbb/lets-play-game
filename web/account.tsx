@@ -193,11 +193,11 @@ export function AccountDialog({
       ) : !data ? (
         checking ? (
           <p className="accountHint" role="status">
-            계정 상태 확인 중…
+            계정 확인 중…
           </p>
         ) : (
           <button className="sheetAction" onClick={() => void refresh()}>
-            계정 상태 다시 불러오기
+            다시 시도
           </button>
         )
       ) : !data.enabled ? (
@@ -208,8 +208,8 @@ export function AccountDialog({
       ) : (
         <>
           <p className="accountHint">
-            계정으로 방에 들어가면 내 전적과 활동 티어가 쌓여요. 가입 없이
-            게스트로도 플레이할 수 있어요.
+            로그인하고 게임을 끝내면 전적이 남아요. 친구 방에는 계정 없이 들어갈
+            수 있어요.
           </p>
           <div className="tabs" aria-label="계정 모드">
             <button
@@ -238,7 +238,7 @@ export function AccountDialog({
             </button>
           </div>
           {!data.registrationOpen && (
-            <p className="accountHint">지금은 회원가입이 닫혀 있어요.</p>
+            <p className="accountHint">지금은 새 계정을 만들 수 없어요.</p>
           )}
           <form
             ref={form}
@@ -298,7 +298,7 @@ export function AccountDialog({
                   required
                 />
                 <span className="accountHint">
-                  게임방에 입장할 때 쓰는 6자리 코드와는 달라요.
+                  친구 방에 들어갈 때 쓰는 6자리 방 코드와는 달라요.
                 </span>
               </label>
             )}
@@ -308,11 +308,7 @@ export function AccountDialog({
               </p>
             )}
             <button className="sheetAction wide" disabled={busy}>
-              {busy
-                ? "처리 중…"
-                : showRegister
-                  ? "가입하고 시작하기"
-                  : "계정으로 로그인"}
+              {busy ? "처리 중…" : showRegister ? "가입하기" : "로그인하기"}
             </button>
           </form>
         </>

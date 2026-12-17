@@ -84,7 +84,7 @@ export function EntryDialog({
   const game = entry.type === "game" ? catalog[entry.game] : undefined;
   const joining = entry.type === "join";
   return (
-    <Reader title={game?.name ?? "초대받은 방에 입장"} close={close}>
+    <Reader title={game?.name ?? "방 입장"} close={close}>
       {entry.type === "game" ? (
         <div className="entryGame">
           <Jacket game={entry.game} allowPhoto={photos} />
@@ -106,12 +106,11 @@ export function EntryDialog({
       {guest && !joining ? (
         <div className="entryHost">
           <p>
-            방을 만들려면 로그인해 주세요. 초대받은 방에는 게스트로도 입장할 수
-            있어요.
+            방을 만들려면 로그인하세요. 친구 방에는 계정 없이 들어갈 수 있어요.
           </p>
           <button type="button" onClick={login} className="sheetAction">
             <UserRound size={17} />
-            로그인하고 방 만들기
+            로그인하러 가기
           </button>
         </div>
       ) : (
@@ -131,7 +130,7 @@ export function EntryDialog({
               autoComplete="nickname"
               data-entry-focus={joining ? "" : undefined}
               maxLength={10}
-              placeholder="친구들이 부를 이름"
+              placeholder="이 방에서 쓸 이름"
               required
               value={name}
               onChange={(e) => changeName(e.target.value)}
@@ -144,7 +143,13 @@ export function EntryDialog({
           )}
           <button className="sheetAction" disabled={locked || !name.trim()}>
             {joining ? <DoorOpen size={17} /> : <ArrowRight size={17} />}
-            {busy ? "테이블 연결 중…" : joining ? "입장하기" : "방 만들기"}
+            {busy
+              ? joining
+                ? "입장 중…"
+                : "방 만드는 중…"
+              : joining
+                ? "입장하기"
+                : "방 만들기"}
           </button>
         </form>
       )}

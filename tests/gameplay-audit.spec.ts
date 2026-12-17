@@ -78,7 +78,7 @@ async function plainContrast(controls: Locator) {
   });
 }
 const textControls =
-  ".dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
+  ".cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
 
 async function actor(p: Page) {
   await p
@@ -131,7 +131,12 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     for (let i = 0; i < 2 && !(await p.locator(".winner").count()); i++) {
       await actor(p);
       await measure();
-      await button(p, "스탠드").click();
+      const rev = await p.locator(".roomStage").getAttribute("data-revision");
+      await button(p, "그만 받기").click();
+      await expect(p.locator(".roomStage")).not.toHaveAttribute(
+        "data-revision",
+        rev!,
+      );
     }
     await expect(p.locator(".dealerScene .card.back")).toHaveCount(0);
     await expect(p.locator(".winner")).toBeVisible();

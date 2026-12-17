@@ -39,7 +39,7 @@ const AccountDialog = lazy(() =>
 );
 const Waiting = () => (
   <div className="panel loading" role="status">
-    테이블을 준비하고 있어요…
+    게임을 불러오는 중…
   </div>
 );
 function Edition({ game, photos }: { game: Id; photos: boolean }) {
@@ -182,7 +182,7 @@ function Home({
           />
         </div>
         <div className="coverCopy">
-          <p className="titleKicker">친구들과 즐기는 테이블 게임</p>
+          <p className="titleKicker">친구랑 즐기는 테이블 게임</p>
           <h1 id="lobbyTitle" className="editionMark">
             <span>TABLE</span>
             <span className="editionNumber">
@@ -197,7 +197,7 @@ function Home({
             }}
           >
             <label htmlFor="roomCodeInput">
-              방 초대 코드 <span>6자리</span>
+              방 코드 <span>6자리</span>
             </label>
             <div className="titleJoinControls">
               <input
@@ -210,7 +210,7 @@ function Home({
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
-                title="친구에게 받은 6자리 방 초대 코드"
+                title="친구에게 받은 6자리 방 코드"
                 placeholder="ABCD23"
                 required
                 onChange={(event) => {
@@ -246,7 +246,7 @@ function Home({
       >
         <div className="sectionTitle">
           <div className="collectionHeading">
-            <h2 id="gameShelfHeading">게임 컬렉션</h2>
+            <h2 id="gameShelfHeading">게임 고르기</h2>
             <span aria-live="polite">{games.length}종</span>
           </div>
           <nav aria-label="게임 종류">
@@ -263,7 +263,7 @@ function Home({
           <div className="browseButtons">
             <button
               type="button"
-              aria-label="앞쪽 게임 보기"
+              aria-label="이전 게임 보기"
               aria-controls="gameRail"
               disabled={edges.start}
               onClick={() => browse(-1)}
@@ -272,7 +272,7 @@ function Home({
             </button>
             <button
               type="button"
-              aria-label="뒤쪽 게임 보기"
+              aria-label="다음 게임 보기"
               aria-controls="gameRail"
               disabled={edges.end}
               onClick={() => browse(1)}
@@ -317,7 +317,7 @@ function Home({
         <Suspense
           fallback={
             <p className="entryLoading" role="status">
-              테이블 준비 중…
+              게임을 불러오는 중…
             </p>
           }
         >
@@ -372,7 +372,7 @@ function App() {
       <header>
         <Brand />
         <span className={"connection " + (!online ? "offline" : "")}>
-          {online ? "서버 연결됨" : "서버 연결 중…"}
+          {online ? "연결됨" : "연결 중…"}
         </span>
         {friends && friends.username === profile?.username && (
           <Suspense fallback={null}>
@@ -436,8 +436,7 @@ function App() {
         />
       )}
       <footer>
-        TABLE NO. 5 <span>✦</span> 친구끼리 즐기는 테이블 게임 · 게임 칩과
-        점수는 한 판이 끝나면 초기화돼요.
+        TABLE NO. 5 <span>✦</span> 게임 칩과 점수는 판마다 새로 시작해요.
       </footer>
     </div>
   );

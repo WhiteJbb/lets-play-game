@@ -27,14 +27,14 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await profile.getByLabel("아이디").fill(username);
     await profile.getByLabel("비밀번호").fill(password);
     await profile.getByLabel("가입 초대 코드").fill("wrong_code".repeat(4));
-    await button(user, "가입하고 시작하기").click();
+    await button(user, "가입하기").click();
     await expect(profile.getByRole("alert")).toContainText(
       "가입 초대 코드가 맞지 않아요.",
     );
     await profile
       .getByLabel("가입 초대 코드")
       .fill(process.env.HANPAN_TEST_INVITE!);
-    await button(user, "가입하고 시작하기").click();
+    await button(user, "가입하기").click();
     await expect(
       profile.getByRole("heading", { name: "내 전적" }),
     ).toBeVisible();
@@ -98,7 +98,7 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     ).toBeVisible();
     await profile.getByLabel("아이디").fill(username);
     await profile.getByLabel("비밀번호").fill(password);
-    await button(user, "계정으로 로그인").click();
+    await button(user, "로그인하기").click();
     await expect(profile.getByText("12 XP", { exact: true })).toBeVisible();
     expect(errors).toEqual([]);
   } finally {

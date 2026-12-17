@@ -1,0 +1,656 @@
+/* A game night seen from my chair. Layout stays authoritative and all
+   interactive cards remain real buttons with their original accessible names. */
+.roomStage .play[data-card-table] {
+  --court-cloth: #342333;
+  --court-shadow: #241a23;
+  --court-lip: #664b3e;
+  --court-mark: #ae9273;
+  --court-cream: #f6edd8;
+  --court-play: #f9d996;
+}
+.roomStage .play[data-game="eights"] {
+  --court-cloth: #1c393b;
+  --court-shadow: #172d2d;
+  --court-lip: #576053;
+  --court-mark: #a7a88d;
+}
+.roomStage .play[data-game="hearts"] {
+  --court-cloth: #472b2e;
+  --court-shadow: #342123;
+  --court-lip: #79513e;
+  --court-mark: #b89b86;
+}
+.roomStage .play[data-game="sevens"] {
+  --court-cloth: #303629;
+  --court-shadow: #242b22;
+  --court-lip: #79634c;
+  --court-mark: #b6a17c;
+}
+.roomStage .play[data-game="blackjack"] {
+  --court-cloth: #1f4134;
+  --court-shadow: #142d26;
+  --court-lip: #5b4737;
+  --court-mark: #aeac89;
+}
+.roomStage .play[data-game="stud"] {
+  --court-cloth: #363040;
+  --court-shadow: #282530;
+  --court-lip: #655263;
+  --court-mark: #b7a099;
+}
+.roomStage .play[data-game="oldmaid"] {
+  --court-cloth: #42382d;
+  --court-shadow: #292522;
+  --court-lip: #745648;
+  --court-mark: #bba27a;
+}
+.roomStage .play[data-card-table] .felt[data-game] {
+  background: #1c211e;
+  color: var(--court-cream);
+  border-color: #50453a;
+  gap: 6px;
+}
+.roomStage .play[data-card-table] .felt::after {
+  opacity: 0;
+}
+.roomStage .play[data-card-table] .felt > .fieldTop {
+  border-bottom-color: #d3c1a143;
+  min-height: 40px;
+}
+.cardCourt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  isolation: isolate;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 3px 0 0;
+  padding: 12px 12px 8px;
+  gap: 6px;
+}
+.cardCourt::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: 30% 30% 17% 17% / 12% 12% 9% 9%;
+  background:
+    repeating-linear-gradient(46deg, #efe0a808 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse at 52% 23%, var(--court-cloth), var(--court-shadow));
+  border: 5px solid var(--court-lip);
+  box-shadow:
+    0 1px 0 1px #100e0b,
+    0 5px 0 #14120f,
+    0 9px 13px #10100f50,
+    inset 0 0 0 2px #140f0b77;
+}
+.cardCourt::after {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border-radius: 29% 29% 16% 16% / 11% 11% 8% 8%;
+  border: 1px solid color-mix(in srgb, var(--court-mark) 72%, transparent);
+  pointer-events: none;
+}
+.cardCourt [data-seat-token] {
+  color: #312518;
+  background: #debd82;
+}
+.cardCourt [data-seat-token="1"] {
+  background: #a7cab6;
+}
+.cardCourt [data-seat-token="2"] {
+  background: #dfa196;
+}
+.cardCourt [data-seat-token="3"] {
+  background: #aac4d7;
+}
+.cardCourt [data-seat-token="4"] {
+  background: #c8add1;
+}
+.cardCourt [data-seat-token="5"] {
+  background: #c6ca88;
+}
+.roomStage .play[data-card-table] .cardCourt .tableSeats {
+  grid-template-columns: repeat(auto-fit, minmax(min(78px, 100%), 1fr));
+  width: 100%;
+  gap: 5px;
+  align-items: start;
+}
+.roomStage .play[data-card-table] .cardCourt .tableSeats:has(> :only-child) {
+  width: min(100%, 150px);
+}
+.roomStage .play[data-card-table] .cardCourt .tableSeat {
+  justify-items: center;
+  border: 0;
+  padding: 2px 0 0;
+  gap: 3px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.roomStage .play[data-card-table] .cardCourt .tableSeat.seatTurn {
+  background: none;
+  border: 0;
+}
+.roomStage .play[data-card-table] .cardCourt .seatTop {
+  gap: 4px;
+  max-width: 100%;
+  text-align: start;
+  padding: 2px 3px;
+}
+.roomStage .play[data-card-table] .cardCourt .seatNumber,
+.roomStage .play[data-card-table] .cardCourt .selfTag > span {
+  display: grid;
+  place-items: center;
+  width: clamp(23px, 5.2vw, 34px);
+  height: clamp(23px, 5.2vw, 34px);
+  border-radius: 50%;
+  box-shadow: 0 2px #191711;
+  color: #312518;
+  font-size: 13px;
+  font-weight: 850;
+}
+.roomStage .play[data-card-table] .cardCourt .seatTurn .seatNumber {
+  outline: 2px solid #f9db9c;
+  outline-offset: 2px;
+}
+.roomStage .play[data-card-table] .cardCourt .seatTop small {
+  color: #e5dcc7;
+  margin-block-start: 1px;
+  font-size: 11px;
+}
+.roomStage .play[data-card-table] .cardCourt .seatTop strong {
+  font-size: 13px;
+}
+.roomStage .play[data-card-table] .cardCourt .seatHand {
+  row-gap: 2px;
+  min-height: 0;
+  max-width: 100%;
+  padding: 0;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hiddenHand
+  > .motionCard
+  + .motionCard {
+  margin-inline-start: -11px;
+  rotate: 4deg;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hiddenHand
+  > .motionCard:nth-child(even) {
+  rotate: -2deg;
+}
+.roomStage .play[data-card-table] .cardCourt .hiddenHand > .motionCard {
+  flex: 0 0 clamp(16px, 5.4vw, 23px);
+  width: clamp(16px, 5.4vw, 23px);
+  min-width: 0;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hiddenHand
+  :is(.motionCardPlane, .motionCardFace) {
+  width: 100%;
+}
+.roomStage .play[data-card-table] .cardCourt .hiddenHand .card {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 0.71;
+}
+.roomStage .play[data-card-table] .cardCourt .publicHand {
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.roomStage .play[data-card-table] .cardCourt .publicHand .card {
+  width: clamp(17px, 3.15vw, 44px);
+  max-width: 100%;
+}
+.roomStage .play[data-card-table] .cardCourt > .tableBody {
+  width: 100%;
+  gap: 0;
+  padding: 0;
+}
+.roomStage .play[data-card-table] .cardCourt > .note {
+  z-index: 1;
+  margin: 0;
+  color: #ede0c5;
+  padding: 2px 6px;
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11px;
+}
+.roomStage .play[data-card-table] .cardCourt .selfSeat {
+  max-width: 100%;
+  width: min(100%, 830px);
+  padding: 2px 0 0;
+  border: 0;
+  gap: 2px;
+}
+.roomStage .play[data-card-table] .cardCourt .selfTag {
+  border: 0;
+  background: transparent;
+  outline: none;
+  gap: 3px 7px;
+  padding: 0 2px;
+}
+.roomStage .play[data-card-table] .cardCourt .selfTag .mySeatLabel {
+  color: #efddb4;
+  font-size: 10px;
+  font-style: normal;
+  margin-inline-start: 4px;
+}
+.roomStage .play[data-card-table] .cardCourt .selfActive .selfTag > span {
+  outline: 2px solid #f9db9c;
+  outline-offset: 2px;
+}
+.roomStage .play[data-card-table] .cardCourt .handCaption strong {
+  display: none;
+}
+.roomStage .play[data-card-table] .cardCourt .handCaption {
+  margin-block-end: 2px;
+  font-size: 11px;
+}
+.roomStage .play[data-card-table] .cardCourt .hand .cards {
+  border: 0;
+  background: none;
+  padding-block: 3px 8px;
+}
+.roomStage .play[data-card-table] .cardCourt .hand .paper {
+  background: none;
+  border: 0;
+}
+.roomStage .play[data-card-table] .cardCourt .hand .paper:not(:disabled) .card {
+  outline-color: #f2cf89;
+  box-shadow:
+    0 3px #b49c71,
+    0 7px 8px #100e0b60;
+}
+.roomStage .play[data-card-table] .cardCourt .hand .paper.dim .card {
+  filter: brightness(0.85) saturate(0.78);
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hand
+  .paper:not(:disabled):focus-visible {
+  z-index: 12;
+  outline-offset: 4px;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .hand
+  .paper:not(:disabled):focus-visible
+  .card {
+  outline: 2px solid #fff4ce;
+  outline-offset: 2px;
+}
+/* The objects themselves are the stage, not a second card-shaped panel. */
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  :is(.shedScene, .heartScene, .dealerScene, .maidStage, .studScene) {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene {
+  padding-block: 5px;
+  gap: 6px;
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene .shedStations {
+  gap: clamp(7px, 4.5vw, 43px);
+  align-items: start;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .stationsPocket
+  > small {
+  font-size: clamp(10px, 3vw, 13px);
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .stationsPocket
+  > small:first-child {
+  font-weight: 700;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  :is(.stackedDeck, .discardPad) {
+  width: clamp(64px, 21vw, 115px);
+  aspect-ratio: 0.76;
+  border-color: #c4a99291;
+  background: #10181632;
+  box-shadow: none;
+  outline: none;
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene .stationsPocket .card {
+  width: clamp(48px, 17.5vw, 96px);
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene .cardStockAction {
+  cursor: pointer;
+  border: 1px solid #e1bd7b;
+  color: #f7ebd3;
+  background: #261f1c40;
+  transition:
+    translate 110ms ease-out,
+    background-color 110ms ease-out;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .cardStockAction:focus-visible {
+  outline: 3px solid var(--court-play);
+  outline-offset: 3px;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .cardStockAction:not(:disabled):hover {
+  translate: 0 -3px;
+  background: #3a2c2b;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .cardStockAction:not(:disabled):active {
+  translate: 0 1px;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .shedScene
+  .stationsDiscard
+  .motionCard {
+  rotate: -2deg;
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene .circulation {
+  border: 0;
+  background: none;
+  color: var(--court-cream);
+}
+.roomStage .play[data-card-table] .cardCourt .shedScene .suitRouting {
+  gap: 3px 8px;
+  justify-content: center;
+  color: var(--court-cream);
+}
+.roomStage .play[data-card-table] .cardCourt .heartScene .trickTitle {
+  border-color: #dbc29e62;
+}
+.roomStage .play[data-card-table] .cardCourt .heartScene .trickWells {
+  background: none;
+}
+.roomStage .play[data-card-table] .cardCourt .heartScene .trickSeal {
+  opacity: 0.55;
+}
+.roomStage .play[data-card-table] .cardCourt .heartScene .wellCard {
+  width: clamp(49px, 13.5vw, 82px);
+  border-radius: 5px;
+}
+.roomStage .play[data-card-table] .cardCourt .heartScene .wellCard .card {
+  max-width: none;
+}
+.roomStage .play[data-card-table] .cardCourt .dealerArch {
+  inset: 27px 0 0;
+  border-width: 0 0 2px;
+  border-color: #cbbb8e8c;
+  box-shadow: inset 0 -6px #182d2468;
+  background: none;
+}
+.roomStage .play[data-card-table] .cardCourt .dealerPlaque {
+  border: 0;
+}
+.roomStage .play[data-card-table] .cardCourt .dealerScene .center .card {
+  width: clamp(57px, 16vw, 93px);
+}
+.roomStage .play[data-card-table] .cardCourt .studHalo {
+  inset: 8% 14%;
+  background: #473e5060;
+  border-color: #d4b69980;
+  box-shadow: inset 0 0 0 3px #28212e69;
+}
+.roomStage
+  .play[data-card-table]
+  .cardCourt
+  .studScene
+  .studTray
+  .tokenStack
+  i {
+  width: clamp(39px, 8.3vw, 56px);
+  height: clamp(13px, 2.7vw, 19px);
+}
+.roomStage .play[data-card-table] .cardCourt .studScene .studLedger > strong {
+  font-size: clamp(26px, 5.5vw, 40px);
+}
+.roomStage .play[data-card-table] .cardCourt .maidPickBay {
+  background: none;
+  border: 1px solid #d9bb9170;
+  border-radius: 19% / 26%;
+  box-shadow: none;
+}
+.roomStage .play[data-card-table] .cardCourt .maidFan .card.back {
+  width: clamp(44px, 12vw, 77px);
+}
+.roomStage .play[data-card-table] .cardCourt .sevenScene {
+  width: 100%;
+  min-width: 0;
+  box-shadow:
+    inset 0 0 0 1px #6f644a,
+    0 3px 5px #181a12aa;
+}
+@media (min-width: 811px) {
+  .roomStage .play[data-card-table] .cardCourt {
+    min-height: 350px;
+    padding-block: 111px 12px;
+    padding-inline: min(13.7%, 145px);
+    gap: 5px;
+  }
+  .roomStage .play[data-card-table] .cardCourt::before {
+    border-width: 7px;
+    border-radius: 30% 30% 22% 22% / 28% 28% 18% 18%;
+  }
+  .roomStage .play[data-card-table] .cardCourt::after {
+    inset: 11px;
+    border-radius: 30% 30% 21% 21% / 27% 27% 16% 16%;
+  }
+  .roomStage .play[data-card-table] .cardCourt .tableSeats,
+  .roomStage .play[data-card-table] .cardCourt .tableSeats:has(> :only-child) {
+    display: contents;
+  }
+  .roomStage .play[data-card-table] .cardCourt .tableSeat[data-court-slot] {
+    position: absolute;
+    z-index: 1;
+    width: 118px;
+    padding: 0 2px;
+    max-width: 14%;
+    text-align: start;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .tableSeat[data-court-slot="far"] {
+    left: 50%;
+    top: 12px;
+    translate: -50%;
+    width: 178px;
+    max-width: 22%;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="left"],
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="right"] {
+    top: 40%;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="left"] {
+    left: 18px;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="right"] {
+    right: 18px;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="left-far"],
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="right-far"] {
+    top: 17px;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="left-far"] {
+    left: 20%;
+  }
+  .roomStage .play[data-card-table] .cardCourt [data-court-slot="right-far"] {
+    right: 20%;
+  }
+  .roomStage .play[data-game="stud"] .cardCourt {
+    padding-block-start: 115px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .tableSeat[data-court-slot="far"]
+    .publicHand {
+    display: flex;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .tableSeat[data-court-slot="far"]
+    .publicHand
+    > span
+    + span {
+    margin-inline-start: -17px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .tableSeat[data-court-slot="far"]
+    .publicHand
+    > span:last-child {
+    z-index: 1;
+  }
+  .roomStage .play[data-card-table] .cardCourt > .tableBody {
+    min-height: 188px;
+    justify-content: center;
+  }
+  .roomStage .play[data-card-table] .cardCourt > .selfSeat {
+    width: min(calc(100% + min(20vw, 209px)), 850px);
+    max-width: min(calc(100% + min(20vw, 209px)), 850px);
+    margin-inline: calc(-1 * min(10vw, 104px));
+  }
+  .roomStage .play[data-card-table] .cardCourt .hand .cards {
+    --hand-width: clamp(80px, 9vw, 110px);
+  }
+  .roomStage .play[data-card-table] .cardCourt .hand[data-dense="true"] .cards {
+    --hand-width: clamp(59px, 6.3vw, 77px);
+    gap: 4px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hand:not([data-dense="true"])
+    .cards {
+    padding-bottom: 15px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hand:not([data-dense="true"])
+    .paper {
+    rotate: var(--fan-angle, 0deg);
+    translate: 0 var(--fan-drop, 0);
+    margin-inline-start: -4px;
+    z-index: var(--hand-order, 1);
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hand:not([data-dense="true"])
+    .paper:not(:disabled):hover,
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hand:not([data-dense="true"])
+    .paper:not(:disabled):focus-visible {
+    z-index: 12;
+    translate: 0 calc(var(--fan-drop, 0px) - 6px);
+  }
+}
+@media (max-width: 620px) {
+  .roomStage .play[data-card-table] .cardCourt > .selfSeat {
+    padding-block-start: 1px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .hand[data-dense="true"] .cards {
+    --hand-width: clamp(44px, 11.4vw, 49px);
+    padding-inline: 1px;
+    gap: 5px 3px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hand:not([data-dense="true"])
+    .cards {
+    --hand-width: clamp(47px, 14.7vw, 65px);
+    gap: 5px 4px;
+    padding-inline: 1px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .tableSeats,
+  .roomStage .play[data-card-table] .cardCourt .tableSeats.stud {
+    gap: 3px 4px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .seatTop small {
+    font-size: 10px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .seatTop strong {
+    font-size: 12px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .hiddenHand .card {
+    max-width: 19px;
+  }
+  .roomStage .play[data-card-table] .cardCourt .sevenScene .lanes > div {
+    grid-template-columns: minmax(10px, 0.75fr) repeat(13, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    :is(.studScene, .dealerScene)
+    > small {
+    max-width: 94%;
+    margin-inline: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .shedScene
+    .cardStockAction:not(:disabled):is(:hover, :active) {
+    translate: none;
+  }
+}
+@media (forced-colors: active) {
+  .cardCourt::before,
+  .cardCourt::after {
+    border-color: CanvasText;
+  }
+  .roomStage .play[data-card-table] .cardCourt .seatTurn .seatNumber,
+  .roomStage .play[data-card-table] .cardCourt .selfActive .selfTag > span {
+    outline-color: Highlight;
+  }
+}

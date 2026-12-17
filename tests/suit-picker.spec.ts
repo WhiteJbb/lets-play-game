@@ -133,7 +133,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await expect(suit(a, "하트")).toBeFocused();
     await a.keyboard.press("Enter");
     await expect(picker(a)).toHaveCount(0);
-    await expect(b.locator(".fieldTop")).toContainText("♥ 무늬");
+    await expect(b.locator(".fieldTop")).toContainText("현재 무늬 ♥");
     await expect(suit(b, "♦4")).toBeDisabled();
     await expect(suit(b, "♠2")).toBeDisabled();
     await suit(b, "♥7").tap();

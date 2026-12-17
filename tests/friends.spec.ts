@@ -13,7 +13,7 @@ async function register(page: Page, username: string) {
   await dialog
     .getByLabel("가입 초대 코드")
     .fill(process.env.HANPAN_TEST_INVITE!);
-  await button(page, "가입하고 시작하기").click();
+  await button(page, "가입하기").click();
   await expect(dialog.getByRole("heading", { name: "내 전적" })).toBeVisible();
   await button(page, "계정 창 닫기").click();
   await expect(button(page, "친구")).toBeVisible();
@@ -92,25 +92,25 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await expect(phone.getByLabel("초대 입장 닉네임")).toHaveCount(0);
+    await expect(phone.getByLabel("입장할 때 쓸 닉네임")).toHaveCount(0);
     const inviteBanner = phone.getByRole("region", { name: "받은 게임 초대" });
     const bannerSize = await inviteBanner.boundingBox();
     expect(bannerSize?.height).toBeLessThan(92);
     await button(phone, "초대 보기").click();
-    await phone.getByLabel("초대 입장 닉네임").fill("모카");
-    await button(phone, "수락하고 입장").click();
+    await phone.getByLabel("입장할 때 쓸 닉네임").fill("모카");
+    await button(phone, "입장하기").click();
     await expect(phone.getByRole("alert")).toContainText(
       "이미 사용 중인 닉네임",
     );
-    await phone.getByLabel("초대 입장 닉네임").fill("라떼");
+    await phone.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
     await phone.reload();
     await expect(
       phone.getByRole("region", { name: "받은 게임 초대" }),
     ).toBeVisible();
     await button(phone, "초대 보기").click();
-    await phone.getByLabel("초대 입장 닉네임").fill("라떼");
+    await phone.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
     await phone.screenshot({ path: info.outputPath("phone-invite.png") });
-    await button(phone, "수락하고 입장").click();
+    await button(phone, "입장하기").click();
     await expect(phone.locator(".roomTitle")).toBeVisible();
     await expect(phone).toHaveURL(page.url());
     await expect(page.locator(".roster")).toContainText("라떼");
@@ -130,7 +130,7 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     await button(page, "친구").click();
     await expect(page.getByText("오프라인", { exact: true })).toBeVisible();
     await button(page, guest + " 친구 삭제").click();
-    await button(page, "삭제 확인").click();
+    await button(page, "친구 삭제").click();
     await expect(page.getByText("@" + guest, { exact: true })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -144,7 +144,7 @@ test("guest lobby does not load social features or offer friend controls", async
   const chunks: string[] = [];
   page.on("request", (r) => chunks.push(r.url()));
   await page.goto("/");
-  await expect(page.getByText("서버 연결됨", { exact: true })).toBeVisible();
+  await expect(page.getByText("연결됨", { exact: true })).toBeVisible();
   await expect(button(page, "친구")).toHaveCount(0);
   expect(chunks.filter((url) => /\/assets\/friends-/.test(url))).toEqual([]);
 });

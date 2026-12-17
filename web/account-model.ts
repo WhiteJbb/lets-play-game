@@ -29,7 +29,8 @@ export function useAccount() {
         setError("");
       }
     } catch {
-      if (id === revision.current) setError("계정 정보를 불러오지 못했어요.");
+      if (id === revision.current)
+        setError("계정을 불러올 수 없어요. 다시 시도해 주세요.");
     } finally {
       request.clear();
       if (id === revision.current) setChecking(false);
@@ -90,7 +91,7 @@ export function useAccount() {
       renewRoomSession();
       localStorage.setItem("table:account-change", String(Date.now()));
     } catch {
-      setError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
+      setError("연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       request.clear();
       setBusy(false);

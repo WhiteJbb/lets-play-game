@@ -578,7 +578,7 @@ function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
           </strong>
         </div>
         <span className="maidEscaped">
-          탈출 {empty}/{s.players.length}
+          카드를 다 낸 사람 {empty}/{s.players.length}
         </span>
       </header>
       <div className="maidPickBay" data-motion-anchor="deck">
@@ -592,7 +592,9 @@ function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
               )}
               <Card c={-1} />
             </span>
-            <p>{t.result ? "판이 끝났어요" : "뒷면은 뽑는 사람에게 열려요."}</p>
+            <p>
+              {t.result ? "판이 끝났어요" : "뽑은 카드는 나만 볼 수 있어요."}
+            </p>
           </div>
         )}
         {draw && (

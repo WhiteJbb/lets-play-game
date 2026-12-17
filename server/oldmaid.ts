@@ -64,7 +64,7 @@ export class OldMaid extends Game {
       hand: [...this.hands[me]],
       stats: this.stats((i) => {
         const count = this.hands[i].length;
-        return { value: count ? count + "장" : "탈출 완료", hidden: count };
+        return { value: count ? count + "장" : "카드 없음", hidden: count };
       }),
     };
   }

@@ -135,7 +135,7 @@ test("lobby first paint defers room, account dialog and effects; hashed asset ca
   await expect(
     page.getByRole("heading", { name: /TABLE No\. 5/i }),
   ).toBeVisible();
-  await expect(page.getByText("서버 연결됨")).toBeVisible();
+  await expect(page.getByText("연결됨")).toBeVisible();
   expect(
     assets.every(
       (url) => !/\/(?:room|account|sound|dice-court-webgl|three)-/.test(url),

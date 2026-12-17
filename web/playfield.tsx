@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { lazy, Suspense, useState } from "react";
 import { ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
@@ -21,6 +21,7 @@ import {
 
 import { SuitPicker } from "./suit-picker.tsx";
 import "./card-table.css";
+import "./card-court.css";
 
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 type Play = (key: string) => void;
@@ -33,6 +34,14 @@ const cardTables = new Set([
   "stud",
   "oldmaid",
 ]);
+const seatCourts: Record<number, string[]> = {
+  1: ["far"],
+  2: ["left-far", "right-far"],
+  3: ["left", "far", "right"],
+  4: ["left", "left-far", "right-far", "right"],
+  5: ["left", "left-far", "far", "right-far", "right"],
+};
+
 function Bid({ moves, move }: { moves: Move[]; move: Play }) {
   const [choice, set] = useState(moves[0].key);
   const q = choice.split(":")[1],
@@ -191,11 +200,15 @@ function Cards({
 }) {
   const playable = moves.some((m) => m.key.startsWith("card:"));
   return (
-    <div className="hand" data-dense={hand.length > 8}>
+    <div
+      className="hand"
+      data-dense={hand.length > 8}
+      data-hand-size={hand.length}
+    >
       <p className="handCaption">
         <strong>내 손패</strong>
         <span>
-          {hand.length}장{playable ? " · 낼 수 있는 패를 골라요" : ""}
+          {hand.length}장{playable ? " · 낼 카드 고르기" : ""}
         </span>
       </p>
       <div className="cards" data-motion-anchor="hand">
@@ -212,6 +225,14 @@ function Cards({
             <button
               key={c + ":" + i}
               className={"paper " + (playable && !ok ? "dim" : "")}
+              style={
+                {
+                  "--fan-angle": (i - (hand.length - 1) / 2) * 2.8 + "deg",
+                  "--fan-drop":
+                    Math.pow(i - (hand.length - 1) / 2, 2) * 1.4 + "px",
+                  "--hand-order": i + 1,
+                } as CSSProperties
+              }
               data-visibility={
                 stud ? (i < 2 || i === 6 ? "private" : "open") : undefined
               }
@@ -239,6 +260,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
     { length: s.players.length - 1 },
     (_, i) => (s.me + i + 1) % s.players.length,
   );
+  const cardMode = cardTables.has(s.game);
   return (
     <div
       className={"tableSeats " + (s.game === "stud" ? "stud" : "")}
@@ -246,7 +268,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
       role="group"
       aria-label="상대 자리"
     >
-      {order.map((i) => {
+      {order.map((i, j) => {
         const player = s.players[i],
           stat = t.stats[i];
         const cardCount = stat.cards?.length ?? stat.hidden ?? 0;
@@ -261,14 +283,29 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
             }
             key={i}
             data-motion-seat={i}
+            data-court-slot={
+              cardMode ? seatCourts[order.length]?.[j] : undefined
+            }
           >
             <div className="seatTop">
-              <span className="seatNumber">
-                {String(i + 1).padStart(2, "0")}
+              <span
+                className="seatNumber"
+                aria-hidden={cardMode || undefined}
+                data-seat-token={cardMode ? i : undefined}
+              >
+                {cardMode
+                  ? [...player.name][0]
+                  : String(i + 1).padStart(2, "0")}
               </span>
               <div>
                 <strong>{player.name}</strong>
-                <small>{player.online ? stat.value : "복귀 대기 중"}</small>
+                <small>
+                  {player.online
+                    ? stat.value
+                    : cardMode
+                      ? "연결 끊김"
+                      : "복귀 대기 중"}
+                </small>
               </div>
               {active && <b className="seatSignal" aria-label="현재 차례" />}
             </div>
@@ -358,10 +395,14 @@ export function Playfield({
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
   const classic = t.duel || t.yut || s.game === "oldmaid";
   const suitMoves = t.moves.filter((m) => m.key.startsWith("suit:"));
+  const stockAction = t.shedding
+    ? t.moves.find((m) => m.key === "draw" && m.label !== "패스")
+    : undefined;
   const simple = t.moves.filter((m) =>
     classic
       ? m.key === "pass"
-      : !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
+      : m !== stockAction &&
+        !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
   const inactive = !!t.result;
@@ -369,11 +410,89 @@ export function Playfield({
   const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
   const actions = { move, locked };
+  const cardMode = cardTables.has(s.game);
+  const selfSeat = (
+    <div className={"selfSeat " + (mine ? "selfActive" : "")}>
+      <div className="selfTag">
+        <span
+          data-seat-token={cardMode ? s.me : undefined}
+          aria-hidden={cardMode || undefined}
+        >
+          {cardMode
+            ? [...s.players[s.me].name][0]
+            : "내 자리 " + String(s.me + 1).padStart(2, "0")}
+        </span>
+        <strong>
+          {s.players[s.me].name}
+          {cardMode && <i className="mySeatLabel">나</i>}
+        </strong>
+        <small>{t.stats[s.me].value}</small>
+      </div>
+      {t.receipt && (
+        <p className="privateReceipt" role="status">
+          {t.receipt}
+        </p>
+      )}
+      {t.hand && (
+        <Cards
+          hand={t.hand}
+          moves={t.moves}
+          move={move}
+          locked={locked}
+          stud={s.game === "stud"}
+          capture={(node) => motion.capture(node, s.rev, "play")}
+          cue={cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined}
+        />
+      )}
+    </div>
+  );
+  const stage = (
+    <>
+      <Opponents s={s} t={t} cue={cue} />
+      {t.note && (
+        <div className="note" aria-live="polite">
+          {t.note}
+        </div>
+      )}
+      <div className="tableBody">
+        {classic && (
+          <Suspense fallback={<p>게임판을 준비하는 중…</p>}>
+            <ClassicBoards
+              key={s.rev + ":" + s.me}
+              t={t}
+              s={s}
+              locked={locked}
+              move={move}
+              cue={cue}
+              capture={(node) => motion.capture(node, s.rev, "draw")}
+            />
+          </Suspense>
+        )}
+        {t.grid && <GomokuScene {...props} {...actions} />}
+        {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
+        {t.yacht && <YachtScene {...props} {...actions} />}
+        {s.game === "liar" && <LiarScene {...props} />}
+        {t.shedding && (
+          <ShedScene
+            {...props}
+            {...actions}
+            stockAction={stockAction}
+            capture={(node) => motion.capture(node, s.rev, "draw")}
+          />
+        )}
+        {t.dealer && <DealerScene {...props} />}
+        {t.heartTrick && <HeartScene {...props} />}
+        {t.lanes && <SevenScene {...props} />}
+        {t.stud && <StudScene {...props} />}
+        {!cardMode && selfSeat}
+      </div>
+    </>
+  );
   return (
     <section
       className={"play " + (t.sheet ? "yacht" : "")}
       data-game={s.game}
-      data-card-table={cardTables.has(s.game) || undefined}
+      data-card-table={cardMode || undefined}
       data-layout={boardTable ? "board" : "table"}
       data-finished={inactive}
       data-local-turn={mine}
@@ -393,113 +512,72 @@ export function Playfield({
           <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
         </div>
         {result}
-        <Opponents s={s} t={t} cue={cue} />
-        {t.note && (
-          <div className="note" aria-live="polite">
-            {t.note}
+        {cardMode ? (
+          <div className="cardCourt">
+            {stage}
+            {selfSeat}
           </div>
+        ) : (
+          stage
         )}
-        <div className="tableBody">
-          {classic && (
-            <Suspense fallback={<p>게임판을 준비하는 중…</p>}>
-              <ClassicBoards
-                key={s.rev + ":" + s.me}
-                t={t}
-                s={s}
-                locked={locked}
-                move={move}
-                cue={cue}
-                capture={(node) => motion.capture(node, s.rev, "draw")}
-              />
-            </Suspense>
-          )}
-          {t.grid && <GomokuScene {...props} {...actions} />}
-          {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
-          {t.yacht && <YachtScene {...props} {...actions} />}
-          {s.game === "liar" && <LiarScene {...props} />}
-          {t.shedding && <ShedScene {...props} />}
-          {t.dealer && <DealerScene {...props} />}
-          {t.heartTrick && <HeartScene {...props} />}
-          {t.lanes && <SevenScene {...props} />}
-          {t.stud && <StudScene {...props} />}
-          <div className={"selfSeat " + (mine ? "selfActive" : "")}>
-            <div className="selfTag">
-              <span>내 자리 {String(s.me + 1).padStart(2, "0")}</span>
-              <strong>{s.players[s.me].name}</strong>
-              <small>{t.stats[s.me].value}</small>
+        {!inactive &&
+          (cardMode
+            ? simple.length > 0 || suitMoves.length > 0
+            : !classic || simple.length > 0) && (
+            <div
+              className="dock"
+              data-choose-suit={suitMoves.length || undefined}
+            >
+              <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
+              <fieldset className="buttons" disabled={locked}>
+                {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
+                {!!suitMoves.length && (
+                  <SuitPicker
+                    moves={suitMoves}
+                    locked={locked}
+                    move={move}
+                    focus={cue?.kind === "play" && cue.actor === s.me}
+                  />
+                )}
+                {simple.map((m) => (
+                  <button
+                    key={m.key}
+                    data-action={m.key.split(":")[0]}
+                    className={
+                      ["fold", "stand", "doubt", "draw"].includes(m.key)
+                        ? "light"
+                        : "gold"
+                    }
+                    onClick={() => move(m.key)}
+                  >
+                    {m.key === "roll" && <Dices size={20} />}
+                    {m.label}
+                  </button>
+                ))}
+                {mine &&
+                  !simple.length &&
+                  !bids.length &&
+                  !suitMoves.length && (
+                    <span>
+                      {t.sheet
+                        ? "점수를 선택하세요"
+                        : t.grid
+                          ? "돌을 놓으세요"
+                          : t.chain
+                            ? "패를 선택하세요"
+                            : "카드를 선택하세요"}
+                    </span>
+                  )}
+                {!mine && (
+                  <span>
+                    {s.players[t.turn].online
+                      ? "잠시만 기다려 주세요"
+                      : "다시 연결하는 중"}
+                  </span>
+                )}
+              </fieldset>
             </div>
-            {t.receipt && (
-              <p className="privateReceipt" role="status">
-                {t.receipt}
-              </p>
-            )}
-            {t.hand && (
-              <Cards
-                hand={t.hand}
-                moves={t.moves}
-                move={move}
-                locked={locked}
-                stud={s.game === "stud"}
-                capture={(node) => motion.capture(node, s.rev, "play")}
-                cue={
-                  cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined
-                }
-              />
-            )}
-          </div>
-        </div>
-        {!inactive && (!classic || simple.length > 0) && (
-          <div
-            className="dock"
-            data-choose-suit={suitMoves.length || undefined}
-          >
-            <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
-            <fieldset className="buttons" disabled={locked}>
-              {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
-              {!!suitMoves.length && (
-                <SuitPicker
-                  moves={suitMoves}
-                  locked={locked}
-                  move={move}
-                  focus={cue?.kind === "play" && cue.actor === s.me}
-                />
-              )}
-              {simple.map((m) => (
-                <button
-                  key={m.key}
-                  data-action={m.key.split(":")[0]}
-                  className={
-                    ["fold", "stand", "doubt", "draw"].includes(m.key)
-                      ? "light"
-                      : "gold"
-                  }
-                  onClick={() => move(m.key)}
-                >
-                  {m.key === "roll" && <Dices size={20} />}
-                  {m.label}
-                </button>
-              ))}
-              {mine && !simple.length && !bids.length && !suitMoves.length && (
-                <span>
-                  {t.sheet
-                    ? "점수를 선택하세요"
-                    : t.grid
-                      ? "돌을 놓으세요"
-                      : t.chain
-                        ? "패를 선택하세요"
-                        : "카드를 선택하세요"}
-                </span>
-              )}
-              {!mine && (
-                <span>
-                  {s.players[t.turn].online
-                    ? "잠시만 기다려 주세요"
-                    : "다시 연결하는 중"}
-                </span>
-              )}
-            </fieldset>
-          </div>
-        )}
+          )}
       </div>
       {t.sheet && <Sheet t={t} s={s} move={move} locked={locked} />}
     </section>
