@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { foley } from "../web/foley-atlas.ts";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import express from "express";
+import { createApp } from "../server/app.ts";
 
 const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -9,7 +13,18 @@ const atlas = Object.values(foley).flat();
 test("confirmed live rolls play separate natural takes, with no loading on mute and no replay after reconnect", async ({
   page: host,
   browser,
-}, info) => {
+}) => {
+  const inviteCode = randomBytes(32).toString("base64url");
+  const { app, server, stop } = createApp({
+    dbPath: ":memory:",
+    signupInviteCode: inviteCode,
+  });
+  app.use(express.static("dist"));
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const addr = server.address();
+  if (!addr || typeof addr !== "object") throw Error("fixture listen");
+  const origin = "http://127.0.0.1:" + addr.port;
   const guest = await browser.newPage({
     viewport: { width: 390, height: 844 },
     hasTouch: true,
@@ -43,17 +58,17 @@ test("confirmed live rolls play separate natural takes, with no loading on mute 
     host.evaluate(
       () => (window as unknown as { playedFoley: number[][] }).playedFoley,
     );
-  const signup = await host.request.post("/api/register", {
-    headers: { Origin: new URL(info.project.use.baseURL!).origin },
-    data: {
-      username: "foley_host",
-      password: "motion and careful foley",
-      inviteCode: process.env.HANPAN_TEST_INVITE,
-    },
-  });
-  expect(signup.status()).toBe(201);
   try {
-    await host.goto("/");
+    const signup = await host.request.post(origin + "/api/register", {
+      headers: { Origin: origin },
+      data: {
+        username: "foley_host",
+        password: "motion and careful foley",
+        inviteCode,
+      },
+    });
+    expect(signup.status()).toBe(201);
+    await host.goto(origin);
     expect(load).toEqual([]);
     await btn(host, "요트 다이스 2–6인").click();
     await host.getByRole("dialog").getByLabel("닉네임").fill("솔");
@@ -139,6 +154,8 @@ test("confirmed live rolls play separate natural takes, with no loading on mute 
     console.log("Decoded foley atlas", decoded);
   } finally {
     await guest.close();
+    stop();
+    server.close();
   }
 });
 
