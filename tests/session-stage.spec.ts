@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { foley } from "../web/foley-atlas.ts";
 
 const preview = "http://127.0.0.1:4318/debug";
 const button = (page: Page, name: string) =>
@@ -51,15 +52,22 @@ test("320px Yacht keeps score reachable without leaving the shared table", async
 test("threefold chess draw reads from the actual match and plays its distinct opt-in cue once", async ({
   page,
 }, info) => {
-  await page.addInitScript(() => {
+  const drawTakes = foley["finish-draw"].map(([offset]) => offset);
+  const endings = [
+    ...foley.finish,
+    ...foley["finish-draw"],
+    ...foley["finish-loss"],
+  ].map(([offset]) => offset);
+  await page.addInitScript((endings: number[]) => {
     const offsets: number[] = [];
     Object.assign(window, { endChimes: offsets });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
-      if (typeof args[1] === "number" && args[1] >= 5) offsets.push(args[1]);
+      if (typeof args[1] === "number" && endings.includes(args[1]))
+        offsets.push(args[1]);
       return start.apply(this, args);
     };
-  });
+  }, endings);
   const chimes = () =>
     page.evaluate(
       () => (window as Window & { endChimes?: number[] }).endChimes,
@@ -92,12 +100,14 @@ test("threefold chess draw reads from the actual match and plays its distinct op
   const result = page.getByRole("region", { name: "게임 결과" });
   await expect(result).toHaveAttribute("data-outcome", "draw");
   await expect(result.getByRole("heading", { name: "무승부" })).toBeVisible();
-  await expect.poll(chimes).toEqual([5.5]);
+  await expect.poll(async () => (await chimes())?.length).toBe(1);
+  const heard = (await chimes())!;
+  expect(drawTakes).toContain(heard[0]);
   await expect(result).toHaveCSS("animation-name", "none");
   await page.getByRole("button", { name: "마지막 판 보기" }).click();
   await expect(page.locator(".felt")).toBeFocused();
   await page.getByRole("button", { name: "결과 자세히 보기" }).click();
   await expect(result.getByRole("heading", { name: "무승부" })).toBeVisible();
   await result.screenshot({ path: info.outputPath("chess-draw.png") });
-  expect(await chimes()).toEqual([5.5]);
+  expect(await chimes()).toEqual(heard);
 });

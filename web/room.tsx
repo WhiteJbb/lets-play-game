@@ -21,6 +21,7 @@ import type { ActiveCue } from "./cues.ts";
 import type { LiveSnapshot } from "./session.ts";
 import { useRoomFullscreen } from "./use-room-fullscreen.ts";
 import { useTableSound } from "./use-table-sound.ts";
+import { soundForCue } from "./sound-cues.ts";
 import { Rules, seats } from "./rules.tsx";
 import { MatchFinish } from "./match-finish.tsx";
 import "./legacy-table.css";
@@ -154,36 +155,12 @@ export function Room({
     previous.current = s;
     if (!cue) return;
     setEvent(cue);
-    const name = cue.finish
-      ? s.table?.outcome === "loss"
-        ? "finish-loss"
-        : s.table?.outcome === "draw"
-          ? "finish-draw"
-          : "finish"
-      : cue.reveal
-        ? "reveal"
-        : cue.kind;
-    const hit =
-      name === "play"
-        ? 124
-        : name === "draw"
-          ? 130
-          : name === "place"
-            ? 143
-            : name === "roll"
-              ? 163
-              : cue.finish
-                ? 260
-                : 0;
-    const delay = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : hit;
-    if (!delay) {
-      sound.play(name);
-      return;
-    }
-    const timer = window.setTimeout(() => sound.play(name), delay);
-    return () => window.clearTimeout(timer);
+    const action = soundForCue(s.game, cue, s.table, s.me);
+    if (!action) return;
+    const instant = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    sound.play(action.name, instant ? 0 : action.delay);
   }, [s]);
   const activeCue = event?.id === s.rev ? event : undefined;
   const verdict = useRef<HTMLElement>(null);
@@ -242,6 +219,7 @@ export function Room({
       data-phase={t ? (t.result ? "result" : "playing") : "waiting"}
       className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
+      onPointerUpCapture={sound.unlock}
       onKeyDownCapture={sound.unlock}
     >
       <div className="roomTitle" ref={toolbar}>

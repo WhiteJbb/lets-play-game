@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Sound } from "./sound.ts";
+import type { Sound } from "./sound-cues.ts";
 
 const setting = "hanpan.sfx";
 const stored = () => {
@@ -45,10 +45,11 @@ export function useTableSound() {
       /* Sound is optional when unsupported. */
     }
   }
-  function play(type: Sound) {
+  function play(type: Sound, delay = 0) {
     const audio = ctx.current;
     if (!enabled.current || !audio) return;
     const cue = ++lastCue.current;
+    const target = performance.now() + delay;
     // Drop superseded cues instead of replaying a burst after the sample loads.
     void preload(audio)
       .then(({ engine, sample }) => {
@@ -58,7 +59,7 @@ export function useTableSound() {
           audio === ctx.current &&
           audio.state === "running"
         )
-          engine.makeSound(audio, sample, type);
+          engine.makeSound(audio, sample, type, target - performance.now());
       })
       .catch(() => {});
   }

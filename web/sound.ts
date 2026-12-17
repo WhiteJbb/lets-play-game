@@ -1,22 +1,7 @@
-import type { CueKind } from "../shared/games.ts";
+import { foley } from "./foley-atlas.ts";
+import type { Sound } from "./sound-cues.ts";
 import sampleUrl from "./media/table-foley.mp3";
 
-export type Sound = CueKind | "finish" | "finish-draw" | "finish-loss";
-const slots = [
-  "deal",
-  "play",
-  "draw",
-  "roll",
-  "keep",
-  "score",
-  "place",
-  "reveal",
-  "chip",
-  "turn",
-  "finish",
-  "finish-draw",
-  "finish-loss",
-] as const satisfies readonly Sound[];
 const bank = new WeakMap<AudioContext, Promise<AudioBuffer>>();
 export function prepareSound(ctx: AudioContext) {
   let next = bank.get(ctx);
@@ -36,13 +21,52 @@ export function prepareSound(ctx: AudioContext) {
   return next;
 }
 
-export function makeSound(ctx: AudioContext, buffer: AudioBuffer, type: Sound) {
-  const index = slots.indexOf(type);
-  if (index < 0) return;
-  const sample = ctx.createBufferSource();
-  const volume = ctx.createGain();
+type Deck = {
+  last: Partial<Record<Sound, number>>;
+  live: Set<AudioBufferSourceNode>;
+};
+const decks = new WeakMap<AudioContext, Deck>();
+export function makeSound(
+  ctx: AudioContext,
+  buffer: AudioBuffer,
+  type: Sound,
+  delay = 0,
+) {
+  const takes = foley[type];
+  const deck = decks.get(ctx) ?? {
+    last: {},
+    live: new Set<AudioBufferSourceNode>(),
+  };
+  decks.set(ctx, deck);
+  const prior = deck.last[type];
+  const index =
+    prior === undefined
+      ? Math.floor(Math.random() * takes.length)
+      : (prior + 1 + Math.floor(Math.random() * (takes.length - 1))) %
+        takes.length;
+  deck.last[type] = index;
+  const [start, duration] = takes[index];
+  // Preserve quiet headroom even for rapid confirmed clicks. Shed cues may
+  // overlap a quiet paper tail, but won't accumulate an entire table's replay.
+  if (deck.live.size >= 3) return;
+  const sample = ctx.createBufferSource(),
+    volume = ctx.createGain();
+  const rate = 0.975 + Math.random() * 0.05;
+  const now = ctx.currentTime + Math.max(0, delay / 1000);
+  const end = now + duration / rate;
   sample.buffer = buffer;
-  volume.gain.value = 0.72;
+  sample.playbackRate.value = rate;
+  const level = 0.77 + Math.random() * 0.09;
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime(level, now + 0.004);
+  volume.gain.setValueAtTime(level, end - 0.016);
+  volume.gain.linearRampToValueAtTime(0, end);
+  deck.live.add(sample);
+  sample.onended = () => {
+    deck.live.delete(sample);
+    sample.disconnect();
+    volume.disconnect();
+  };
   sample.connect(volume).connect(ctx.destination);
-  sample.start(0, index / 2, 0.475);
+  sample.start(now, start, duration);
 }
