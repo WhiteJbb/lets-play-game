@@ -82,7 +82,7 @@ test("Old Maid: 52 regular cards and one joker, no pairs in hand; concealed, sta
   const v = g.view(g.turn);
   assert.equal(v.moves.length, g.hands[g.target].length);
   assert.deepEqual(v.moves, g.view(g.turn).moves);
-  assert(v.moves.every((m, i) => m.key === "draw:" + i));
+  assert(v.moves.every((m, i) => m.key.startsWith("draw:" + i + "@")));
   assert(!("order" in v || "hands" in v));
   assert(v.stats.every((s) => !s.cards));
   const sample: number[] = [];
@@ -94,9 +94,8 @@ test("Old Maid: position maps to private draw, empty hands skip and only one pla
   g.hands = [[16], [52, 3], []];
   g.turn = 0;
   g.target = 1;
-  g.order = [1, 0];
   assert(!g.act(0, "draw:2"));
-  assert(g.act(0, "draw:0"));
+  assert(g.act(0, g.view(0).moves[1].key));
   assert.deepEqual(g.hands, [[], [52], []]);
   assert.deepEqual(g.outcomes, ["win", "loss", "win"]);
   assert.match(g.view(0).receipt!, /♣4/);

@@ -85,9 +85,10 @@ test("Old Maid: single Joker persists without pairing, and its draw is private",
   g.hands = [[1], [MONO_JOKER, 14], [3, 4]];
   g.turn = 0;
   g.target = 1;
-  g.order = [0, 1];
-  assert.deepEqual(g.view(2).maid, { target: 1, count: 2 });
-  assert(g.act(0, "draw:0"));
+  assert.equal(g.view(2).maid?.target, 1);
+  assert.equal(g.view(2).maid?.count, 2);
+  assert.equal(g.view(1).maid?.arrangeKey, undefined);
+  assert(g.act(0, g.view(0).moves[0].key));
   assert.match(g.view(0).receipt!, /흑백 조커/);
   assert.equal(g.view(2).receipt, undefined);
   assert(!JSON.stringify(g.view(2)).includes("흑백 조커"));
