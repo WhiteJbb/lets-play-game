@@ -21,6 +21,7 @@ export type Frame = {
   values: readonly number[];
   kept: readonly number[];
   roll?: number;
+  shift?: number;
   observedAt: number;
 };
 export type DiceRenderer = {
@@ -211,6 +212,7 @@ export function createDiceRenderer(
   const shadowPlane = new PlaneGeometry(1, 1);
   let frame: Frame = { values: [], kept: [], observedAt: 0 },
     lastRoll: number | undefined,
+    lastShift: number | undefined,
     raf = 0,
     closed = false,
     width = 0,
@@ -240,6 +242,11 @@ export function createDiceRenderer(
       mesh,
       shadow,
       point: new Vector3(),
+      parking: new Vector3(),
+      hasBay: false,
+      pendingFrom: undefined as { kept: boolean; at: number } | undefined,
+      fromKeep: false,
+      sliding: 0,
       unit: 1,
       pose: new Quaternion(),
       started: 0,
@@ -251,7 +258,9 @@ export function createDiceRenderer(
   // Prepare both materials when the tray enters view, not in the first roll's frame.
   // Visibility is restored synchronously, so this never displays a placeholder die.
   dice[0].mesh.visible = dice[0].shadow.visible = true;
-  void renderer.compileAsync(scene, camera).catch(() => {});
+  if (context.getExtension("KHR_parallel_shader_compile"))
+    void renderer.compileAsync(scene, camera).catch(() => {});
+  else renderer.compile(scene, camera);
   dice[0].mesh.visible = dice[0].shadow.visible = false;
 
   function observe() {
@@ -270,14 +279,29 @@ export function createDiceRenderer(
     camera.top = a.height / (2 * pxPerUnit);
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
+    const project = (d: DOMRect, point: Vector3) => {
+      const x = (d.left + d.width / 2 - a.left) / a.width;
+      const y = (d.top + d.height * 0.45 - a.top) / a.height;
+      point.set(x * 2 - 1, 1 - y * 2, 0).unproject(camera);
+      point.addScaledVector(ray, (0.5 - point.y) / ray.y);
+    };
     for (const item of dice) {
       const d = slots[item.index]?.getBoundingClientRect();
       if (!d) continue;
+      const rollHome = root
+        .querySelector(
+          '[data-die-home="roll"][data-die-index="' + item.index + '"]',
+        )
+        ?.getBoundingClientRect();
+      const keepHome = root
+        .querySelector(
+          '[data-die-home="keep"][data-die-index="' + item.index + '"]',
+        )
+        ?.getBoundingClientRect();
+      item.hasBay = !!keepHome;
       item.unit = Math.min(1.28, d.width / cell);
-      const x = (d.left + d.width / 2 - a.left) / a.width;
-      const y = (d.top + d.height * 0.45 - a.top) / a.height;
-      item.point.set(x * 2 - 1, 1 - y * 2, 0).unproject(camera);
-      item.point.addScaledVector(ray, (0.5 - item.point.y) / ray.y);
+      project(rollHome ?? d, item.point);
+      if (keepHome) project(keepHome, item.parking);
     }
     return true;
   }
@@ -289,6 +313,7 @@ export function createDiceRenderer(
     let moving = false;
     const top: number[] = [];
     const spinning: number[] = [];
+    const sliding: number[] = [];
     for (const d of dice) {
       const value = frame.values[d.index] ?? 0;
       d.mesh.visible = d.shadow.visible = value > 0;
@@ -301,12 +326,19 @@ export function createDiceRenderer(
         : 1;
       const rolling = t < 1;
       if (rolling) spinning.push(d.index);
-      moving ||= rolling;
+      const transfer = d.sliding
+        ? Math.min(1, Math.max(0, (now - d.sliding) / 240))
+        : 1;
+      const movingBay = transfer < 1;
+      if (movingBay) sliding.push(d.index);
+      moving ||= rolling || movingBay;
       const wind = (1 - smooth(t)) * Math.PI * 2;
       const hop = rolling
         ? Math.sin(Math.PI * Math.min(1, t / 0.67)) * 0.78 +
           (t > 0.67 ? Math.sin((Math.PI * (t - 0.67)) / 0.33) * 0.15 : 0)
-        : 0;
+        : movingBay
+          ? Math.sin(Math.PI * transfer) * 0.37
+          : 0;
       d.mesh.quaternion.copy(d.pose);
       if (rolling) {
         d.mesh.quaternion.premultiply(
@@ -314,6 +346,13 @@ export function createDiceRenderer(
         );
         d.mesh.quaternion.premultiply(
           spinX.setFromAxisAngle(xAxis, wind * (1.08 + d.index * 0.015)),
+        );
+      } else if (movingBay) {
+        d.mesh.quaternion.premultiply(
+          spinX.setFromAxisAngle(
+            xAxis,
+            Math.sin(Math.PI * transfer) * (d.fromKeep ? -0.23 : 0.23),
+          ),
         );
       }
       const m = orientation.makeRotationFromQuaternion(
@@ -326,11 +365,15 @@ export function createDiceRenderer(
       const drift = rolling
         ? Math.sin(Math.PI * t) * d.spins * 0.16 + (1 - t) * 0.12
         : 0;
+      const parked = d.hasBay && saved.has(d.index);
+      const dest = parked ? d.parking : d.point;
+      const source = d.fromKeep ? d.parking : d.point;
+      const travel = smooth(transfer);
       d.mesh.scale.setScalar(d.unit);
       d.mesh.position.set(
-        d.point.x + drift,
+        dest.x + (source.x - dest.x) * (1 - travel) + drift,
         (support + hop) * d.unit,
-        d.point.z - 0.2 * (1 - t),
+        dest.z + (source.z - dest.z) * (1 - travel) - 0.2 * (1 - t),
       );
       d.shadow.position.set(
         d.mesh.position.x + 0.06,
@@ -348,6 +391,8 @@ export function createDiceRenderer(
     renderer.render(scene, camera);
     canvas.dataset.topFaces = top.join(",");
     canvas.dataset.spinning = spinning.join(",");
+    canvas.dataset.sliding = sliding.join(",");
+    canvas.dataset.parked = [...saved].join(",");
     if (moving) raf = requestAnimationFrame(draw);
   }
   function layout() {
@@ -374,14 +419,33 @@ export function createDiceRenderer(
       const now = performance.now();
       const changed = next.roll !== undefined && next.roll !== lastRoll;
       const liveRoll = changed && now - next.observedAt < 360;
+      const liveShift =
+        next.shift !== undefined &&
+        next.shift !== lastShift &&
+        now - next.observedAt < 220;
       saved.clear();
       for (const i of next.kept) saved.add(i);
       for (const item of dice) {
         const value = next.values[item.index];
         const dieChanged = value !== frame.values[item.index];
+        const wasKept = frame.kept.includes(item.index);
+        const nowKept = saved.has(item.index);
         if (!value) {
           item.started = 0;
+          item.sliding = 0;
+          item.pendingFrom = undefined;
           continue;
+        }
+        if (frame.values.length && wasKept !== nowKept)
+          item.pendingFrom = { kept: wasKept, at: now };
+        if (liveShift && item.pendingFrom && now - item.pendingFrom.at < 150) {
+          item.fromKeep = item.pendingFrom.kept;
+          item.sliding = now;
+          item.pendingFrom = undefined;
+        }
+        if (liveRoll) {
+          item.sliding = 0;
+          item.pendingFrom = undefined;
         }
         if (
           dieChanged ||
@@ -400,6 +464,7 @@ export function createDiceRenderer(
       }
       frame = next;
       lastRoll = next.roll;
+      lastShift = next.shift;
       layout();
     },
     dispose() {

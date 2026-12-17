@@ -59,10 +59,3 @@
     visibility: visible;
   }
 }
-
-/* Micro-grain instead of directional lines under the dice. */
-.yachtStation .diceRack {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='baize'%3E%3CfeTurbulence baseFrequency='.7' numOctaves='3' seed='82' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h150v150H0z' filter='url(%23baize)' opacity='.13'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 43% 32%, #395545, #2a4235);
-}

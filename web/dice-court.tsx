@@ -21,17 +21,13 @@ const capable = () => {
 export function DiceFace({
   value,
   ordinal,
-  kept = false,
 }: {
   value: number;
   ordinal: number;
-  kept?: boolean;
 }) {
   return (
     <span
-      className={
-        "die diceToken" + (kept ? " saved" : "") + (!value ? " empty" : "")
-      }
+      className={"die diceToken" + (!value ? " empty" : "")}
       data-die-slot={ordinal}
       data-result-face={value}
     >
@@ -52,17 +48,19 @@ export function DiceCourt({
   values,
   kept = none,
   roll,
+  shift,
 }: {
   className: string;
   children: ReactNode;
   values: readonly number[];
   kept?: readonly number[];
   roll?: number;
+  shift?: number;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const impl = useRef<DiceRenderer | undefined>(undefined);
-  const last = useRef<Frame>({ values, kept, roll, observedAt: 0 });
+  const last = useRef<Frame>({ values, kept, roll, shift, observedAt: 0 });
   const [visibility, show] = useState(false);
   const [allowed, permit] = useState(false);
   const [failed, fail] = useState(false);
@@ -101,13 +99,18 @@ export function DiceCourt({
       values,
       kept,
       roll,
+      shift,
       observedAt:
-        roll !== last.current.roll
+        roll !== last.current.roll || shift !== last.current.shift
           ? performance.now()
           : last.current.observedAt,
     };
-    impl.current?.paint(last.current);
-  }, [kept, roll, values]);
+    // Wait until the matching room cue and its snapshot have both committed.
+    const frame = requestAnimationFrame(() =>
+      impl.current?.paint(last.current),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [kept, roll, shift, values]);
 
   useEffect(() => {
     const area = root.current,

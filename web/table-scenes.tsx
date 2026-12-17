@@ -4,7 +4,6 @@ import {
   ArrowDownRight,
   ArrowLeftRight,
   Compass,
-  LockKeyhole,
   RotateCcw,
   RotateCw,
 } from "lucide-react";
@@ -13,6 +12,7 @@ import type { Id, Snapshot, Table } from "../shared/games.ts";
 import { Bone, Pips } from "./art.tsx";
 import { Card } from "./cards-art.tsx";
 import { DiceCourt, DiceFace } from "./dice-court.tsx";
+import { YachtTray } from "./yacht-tray.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { useState, type KeyboardEvent } from "react";
@@ -90,41 +90,7 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
         </div>
         <TurnPegs count={yacht.rolls} />
       </div>
-      <div className="diceRack">
-        <DiceCourt
-          className="dice"
-          values={dice}
-          kept={t.kept}
-          roll={cue?.kind === "roll" ? cue.id : undefined}
-        >
-          {dice.map((n, i) => {
-            const kept = t.kept?.includes(i);
-            return (
-              <button
-                key={i}
-                data-kept={!!kept}
-                aria-label={
-                  i +
-                  1 +
-                  "번 주사위 " +
-                  (n || "미굴림") +
-                  " · " +
-                  (kept ? "킵 해제" : "킵")
-                }
-                aria-pressed={!!kept}
-                disabled={locked || !t.moves.some((m) => m.key === "keep:" + i)}
-                onClick={() => move("keep:" + i)}
-              >
-                <DiceFace value={n} kept={!!kept} ordinal={i} />
-                <small>
-                  {kept ? <LockKeyhole size={11} aria-hidden="true" /> : null}
-                  {kept ? "킵" : i + 1}
-                </small>
-              </button>
-            );
-          })}
-        </DiceCourt>
-      </div>
+      <YachtTray dice={dice} table={t} cue={cue} locked={locked} move={move} />
       <p>
         {t.result
           ? "점수판에서 최종 기록을 확인하세요."
@@ -133,7 +99,7 @@ export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
             : !t.dice?.length
               ? "첫 굴림으로 다섯 눈을 확인하세요."
               : roll
-                ? "남길 눈은 킵. 기록할 조합은 점수표에서 고르세요."
+                ? "윗칸에 킵하면 남고, 굴림판의 주사위만 다시 굴려요."
                 : "점수표에 기록할 조합을 고르세요."}
       </p>
     </div>

@@ -1,0 +1,196 @@
+.yachtTrayAssembly {
+  width: 100%;
+  min-width: 0;
+}
+.yachtKeepPlaque {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 5px 3px;
+  color: #eed5ad;
+  font-size: 12px;
+}
+.yachtKeepPlaque > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.yachtKeepPlaque b {
+  font:
+    850 13px Georgia,
+    serif;
+  color: #edd1a3;
+  font-variant-numeric: tabular-nums;
+}
+.yachtStation .dice.yachtPlayTray,
+.roomStage.immersive .play .yachtStation .dice.yachtPlayTray {
+  --tray-die: clamp(37px, 7vw, 62px);
+  --die-dock: max(62px, calc(var(--tray-die) + 18px));
+  --throw-bed: clamp(96px, 14vw, 160px);
+  width: 100%;
+  max-width: none;
+  display: grid;
+  align-items: stretch;
+  justify-items: stretch;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: var(--die-dock) var(--throw-bed);
+  padding: 9px 9px 11px;
+  gap: 6px 3px;
+  border-radius: 14px;
+  border: 1px solid #9f7251;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='184' height='120'%3E%3Cfilter id='walnut'%3E%3CfeTurbulence baseFrequency='.028 .63' numOctaves='2' seed='14' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h184v120H0z' filter='url(%23walnut)' opacity='.13'/%3E%3C/svg%3E"),
+    linear-gradient(130deg, #8e6243 0%, #604330 25%, #5b3b2a 64%, #795238 100%);
+  box-shadow:
+    inset 0 0 0 3px #513422,
+    inset 0 0 0 5px #a16e4b9c,
+    inset 0 0 0 8px #68452f,
+    0 3px 1px #1a1a13;
+}
+.yachtPlayTray .diceCanvas {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.yachtDieCells {
+  display: contents;
+}
+.yachtKeepBay {
+  grid-column: var(--die-col);
+  grid-row: 1;
+  position: relative;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  min-width: 0;
+  border-radius: 6px 6px 4px 4px;
+  border: 1px solid #916c50;
+  background: radial-gradient(ellipse at 50% 100%, #50422d, #34251d 71%);
+  box-shadow:
+    inset 0 3px 6px #1a110b,
+    inset 0 0 0 2px #573d2d,
+    0 1px 0 #a5754f;
+}
+.yachtKeepBay[data-occupied="true"] {
+  background: radial-gradient(ellipse at 50% 80%, #4c4b33, #34291f 72%);
+  border-bottom-color: #c5a071;
+}
+.yachtKeepBay span {
+  position: absolute;
+  width: var(--tray-die);
+  height: var(--tray-die);
+  top: calc(50% - var(--tray-die) / 2 - 6px);
+}
+.yachtKeepBay small {
+  position: absolute;
+  bottom: 3px;
+  color: #e1c496;
+  font:
+    700 9px/1.1 Georgia,
+    serif;
+}
+.yachtRollWell {
+  grid-row: 2;
+  grid-column: 1/-1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 6px 6px 9px 9px;
+  border: 1px solid #bb9362;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='baize'%3E%3CfeTurbulence baseFrequency='.7' numOctaves='3' seed='82' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h150v150H0z' filter='url(%23baize)' opacity='.16'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 44% 36%, #415d49 0%, #314a3a 65%, #233a2d 100%);
+  box-shadow:
+    inset 0 5px 16px #161c14c0,
+    inset 0 0 0 2px #192c1e;
+}
+.yachtRollWell .trayPress {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  bottom: 8px;
+  color: #dcb98d77;
+  font:
+    700 9px/1 Georgia,
+    serif;
+  letter-spacing: 0.13em;
+}
+.trayPress i {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.trayAwait {
+  color: #e4d3af;
+  font-size: 12px;
+}
+.yachtThrowHome,
+.yachtStation .dice.yachtPlayTray .yachtDieControl {
+  grid-column: var(--die-col);
+  grid-row: 2;
+  align-self: center;
+  justify-self: center;
+  width: var(--tray-die);
+  height: var(--tray-die);
+  translate: 0 var(--throw-y);
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl[data-kept="true"] {
+  grid-row: 1;
+  translate: 0 -6px;
+  outline: 0;
+  background: transparent;
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px #eace997d;
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl:focus-visible {
+  outline: 2px solid #ffe4a9;
+  outline-offset: 1px;
+}
+.yachtStation .dice.yachtPlayTray .yachtDieControl .diceToken {
+  width: var(--tray-die);
+  height: var(--tray-die);
+  max-width: none;
+  transform: none;
+}
+.yachtPlayTray .diceToken.empty {
+  visibility: hidden;
+}
+@media (max-width: 700px) {
+  .yachtStation .dice.yachtPlayTray,
+  .roomStage.immersive .play .yachtStation .dice.yachtPlayTray {
+    --tray-die: clamp(34px, 10.4vw, 52px);
+    --die-dock: max(49px, calc(var(--tray-die) + 14px));
+    --throw-bed: clamp(94px, 24vw, 130px);
+    padding: 6px 6px 8px;
+    gap: 4px 2px;
+    border-radius: 10px;
+  }
+  .yachtKeepPlaque {
+    font-size: 11px;
+  }
+  .yachtKeepBay small {
+    bottom: 1px;
+    font-size: 8px;
+  }
+  .yachtThrowHome,
+  .yachtStation .dice.yachtPlayTray .yachtDieControl {
+    translate: 0 calc(var(--throw-y) * 0.62);
+  }
+}

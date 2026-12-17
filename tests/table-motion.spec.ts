@@ -52,6 +52,7 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
       };
     });
     await page.goto(solo);
+    await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
     await start(page, "yacht");
     await page.locator(".yachtStation").scrollIntoViewIfNeeded();
     const court = page.locator(".diceCourt");
@@ -70,18 +71,57 @@ test("one rounded WebGL scene reaches all six authoritative top faces and keeps 
       "1",
     );
 
-    await page.locator(".dice button").first().click();
-    await expect(page.locator(".dice button").first()).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const die = page.locator(".yachtDieControl").first();
+    const beforeKeep = (await die.boundingBox())!;
+    await die.focus();
+    await die.press("Space");
+    await expect(die).toBeFocused();
+    await expect(die).toHaveAttribute("data-die-location", "keep");
+    await expect(die).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      court.locator('.yachtKeepBay[data-occupied="true"]'),
+    ).toHaveCount(1);
+    await expect(court.locator(".yachtKeepBay")).toHaveCount(5);
+    expect((await die.boundingBox())!.y).toBeLessThan(beforeKeep.y - 55);
+    await expect(canvas).toHaveAttribute("data-sliding", "0");
+    await expect(canvas).toHaveAttribute("data-sliding", "");
+    await expect(canvas).toHaveAttribute("data-parked", "0");
+    await expect(canvas).toHaveAttribute("data-top-faces", "1,2,3,4,5");
+    const parked = (await die.boundingBox())!;
+    const bay = (await court
+      .locator('.yachtKeepBay[data-occupied="true"]')
+      .boundingBox())!;
+    const well = (await court.locator(".yachtRollWell").boundingBox())!;
+    expect(parked.y + parked.height / 2).toBeGreaterThan(bay.y);
+    expect(parked.y + parked.height / 2).toBeLessThan(bay.y + bay.height);
+    expect(parked.y + parked.height).toBeLessThan(well.y);
+    const placed = (await court
+      .locator('.yachtDieControl[data-die-location="roll"]')
+      .first()
+      .boundingBox())!;
+    expect(placed.y + placed.height / 2).toBeGreaterThan(well.y);
+    expect(placed.y + placed.height).toBeLessThan(well.y + well.height);
+
     await btn(page, "다시 굴리기").click();
     await expect(canvas).toHaveAttribute("data-spinning", /^(1,2,3,4)$/);
+    await expect(canvas).toHaveAttribute("data-parked", "0");
     await expect(canvas).toHaveAttribute("data-spinning", "");
     await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");
+    expect(Math.abs((await die.boundingBox())!.y - parked.y)).toBeLessThan(1);
     await page
       .locator(".yachtStation")
       .screenshot({ path: info.outputPath("continuous-webgl-yacht.png") });
+
+    await die.press("Space");
+    await expect(die).toHaveAttribute("data-die-location", "roll");
+    await expect(die).toHaveAttribute("aria-pressed", "false");
+    expect(Math.abs((await die.boundingBox())!.y - beforeKeep.y)).toBeLessThan(
+      1,
+    );
+    await expect(canvas).toHaveAttribute("data-sliding", "0");
+    await expect(canvas).toHaveAttribute("data-sliding", "");
+    await expect(canvas).toHaveAttribute("data-parked", "");
+    await expect(canvas).toHaveAttribute("data-top-faces", "1,6,1,2,3");
 
     await page
       .getByRole("group", { name: "조작할 좌석" })
@@ -132,11 +172,24 @@ test("mobile without WebGL and reduced-motion clients use clean flat pips and ca
   await expect(court).toHaveAttribute("data-dice-renderer", "flat");
   await expect(court.locator(".flatDie")).toHaveCount(5);
   await expect(court.locator(".flatDie").first()).toBeVisible();
-  await phone.locator(".dice button").first().tap();
-  await expect(phone.locator(".dice button").first()).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const die = phone.locator(".yachtDieControl").first();
+  const relativeY = () =>
+    die.evaluate(
+      (el) =>
+        el.getBoundingClientRect().top -
+        el.closest(".yachtPlayTray")!.getBoundingClientRect().top,
+    );
+  const rollY = await relativeY();
+  await die.tap();
+  await expect(die).toHaveAttribute("aria-pressed", "true");
+  await expect(die).toHaveAttribute("data-die-location", "keep");
+  expect(await relativeY()).toBeLessThan(rollY - 43);
+  await expect(
+    court.locator('.yachtKeepBay[data-occupied="true"]'),
+  ).toHaveCount(1);
+  await die.tap();
+  await expect(die).toHaveAttribute("aria-pressed", "false");
+  expect(Math.abs((await relativeY()) - rollY)).toBeLessThan(2);
   await phone.emulateMedia({ reducedMotion: "reduce" });
   await expect(court.locator("canvas")).toHaveCount(0);
   await expect(court.locator(".diceToken").first()).toHaveCSS(
