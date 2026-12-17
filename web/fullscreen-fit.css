@@ -201,14 +201,6 @@
   .roomStage.immersive .play[data-game="domino"] .felt .dominoTrack {
     min-height: clamp(132px, 22dvh, 260px);
   }
-  .roomStage.immersive .play[data-game="domino"] .felt .dominoScene .bone {
-    min-width: clamp(76px, 10.5dvh, 111px);
-    min-height: clamp(38px, 5.2dvh, 55px);
-  }
-  .roomStage.immersive .play[data-game="domino"] .felt .dominoScene .bone svg {
-    width: clamp(21px, 3.2dvh, 35px);
-    height: auto;
-  }
 }
 @media (orientation: landscape) and (min-width: 701px) {
   .roomStage.immersive

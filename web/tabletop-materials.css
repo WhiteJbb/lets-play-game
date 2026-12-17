@@ -242,57 +242,105 @@
     linear-gradient(#5e42221e, #22180e85),
     url("./media/stages/stage-smoked-oak.webp") center / cover #533823;
 }
+/* Domino illustrations stay vector-sharp over the photographed rail. */
 .roomStage .play[data-game="domino"] .felt .materialBone {
+  --bone-width: 78px;
   display: inline-grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
+  box-sizing: border-box;
+  width: var(--bone-width);
+  min-width: 0;
+  height: auto;
+  min-height: 0;
   padding: 0;
+  border: 0;
+  border-radius: 0;
   aspect-ratio: 2;
   vertical-align: middle;
-  border-radius: 3px;
-  background: #6b4e38;
-  color: #22211b;
-  box-shadow:
-    0 2px #362416,
-    0 3px 4px #24140f65;
+  background: none;
+  box-shadow: none;
+  color: #242620;
 }
-.boneHalf {
-  display: grid;
-  position: relative;
-  min-width: 0;
-  place-items: center;
-  aspect-ratio: 1;
-  background: url("./media/stages/prop-domino-bone.webp") center / 100% 100%
-    no-repeat;
+.roomStage .play[data-game="domino"] .felt .dominoTrack .materialBone {
+  --bone-width: 66px;
 }
-.materialBone .boneHalf:nth-child(2) {
-  transform: rotate(180deg);
+.roomStage .play[data-game="domino"] .felt .dominoGhost .materialBone {
+  --bone-width: 48px;
 }
-.bonePips {
-  width: 68%;
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  place-items: center;
-}
-.bonePips i {
-  width: 53%;
-  aspect-ratio: 1;
+.roomStage .play[data-game="domino"] .felt .materialBone > .boneSurface {
   display: block;
-  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
 }
-.bonePips i[data-pip] {
-  background: currentColor;
-  box-shadow:
-    inset 0 1px 1px #0007,
-    0 1px 0.5px #fff8;
+.roomStage .play[data-game="domino"] .felt .boneRail .bones button:disabled {
+  /* The artwork still tells the player which pips they are holding. */
+  opacity: 1;
+  cursor: default;
+  background: #301f17;
+  border-color: #61462f;
+}
+.roomStage
+  .play[data-game="domino"]
+  .felt
+  .boneRail
+  .bones
+  button:disabled
+  .boneEnamel {
+  fill: #d3bb93;
+}
+.felt[data-game="domino"] .dominoJoint {
+  padding: 1px;
+  background: none;
+}
+.boneEdge {
+  fill: #765034;
+  stroke: #50351f;
+  stroke-width: 1.35;
+}
+.boneEnamel {
+  stroke: #9a784d;
+  stroke-width: 1.4;
+}
+.boneBevel {
+  fill: none;
+  stroke: #fff9e6;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+.boneDivider {
+  stroke: #95754d;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+}
+.boneHalf [data-pip] {
+  fill: currentColor;
+}
+
+@media (min-width: 701px) and (orientation: landscape) {
+  .roomStage.immersive .play[data-game="domino"] .felt .materialBone {
+    --bone-width: clamp(86px, 10.8dvh, 114px);
+  }
+  .roomStage.immersive
+    .play[data-game="domino"]
+    .felt
+    .dominoTrack
+    .materialBone {
+    --bone-width: clamp(80px, 10dvh, 108px);
+  }
+  .roomStage.immersive
+    .play[data-game="domino"]
+    .felt
+    .dominoGhost
+    .materialBone {
+    --bone-width: 52px;
+  }
 }
 
 @media (forced-colors: active) {
   .chessPhoto,
   .leatherCup .cupPhoto,
-  .boneHalf,
   .roomStage .play[data-game="gomoku"] .woodGrid i {
     forced-color-adjust: none;
   }
@@ -321,4 +369,24 @@
   background:
     linear-gradient(90deg, #2e1b128f, #a3753626, #251a15b8),
     url("./media/stages/stage-smoked-oak.webp") center / auto 100% #8d613a;
+}
+
+@media (forced-colors: active) {
+  .materialBone {
+    color: CanvasText !important;
+  }
+  .boneEnamel {
+    fill: Canvas;
+  }
+  .boneEnamel,
+  .boneDivider,
+  .boneEdge {
+    stroke: CanvasText;
+  }
+  .boneEdge {
+    fill: Canvas;
+  }
+  .boneBevel {
+    display: none;
+  }
 }

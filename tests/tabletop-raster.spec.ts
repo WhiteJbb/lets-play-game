@@ -150,10 +150,8 @@ for (const [width, height] of [
           await texture(stage.locator(".dominoTrack"), "stage-oxblood-cloth");
           await stage.locator(".bones button:enabled").first().click();
           const played = stage.locator(".chain .materialBone");
-          await texture(
-            played.locator(".boneHalf").first(),
-            "prop-domino-bone",
-          );
+          await texture(stage.locator(".boneRail"), "stage-smoked-oak");
+          await expect(played.locator("svg.boneSurface")).toHaveCount(1);
           const pips = await played
             .locator(".boneHalf")
             .evaluateAll((halves) =>
