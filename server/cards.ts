@@ -1,10 +1,17 @@
 import { action, deck, Game, shuffled, sum, val } from "./core.ts";
 import type { Outcome } from "../shared/account.ts";
-import { suits, cardName } from "../shared/games.ts";
+import {
+  suits,
+  cardName,
+  isJoker,
+  MONO_JOKER,
+  COLOR_JOKER,
+  SPADE_ACE,
+} from "../shared/games.ts";
 
 export class Shed extends Game {
   one: boolean;
-  stock = deck();
+  stock: number[];
   hands: number[][];
   discard: number[];
   suit: number;
@@ -15,9 +22,12 @@ export class Shed extends Game {
   constructor(names: string[], one: boolean) {
     super(names);
     this.one = one;
+    this.stock = one ? shuffled([...deck(), MONO_JOKER, COLOR_JOKER]) : deck();
     this.hands = names.map(() => this.stock.splice(0, one ? 7 : 5));
     const ix = this.stock.findIndex((c) =>
-      one ? ![0, 1, 6, 10, 11, 12].includes(c % 13) : c % 13 !== 7,
+      one
+        ? !isJoker(c) && ![0, 1, 6, 10, 11, 12].includes(c % 13)
+        : c % 13 !== 7,
     );
     this.discard = this.stock.splice(ix, 1);
     this.suit = Math.floor(this.top / 13);
@@ -27,6 +37,31 @@ export class Shed extends Game {
   }
   next(steps = 1) {
     this.turn = (this.turn + steps * this.direction + this.n) % this.n;
+  }
+  private canCancel(c: number) {
+    return (
+      this.one &&
+      this.attack > 0 &&
+      !isJoker(this.top) &&
+      this.top % 13 === 1 &&
+      !isJoker(c) &&
+      c % 13 === 2 &&
+      Math.floor(c / 13) === Math.floor(this.top / 13)
+    );
+  }
+  private canRespond(c: number) {
+    if (!this.one || this.top === COLOR_JOKER) return false;
+    if (this.top === MONO_JOKER) return c === SPADE_ACE || c === COLOR_JOKER;
+    if (this.top === SPADE_ACE) return isJoker(c);
+    return isJoker(c) || c % 13 <= 1 || this.canCancel(c);
+  }
+  private attackCards(c: number) {
+    if (c === COLOR_JOKER) return 12;
+    if (c === MONO_JOKER) return 7;
+    if (c === SPADE_ACE) return 5;
+    if (c % 13 === 0) return 3;
+    if (c % 13 === 1) return 2;
+    return 0;
   }
   legal() {
     if (this.choosing)
@@ -43,18 +78,21 @@ export class Shed extends Game {
     const moves = hand
       .filter((c) =>
         this.attack
-          ? c % 13 <= 1
-          : c % 13 === wild ||
-            c % 13 === this.top % 13 ||
+          ? this.canRespond(c)
+          : (this.one && isJoker(c)) ||
+            c % 13 === wild ||
+            (!isJoker(this.top) && c % 13 === this.top % 13) ||
             Math.floor(c / 13) === this.suit,
       )
       .map((c) =>
         action("card:" + c, cardName(c), () => {
-          const r = c % 13;
+          const r = c % 13,
+            joker = this.one && isJoker(c),
+            cancel = this.canCancel(c);
           hand.splice(hand.indexOf(c), 1);
           this.passes = 0;
           this.discard.push(c);
-          this.suit = Math.floor(c / 13);
+          if (!joker) this.suit = Math.floor(c / 13);
           this.note =
             this.names[this.turn] +
             " · " +
@@ -64,12 +102,23 @@ export class Shed extends Game {
             this.winners([this.turn]);
             return;
           }
+          if (cancel) {
+            this.attack = 0;
+            this.note += " · 공격 취소";
+            this.next();
+            return;
+          }
+          if (joker) {
+            this.attack += this.attackCards(c);
+            this.next();
+            return;
+          }
           if (r === wild) {
             this.choosing = true;
             return;
           }
           if (this.one) {
-            if (r <= 1) this.attack += r === 1 ? 2 : 3;
+            this.attack += this.attackCards(c);
             if (r === 11) this.direction *= -1;
             if (r === 10) {
               this.note += " · 다음 차례 건너뜀";
@@ -123,7 +172,10 @@ export class Shed extends Game {
       headline: this.choosing
         ? "다음 무늬 선택"
         : this.attack
-          ? "공격 " + this.attack + "장 · 2나 A로 이어 받아요"
+          ? "공격 " +
+            this.attack +
+            "장" +
+            (this.top === COLOR_JOKER ? " · 막을 수 없어요" : "")
           : "현재 무늬 " +
             suits[this.suit] +
             (this.one

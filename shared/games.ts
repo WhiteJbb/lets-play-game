@@ -26,8 +26,8 @@ export const catalog = {
     tag: "공격을 넘기고 손패를 털어내요",
     rules: [
       "7장씩 받고 같은 무늬나 숫자를 내요. 없거나 내지 않으려면 한 장 받고 넘겨요. 마지막 한 장은 자동으로 알려줘요.",
-      "2는 +2, A는 +3 공격. 공격을 받으면 무늬에 관계없이 2나 A를 쌓거나 누적된 만큼 받아요.",
-      "7은 무늬 변경, J는 다음 사람 건너뛰기, Q는 방향 변경, K는 한 번 더. 조커 없이 먼저 다 내면 승리!",
+      "2는 +2, 일반 A는 +3, ♠A는 +5, 흑백 조커는 +7, 컬러 조커는 +12예요. 맨 위 카드에 따라 이어 낼 수 있는 패가 달라요.",
+      "7은 무늬 변경, J는 다음 사람 건너뛰기, Q는 방향 변경, K는 한 번 더. 먼저 다 내면 승리!",
     ],
   },
   stud: {
@@ -140,11 +140,11 @@ export const catalog = {
     kind: "카드",
     min: 3,
     max: 6,
-    tag: "마지막에 Q를 쥐고 있는 사람은?",
+    tag: "마지막 조커를 피하고 짝을 맞춰요",
     rules: [
-      "♥Q를 뺀 51장을 나눠 갖고, 같은 숫자나 글자 두 장씩 자동으로 버려요.",
+      "카드 52장과 조커 1장을 나눠 갖고, 같은 숫자나 글자 두 장씩 자동으로 버려요.",
       "내 다음 사람의 뒷면 중 한 장을 골라요. 짝이 맞으면 버리고, 손을 비우면 차례에서 빠져요.",
-      "Q 한 장이 남은 한 사람만 패배, 나머지는 모두 승리예요.",
+      "조커 한 장이 남은 사람만 패배, 나머지는 모두 승리예요.",
     ],
   },
   chess: {
@@ -197,8 +197,16 @@ export const ranks = [
   "Q",
   "K",
 ];
+export const MONO_JOKER = 52;
+export const COLOR_JOKER = 53;
+export const SPADE_ACE = 39;
+export const isJoker = (c: number) => c === MONO_JOKER || c === COLOR_JOKER;
 export const cardName = (c: number) =>
-  suits[Math.floor(c / 13)] + ranks[c % 13];
+  c === MONO_JOKER
+    ? "흑백 조커"
+    : c === COLOR_JOKER
+      ? "컬러 조커"
+      : suits[Math.floor(c / 13)] + ranks[c % 13];
 export type Tile = [number, number];
 export type Move = { key: string; label: string };
 export type Stat = {
@@ -227,6 +235,7 @@ export type TableCue = {
 };
 export type Table = {
   receipt?: string;
+  maid?: { target: number; count: number };
   duel?: import("./classics.ts").Duel;
   yut?: import("./classics.ts").YutView;
   cue: TableCue;
