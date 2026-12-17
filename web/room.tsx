@@ -30,6 +30,7 @@ import "./room-fullscreen.css";
 import "./waiting-room.css";
 import "./studio-tables.css";
 import "./session-stage.css";
+import "./table-materials.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
