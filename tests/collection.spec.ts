@@ -44,3 +44,66 @@ test("collection title, case rail, board category and keyboard rulebook discover
     1440,
   );
 });
+
+test("the shelf uses local printed type and defers photos until a cover is on screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const photos: string[] = [];
+  const remote: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.host !== "127.0.0.1:4317" && url.protocol === "https:")
+      remote.push(url.href);
+    if (/\/assets\/cover-.*\.webp$/.test(url.pathname))
+      photos.push(url.pathname);
+  });
+
+  // Even with the socket unavailable, title, type and vector covers work.
+  const socket = "**/socket.io/**";
+  await page.route(socket, (route) => route.abort());
+  await page.goto("/");
+  await expect(page.locator(".collectionRail .gameJacket")).toHaveCount(
+    ids.length,
+  );
+  await expect(page.locator(".entry button.primary")).toBeDisabled();
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  expect(
+    await page.evaluate(() =>
+      [...document.fonts]
+        .filter((face) => face.status === "loaded")
+        .map((face) => face.family)
+        .sort(),
+    ),
+  ).toEqual(["T5 Press", "T5 Print KR"]);
+  expect(photos).toEqual([]);
+  expect(remote).toEqual([]);
+
+  await page.unroute(socket);
+  await page.reload();
+  await expect(page.getByText("서버 연결됨", { exact: true })).toBeVisible();
+  const yacht = page.locator('.gameJacket[data-game="yacht"]');
+  await yacht.scrollIntoViewIfNeeded();
+  await expect(yacht.locator('.jacketPhoto[data-ready="true"]')).toBeVisible();
+  expect(photos.some((path) => path.includes("cover-yacht"))).toBe(true);
+  expect(photos.some((path) => /cover-(chess|yut)/.test(path))).toBe(false);
+  await expect(yacht.locator(".jacketMotif")).toHaveCSS("visibility", "hidden");
+  const trigger = page.getByRole("button", {
+    name: "요트 다이스 2–6인",
+    exact: true,
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await trigger.hover();
+  await expect(yacht).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -3)");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(yacht).toHaveCSS("transform", "none");
+  await expect(yacht.locator(".jacketPhoto")).toHaveCSS(
+    "transition-duration",
+    "0s",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});

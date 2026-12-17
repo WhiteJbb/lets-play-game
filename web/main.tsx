@@ -19,6 +19,7 @@ import { Brand } from "./brand.tsx";
 import "./style.css";
 import "./lobby.css";
 import "./collection.css";
+import "./printed-type.css";
 import heroWide from "./media/room05-1120.webp";
 import heroSmall from "./media/room05-640.webp";
 
@@ -35,10 +36,10 @@ const Waiting = () => (
     테이블을 준비하고 있어요…
   </div>
 );
-function Edition({ game }: { game: Id }) {
+function Edition({ game, photos }: { game: Id; photos: boolean }) {
   return (
     <>
-      <Jacket game={game} />
+      <Jacket game={game} allowPhoto={photos} />
       <span className="editionCaption">
         <strong>{catalog[game].name}</strong>
         <span>
@@ -53,11 +54,13 @@ function Home({
   send,
   locked,
   busy,
+  online,
   username,
 }: {
   send: Send;
   locked: boolean;
   busy: boolean;
+  online: boolean;
   username?: string;
 }) {
   // Select once when the title mounts. The pre-rendered picture in the
@@ -276,11 +279,11 @@ function Home({
                   aria-pressed={!joining && i === id}
                   onClick={() => choose(i)}
                 >
-                  <Edition game={i} />
+                  <Edition game={i} photos={online} />
                 </button>
               ) : (
                 <Rules game={i}>
-                  <Edition game={i} />
+                  <Edition game={i} photos={online} />
                 </Rules>
               )}
               <Rules game={i} compact />
@@ -366,6 +369,7 @@ function App() {
           send={request}
           locked={locked}
           busy={busy}
+          online={online}
           username={profile?.username}
         />
       )}

@@ -307,3 +307,44 @@
     transition: none;
   }
 }
+/* Real photographs only occupy the illustration window. The edition title
+   and the SVG fallback do not move while an image is loaded. */
+.jacketPhoto {
+  position: absolute;
+  z-index: 1;
+  inset: auto 4% 4%;
+  width: 92%;
+  height: 49%;
+  object-fit: cover;
+  object-position: center 57%;
+  border: 1px solid color-mix(in srgb, var(--foil), transparent 62%);
+  background: var(--jacket);
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+.gameJacket[data-game="yacht"] .jacketPhoto {
+  object-position: center 61%;
+}
+.gameJacket[data-game="one"] .jacketPhoto {
+  inset: auto 4% 3% 24%;
+  width: 72%;
+  height: 52%;
+  object-position: center 55%;
+}
+.gameJacket[data-game="chess"] .jacketPhoto {
+  object-position: center 44%;
+}
+.gameJacket[data-game="yut"] .jacketPhoto {
+  object-position: center 64%;
+}
+.jacketPhoto[data-ready="true"] {
+  opacity: 1;
+}
+.jacketInk:has(.jacketPhoto[data-ready="true"]) .jacketMotif {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jacketPhoto {
+    transition: none;
+  }
+}

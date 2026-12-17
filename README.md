@@ -84,7 +84,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 - 플레이어의 실제 공개 정보만 그림으로 보여요. 상대의 비공개 카드는 장수만큼 뒷면으로 표시하며, 세븐 카드 스터드의 공개 패와 블랙잭 딜러의 공개 패는 별도로 드러납니다.
 - 52장 표준 카드의 무늬·인덱스·그림패를 자체 SVG로 그렸습니다. 디자인 참고: [Nintendo 51 Worldwide Games](https://www.nintendo.com/ph/switch/as7t/index.html), [Board Game Arena Hearts](https://w.boardgamearena.com/gamepanel?game=hearts), [PokerStars 테이블 표시 옵션](https://www.pokerstars.com/help/articles/table-appearance-feature/232149/). 다른 게임의 에셋을 사용하지 않습니다.
 - 테이블의 스피커 아이콘으로 효과음을 켜거나 끄세요. 종이 마찰, 펠트 위 주사위, 나무 착수 같은 11종 폴리는 `scripts/render-table-foley.py`로 오프라인 합성한 34KB 음원 뱅크입니다. 외부 음원을 쓰지 않고 켠 뒤에만 내려받습니다. 새 탭에서는 소리가 먼저 재생되지 않으며 켜 둔 경우에도 게임 화면에 직접 입력한 뒤에만 재생됩니다. 시스템의 동작 줄이기 설정도 따릅니다.
-- 배포 버전은 로비의 첫 화면을 HTML로 먼저 띄우고 방 테이블·계정 창은 필요할 때 불러옵니다. 효과음도 요청 시에만 생성하며 외부 음원이나 폰트를 내려받지 않습니다. 로비 표지는 이 게임을 위해 만든 원본 이미지이며 작은 WebP 한 장만 화면 폭에 맞게 선택합니다. 제목에 쓰는 Noto Serif CJK 한국어 서브셋의 [OFL 고지](public/notices/noto-serif-cjk.txt)를 포함합니다.
+- 로비는 서버 연결 전에 HTML로 먼저 표시합니다. 타이틀 사진은 화면 폭에 맞는 WebP 한 장만 받습니다. 요트 다이스·원카드·윷놀이·체스 상자의 원본 생성 일러스트는 로비 연결 후 화면에 들어온 상자만 받으며, 아직 없으면 기존 벡터 그림으로 먼저 표시합니다. 인게임 카드와 말은 그대로 별도의 규칙 기반 SVG/HTML입니다.
+- 타이틀 영문은 Fraunces, 한글 제목은 Gowun Batang을 필요한 글자만 골라 로컬 WOFF2로 제공합니다. 본문과 입력은 기기 기본 글꼴을 사용하며 외부 글꼴 서버에 연결하지 않습니다. 서체·일러스트의 [출처와 고지](public/notices/table-editions.txt), [기존 테이블용 Noto Serif CJK 고지](public/notices/noto-serif-cjk.txt)를 포함합니다. 게임 테이블·룰북·효과음은 필요할 때만 내려받습니다.
 
 ## 게임과 하우스 룰
 
