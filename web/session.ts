@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { homeRoom, roomUrl } from "./room-location.ts";
 import type { FriendList } from "../shared/friends.ts";
 import type { Socket } from "socket.io-client";
 import type { Request, Snapshot, Reply, Up, Down } from "../shared/games.ts";
@@ -87,7 +88,10 @@ export function useSession() {
             cache,
             JSON.stringify({ code: reply.code, token: reply.token }),
           );
-          history.replaceState(null, "", "?room=" + reply.code);
+          // Reloading or reconnecting while explicitly browsing Home restores
+          // the seat without redirecting the visible page back into the match.
+          if (msg.kind !== "resume" || homeRoom() !== reply.code)
+            history.replaceState(null, "", roomUrl(reply.code));
           if (msg.name) {
             try {
               localStorage.setItem(

@@ -811,3 +811,19 @@ html.roomFocusOn .frame > :not(.roomStage) {
     justify-content: space-between;
   }
 }
+
+.roomStage.immersive .roomTitle > .brandHome {
+  color: var(--table-ivory, #f7efd8);
+  flex: none;
+}
+@media (max-width: 700px) {
+  .roomStage.immersive .roomTitle > .brandHome {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .roomStage.immersive .roomTitle > .brandHome > strong {
+    display: none;
+  }
+}

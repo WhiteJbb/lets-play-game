@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import type { MouseEvent } from "react";
+import { homeRoom, roomUrl } from "./room-location.ts";
 import {
   ArrowRight,
   ChevronLeft,
@@ -80,6 +82,7 @@ function Home({
   entryIssue,
   openLogin,
   accountOpen,
+  retained,
 }: {
   send: Send;
   locked: boolean;
@@ -90,6 +93,7 @@ function Home({
   entryIssue?: EntryIssue;
   openLogin: () => void;
   accountOpen: boolean;
+  retained?: { code: string; label?: string; returnToRoom: () => void };
 }) {
   // Select once when the title mounts. The pre-rendered picture in the
   // static shell already negotiated the same source; avoid rebuilding a
@@ -166,7 +170,7 @@ function Home({
     );
   }
   function submitCode() {
-    if (locked) return;
+    if (locked || retained) return;
     const parsed = roomEntryCode(code, location);
     if (!parsed) {
       setLocalCodeError(
@@ -191,7 +195,13 @@ function Home({
   }
   function submitEntry() {
     const nickname = cleanName(name);
-    if (!entry || !nickname || locked || (entry.type === "game" && !username))
+    if (
+      retained ||
+      !entry ||
+      !nickname ||
+      locked ||
+      (entry.type === "game" && !username)
+    )
       return;
     previousError.current = "";
     setSubmitted("modal");
@@ -239,59 +249,89 @@ function Home({
               <i>No.</i> 5
             </span>
           </h1>
-          <form
-            className="titleJoin"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              submitCode();
-            }}
-          >
-            <label htmlFor="roomCodeInput">방 코드 또는 초대 링크</label>
-            <div className="titleJoinControls">
-              <input
-                ref={codeEl}
-                className="code"
-                id="roomCodeInput"
-                value={code}
-                aria-invalid={
-                  !!localCodeError ||
-                  (entryIssue === "roomCode" && !!codeError) ||
-                  undefined
-                }
-                aria-describedby={codeError ? "roomCodeError" : undefined}
-                autoCapitalize="off"
-                autoComplete="off"
-                spellCheck={false}
-                title="친구에게 받은 6자리 방 코드나 초대 링크"
-                placeholder="ABCD23"
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setLocalCodeError("");
-                  setSubmitted(undefined);
-                  previousError.current = error;
-                  edit(
-                    roomEntryCode(value, location) ??
-                      (/^[a-z0-9\s]{0,6}$/i.test(value)
-                        ? value.toUpperCase().replace(/\s/g, "")
-                        : value),
-                  );
-                }}
-              />
-              <button className="heroCta" disabled={locked}>
-                <DoorOpen size={16} />
-                {busy && submitted === "quick" ? "연결 중…" : "입장"}
-              </button>
-            </div>
-            {codeError && (
-              <p className="titleJoinError" id="roomCodeError" role="alert">
-                {codeError}
+          {retained ? (
+            <section className="titleJoin lobbyReturn" aria-label="현재 방">
+              <p role="status">
+                방 <strong>{retained.code}</strong>에 자리가 남아 있어요.
               </p>
-            )}
-            <a className="collectionLink" href="#games">
-              게임 둘러보기 <ArrowRight size={13} />
-            </a>
-          </form>
+              {retained.label && (
+                <button
+                  type="button"
+                  id="returnToRoom"
+                  className="heroCta"
+                  onClick={retained.returnToRoom}
+                >
+                  <DoorOpen size={16} aria-hidden="true" /> {retained.label}
+                </button>
+              )}
+              <a
+                className="collectionLink"
+                href="#games"
+                onClick={(event) => {
+                  event.preventDefault();
+                  document
+                    .getElementById("games")
+                    ?.scrollIntoView({ block: "start" });
+                }}
+              >
+                게임 둘러보기 <ArrowRight size={13} aria-hidden="true" />
+              </a>
+            </section>
+          ) : (
+            <form
+              className="titleJoin"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitCode();
+              }}
+            >
+              <label htmlFor="roomCodeInput">방 코드 또는 초대 링크</label>
+              <div className="titleJoinControls">
+                <input
+                  ref={codeEl}
+                  className="code"
+                  id="roomCodeInput"
+                  value={code}
+                  aria-invalid={
+                    !!localCodeError ||
+                    (entryIssue === "roomCode" && !!codeError) ||
+                    undefined
+                  }
+                  aria-describedby={codeError ? "roomCodeError" : undefined}
+                  autoCapitalize="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  title="친구에게 받은 6자리 방 코드나 초대 링크"
+                  placeholder="ABCD23"
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setLocalCodeError("");
+                    setSubmitted(undefined);
+                    previousError.current = error;
+                    edit(
+                      roomEntryCode(value, location) ??
+                        (/^[a-z0-9\s]{0,6}$/i.test(value)
+                          ? value.toUpperCase().replace(/\s/g, "")
+                          : value),
+                    );
+                  }}
+                />
+                <button className="heroCta" disabled={locked}>
+                  <DoorOpen size={16} />
+                  {busy && submitted === "quick" ? "연결 중…" : "입장"}
+                </button>
+              </div>
+              {codeError && (
+                <p className="titleJoinError" id="roomCodeError" role="alert">
+                  {codeError}
+                </p>
+              )}
+              <a className="collectionLink" href="#games">
+                게임 둘러보기 <ArrowRight size={13} />
+              </a>
+            </form>
+          )}
         </div>
       </section>
       <section
@@ -410,6 +450,7 @@ function Home({
               openLogin();
             }}
             guest={!username}
+            retained={retained}
             locked={locked}
             busy={busy}
             photos={online}
@@ -447,6 +488,54 @@ function App() {
   const locked = !online || busy;
   const account = useAccount();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [lobbyRoom, setLobbyRoom] = useState(homeRoom);
+  const [focusRoom, setFocusRoom] = useState(false);
+  const showRoom = !!state && lobbyRoom !== state.code;
+  const retainedRoom =
+    lobbyRoom && (state?.code === lobbyRoom || hasRoomSeat(lobbyRoom))
+      ? lobbyRoom
+      : undefined;
+  useEffect(() => {
+    const sync = () => setLobbyRoom(homeRoom());
+    addEventListener("popstate", sync);
+    return () => removeEventListener("popstate", sync);
+  }, []);
+  useEffect(() => {
+    if (lobbyRoom && !state && !hasRoomSeat(lobbyRoom)) setLobbyRoom(undefined);
+  }, [lobbyRoom, state]);
+  function goHome(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    // Keep the anchor usable with modified clicks, but never reload the
+    // current document when Home merely toggles a live room's local view.
+    if (location.pathname !== "/") return;
+    event.preventDefault();
+    if (showRoom && state) {
+      history.pushState({ t5HomeRoom: state.code }, "", roomUrl());
+      setLobbyRoom(state.code);
+      setFocusRoom(false);
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        document.getElementById("returnToRoom")?.focus({ preventScroll: true });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }
+  function returnToRoom() {
+    if (!state || state.code !== retainedRoom) return;
+    history.pushState(null, "", roomUrl(state.code));
+    setLobbyRoom(undefined);
+    setFocusRoom(true);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
   const accountTrigger = useRef<HTMLButtonElement>(null);
   const [inviteAnchor, setInviteAnchor] = useState<HTMLButtonElement>();
   const profile = account.data?.profile;
@@ -460,9 +549,9 @@ function App() {
     if (saved) void refresh();
   }, [saved, refresh]);
   return (
-    <div className={state ? "frame" : "frame titleFrame"}>
+    <div className={showRoom ? "frame" : "frame titleFrame"}>
       <header>
-        <Brand />
+        <Brand onHome={goHome} />
         <span className={"connection " + (!online ? "offline" : "")}>
           {online ? "연결됨" : "연결 중…"}
         </span>
@@ -507,7 +596,7 @@ function App() {
           />
         </Suspense>
       )}
-      {state ? (
+      {showRoom && state ? (
         <Suspense fallback={<Waiting />}>
           <Room
             s={state}
@@ -515,6 +604,8 @@ function App() {
             locked={locked}
             error={tableError}
             reconnecting={!online}
+            onHome={goHome}
+            focusOnMount={focusRoom}
             openFriendInvite={
               friends && friends.username === profile?.username
                 ? setInviteAnchor
@@ -533,6 +624,20 @@ function App() {
           entryIssue={errorSource === "table" ? entryIssue : undefined}
           openLogin={openLogin}
           accountOpen={accountOpen}
+          retained={
+            retainedRoom
+              ? {
+                  code: retainedRoom,
+                  label:
+                    state?.code !== retainedRoom
+                      ? undefined
+                      : state.table
+                        ? "게임으로 돌아가기"
+                        : "대기실로 돌아가기",
+                  returnToRoom,
+                }
+              : undefined
+          }
         />
       )}
       <footer>칩과 점수는 판마다 초기화돼요.</footer>

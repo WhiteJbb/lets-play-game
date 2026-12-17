@@ -1,3 +1,4 @@
+import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { catalog, ids } from "../shared/games.ts";
@@ -101,7 +102,7 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
       a.once("dialog", (d) => d.accept());
       await btn(a, "현재 판 중단하기").click();
     }
-    await a.getByLabel("게임 변경").selectOption(id);
+    await chooseWaitingGame(a, id);
     await expect(b.locator(".roomTitle h1")).toHaveText(catalog[id].name);
     if (id === "hearts")
       for (const player of ["여울", "누리"]) {

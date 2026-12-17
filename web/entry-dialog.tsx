@@ -15,6 +15,7 @@ type Props = {
   login: () => void;
   close: () => void;
   guest: boolean;
+  retained?: { label?: string; returnToRoom: () => void };
   locked: boolean;
   busy: boolean;
   error: string;
@@ -78,6 +79,7 @@ export function EntryDialog({
   login,
   close,
   guest,
+  retained,
   locked,
   busy,
   error,
@@ -119,7 +121,20 @@ export function EntryDialog({
           방 코드 <strong>{entry.code}</strong>
         </p>
       )}
-      {guest && !joining ? (
+      {retained ? (
+        <div className="entryHost">
+          <p>현재 방에서 나간 뒤 새 방을 만들거나 입장할 수 있어요.</p>
+          {retained.label && (
+            <button
+              type="button"
+              onClick={retained.returnToRoom}
+              className="sheetAction"
+            >
+              {retained.label}
+            </button>
+          )}
+        </div>
+      ) : guest && !joining ? (
         <div className="entryHost">
           <p>
             방을 만들려면 로그인하세요. 친구 방에는 계정 없이 들어갈 수 있어요.

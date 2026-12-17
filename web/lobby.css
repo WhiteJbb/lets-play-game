@@ -259,3 +259,19 @@ header {
   font-size: 11px;
   color: #695a45;
 }
+
+.brandHome {
+  color: inherit;
+  text-decoration: none;
+}
+.brandHome:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.lobbyReturn .heroCta {
+  width: max-content;
+  max-width: 100%;
+}
+.lobbyReturn p {
+  margin: 0 0 0.6rem;
+}

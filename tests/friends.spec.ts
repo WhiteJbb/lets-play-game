@@ -86,7 +86,7 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     ).toHaveValue(page.url());
     await page.keyboard.press("Escape");
     await expect(share).toBeFocused();
-    await button(page, "친구 초대").click();
+    await page.getByRole("button", { name: "빈 자리 2 · 친구 초대" }).click();
     await button(page, "초대하기").click();
     await expect(button(page, "초대 보냄")).toBeDisabled();
     await page.screenshot({
@@ -129,8 +129,8 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     await button(phone, "입장하기").click();
     await expect(phone.locator(".roomTitle")).toBeVisible();
     await expect(phone).toHaveURL(page.url());
-    await expect(page.locator(".roster")).toContainText("라떼");
-    await expect(page.locator(".roster")).not.toContainText(guest);
+    await expect(page.locator(".waitingSeating")).toContainText("라떼");
+    await expect(page.locator(".waitingSeating")).not.toContainText(guest);
     await expect(
       phone.getByRole("region", { name: "받은 게임 초대" }),
     ).toHaveCount(0);
@@ -186,7 +186,7 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
     await button(page, "방 만들기").click();
     const plus = page.getByRole("button", { name: "빈 자리 2 · 친구 초대" });
-    const toolbar = button(page, "친구 초대");
+    const noDuplicate = button(page, "친구 초대");
     await expect(plus).toBeInViewport({ ratio: 1 });
     await expect(
       page.getByRole("button", { name: "빈 자리 6 · 친구 초대" }),
@@ -194,12 +194,15 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     await expect(
       page.getByRole("button", { name: "빈 자리 1 · 친구 초대" }),
     ).toHaveCount(0);
-    await expect(toolbar).toBeVisible();
-    const tools = await page.locator(".waitingRosterTools").evaluate((row) =>
-      Array.from(row.querySelectorAll("button"), (item) => {
-        const { height, width, x, y } = item.getBoundingClientRect();
-        return { height, width, x, y };
-      }),
+    await expect(noDuplicate).toHaveCount(0);
+    const tools = await page.locator(".waitingControlsTools").evaluate((row) =>
+      Array.from(
+        row.querySelectorAll(":is(.ruleTrigger,.cardHintSwitch)"),
+        (item) => {
+          const { height, width, x, y } = item.getBoundingClientRect();
+          return { height, width, x, y };
+        },
+      ),
     );
     expect(tools).toHaveLength(2);
     expect(tools[0].height).toBeGreaterThanOrEqual(44);
@@ -244,7 +247,7 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     await button(second, "초대 보기").click();
     await second.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
     await button(second, "입장하기").click();
-    await expect(second.locator(".roster")).toContainText("라떼");
+    await expect(second.locator(".waitingSeating")).toContainText("라떼");
     await expect(second).toHaveURL(page.url());
     await expect(
       second.getByRole("button", { name: /빈 자리 .*친구 초대/ }),
@@ -258,10 +261,13 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     );
     await second.close();
     await page.keyboard.press("Escape");
-    await toolbar.click();
+    const openSeat = page.getByRole("button", {
+      name: "빈 자리 3 · 친구 초대",
+    });
+    await openSeat.click();
     await expect(dialog).toContainText("지금 접속 중인 친구가 없어요.");
     await page.keyboard.press("Escape");
-    await expect(toolbar).toBeFocused();
+    await expect(openSeat).toBeFocused();
   } finally {
     if (!second.isClosed()) await second.close();
     await stop();

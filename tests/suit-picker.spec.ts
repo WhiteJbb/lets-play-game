@@ -1,3 +1,4 @@
+import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -168,7 +169,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
 
     // The very same control handles Crazy Eights without a turn or suit leak.
     await suit(a, "대기실로").click();
-    await a.getByLabel("게임 변경").selectOption("eights");
+    await chooseWaitingGame(a, "eights");
     await suit(a, "게임 시작").click();
     await suit(a, "♣8").click();
     await expect(picker(a).getByRole("button")).toHaveCount(4);

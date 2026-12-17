@@ -52,12 +52,14 @@ for (const [width, height] of [
         "waiting",
       );
       const header = await page.locator(".roomTitle").boundingBox(),
-        desk = await page.locator(".waitingDesk").boundingBox();
-      const identity = await page.locator(".roomIdentity").boundingBox();
+        desk = await page.locator(".waitingRoundTable").boundingBox();
+      const identity = await page
+        .locator(".waitingTableHeading h1")
+        .boundingBox();
       expect(header && desk && identity).toBeTruthy();
-      expect(Math.abs(header!.x - desk!.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(header!.x - desk!.x)).toBeLessThanOrEqual(2);
       expect(identity!.x - header!.x).toBeGreaterThanOrEqual(16);
-      expect(identity!.x).toBeGreaterThanOrEqual(80);
+      expect(identity!.x).toBeGreaterThan(desk!.x);
       await page.screenshot({ path: info.outputPath(`waiting-${width}.png`) });
       await expect(page).toHaveURL(/[?&]room=[A-Z2-9]{6}/);
     } finally {

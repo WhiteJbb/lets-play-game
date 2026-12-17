@@ -77,9 +77,8 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
     await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
     await join(b, "망고");
     await join(c, "누리");
-    await expect(c.locator(".rosterPanel")).toHaveCSS(
-      "background-color",
-      smoke,
+    await expect(c.locator('.waitingSeating [data-own="true"]')).toContainText(
+      "누리",
     );
     await c.screenshot({ path: info.outputPath("waiting-390.png") });
     await button(a, "게임 시작").click();

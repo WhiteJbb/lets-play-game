@@ -1,3 +1,4 @@
+import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { once } from "node:events";
@@ -127,7 +128,7 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
     const switchGame = async (id: string) => {
       a.once("dialog", (dialog) => dialog.accept());
       await by(a, "현재 판 중단하기").click();
-      await a.getByLabel("게임 변경").selectOption(id);
+      await chooseWaitingGame(a, id);
       await by(a, "게임 시작").click();
     };
     await switchGame("liar");
@@ -183,7 +184,7 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
       .locator(".gomokuScene")
       .screenshot({ path: info.outputPath("gomoku-winning-390.png") });
     await by(a, "대기실로").click();
-    await a.getByLabel("게임 변경").selectOption("janggi");
+    await chooseWaitingGame(a, "janggi");
     await by(a, "게임 시작").click();
     await a.evaluate(() => window.scrollTo(0, 0));
     const janggi = a.getByRole("group", { name: "장기판" });
@@ -250,7 +251,7 @@ test("craft: server-verified captures, clear facing kings, and legal Yut route p
   const shot = (p: Page, file: string) =>
     p.locator(".play").screenshot({ path: info.outputPath(file) });
   const startGame = async (id: string) => {
-    await a.getByLabel("게임 변경").selectOption(id);
+    await chooseWaitingGame(a, id);
     await by(a, "게임 시작").click();
   };
   const finish = async () => {

@@ -1,3 +1,4 @@
+import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 const btn = (p: Page, name: string | RegExp) =>
@@ -50,8 +51,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await expect(p.locator(".roomTitle")).toBeVisible();
     return p;
   };
-  const choose = async (id: string) =>
-    a.getByLabel("게임 변경").selectOption(id);
+  const choose = async (id: string) => chooseWaitingGame(a, id);
   const start = async () => btn(a, "게임 시작").click();
   const stop = async () => {
     a.once("dialog", (dialog) => dialog.accept());

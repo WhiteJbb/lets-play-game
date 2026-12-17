@@ -1,21 +1,19 @@
+import type { MouseEventHandler } from "react";
+import { Brand } from "./brand.tsx";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   CircleStop,
-  Crown,
   LogOut,
   Maximize,
   Minimize,
-  Plus,
-  UserPlus,
-  Users,
   Play,
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { catalog, ids, playerCounts } from "../shared/games.ts";
+import { catalog, playerCounts } from "../shared/games.ts";
 import { cardNotAllowed, supportsCardHints } from "../shared/card-hints.ts";
-import type { Id, Request, Snapshot } from "../shared/games.ts";
-import { Jacket } from "./jacket.tsx";
+import type { Request, Snapshot } from "../shared/games.ts";
+import { WaitingTable } from "./waiting-table.tsx";
 import { Share } from "./room-share.tsx";
 import { Playfield } from "./playfield.tsx";
 import { between } from "./cues.ts";
@@ -24,13 +22,12 @@ import type { LiveSnapshot } from "./session.ts";
 import { useRoomFullscreen } from "./use-room-fullscreen.ts";
 import { useTableSound } from "./use-table-sound.ts";
 import { soundForCue } from "./sound-cues.ts";
-import { Rules, seats } from "./rules.tsx";
+import { Rules } from "./rules.tsx";
 import { MatchFinish } from "./match-finish.tsx";
 import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
 import "./room-fullscreen.css";
-import "./waiting-room.css";
 import "./studio-tables.css";
 import "./session-stage.css";
 import "./club-surfaces.css";
@@ -39,93 +36,7 @@ import "./match-finish.css";
 import "./table-materials.css";
 import "./stage-assets.css";
 type Send = (m: Request) => void;
-const colors = [
-  "#ffe09a",
-  "#abd8c7",
-  "#fac6b0",
-  "#c2ccef",
-  "#dbc1e9",
-  "#d7e2a5",
-];
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
-function Roster({
-  s,
-  send,
-  invite,
-}: {
-  s: Snapshot;
-  send: Send;
-  invite?: OpenFriendInvite;
-}) {
-  return (
-    <div className="roster">
-      {s.players.map((p, i) => (
-        <div
-          key={p.name}
-          className={
-            "seat " +
-            (s.table && !s.table.result && s.table.turn === i ? "active" : "")
-          }
-        >
-          <div
-            className={"avatar " + (!p.online ? "away" : "")}
-            style={{ backgroundColor: colors[i] }}
-          >
-            {[...p.name][0]}
-          </div>
-          <div>
-            <strong>
-              {p.name} {s.me === i && <small>나</small>}{" "}
-              {i === s.host && <Crown aria-label="방장" size={15} />}
-            </strong>
-            <span>
-              {!p.online
-                ? "복귀 대기 중"
-                : (s.table?.stats[i].value ??
-                  (s.game === "yut"
-                    ? i % 2 === 0
-                      ? "청팀"
-                      : "홍팀"
-                    : s.host === i
-                      ? "방장"
-                      : "참여자"))}
-            </span>
-          </div>
-          {!p.online && !s.table && s.me === s.host && (
-            <button
-              className="ghost"
-              onClick={() => send({ kind: "remove", seat: i })}
-            >
-              비우기
-            </button>
-          )}
-        </div>
-      ))}
-      {Array.from(
-        { length: catalog[s.game].max - s.players.length },
-        (_, i) => (
-          <div className="seat seatOpen" key={"open:" + i}>
-            <span className="openToken" aria-hidden="true">
-              {String(s.players.length + i + 1).padStart(2, "0")}
-            </span>
-            <span>빈 자리</span>
-            {invite && (
-              <button
-                type="button"
-                className="seatInvite"
-                aria-haspopup="dialog"
-                aria-label={`빈 자리 ${s.players.length + i + 1} · 친구 초대`}
-                onClick={(event) => invite(event.currentTarget)}
-              >
-                <Plus size={20} aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        ),
-      )}
-    </div>
-  );
-}
 export type RoomViewProps = {
   s: LiveSnapshot;
   send: Send;
@@ -134,6 +45,8 @@ export type RoomViewProps = {
   error?: string;
   reconnecting?: boolean;
   openFriendInvite?: OpenFriendInvite;
+  onHome?: MouseEventHandler<HTMLAnchorElement>;
+  focusOnMount?: boolean;
 };
 export function Room({
   s,
@@ -143,6 +56,8 @@ export function Room({
   error,
   reconnecting,
   openFriendInvite,
+  onHome,
+  focusOnMount,
 }: RoomViewProps) {
   const { table: t, me, players, game } = s;
   const board = useId();
@@ -150,6 +65,10 @@ export function Room({
   const screen = useRoomFullscreen(!!t);
   const immersive = screen.mode !== "normal";
   const toolbar = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusOnMount) heading.current?.focus({ preventScroll: true });
+  }, [focusOnMount]);
   useEffect(() => {
     const stage = screen.ref.current;
     const header = toolbar.current;
@@ -290,6 +209,31 @@ export function Room({
         : "방장이 돌아오면 시작할 수 있어요."}
     </p>
   );
+  const soundToggle = (
+    <button
+      className="soundToggle"
+      type="button"
+      onClick={sound.toggle}
+      aria-pressed={sound.on}
+      aria-label={sound.on ? "효과음 끄기" : "효과음 켜기"}
+    >
+      {sound.on ? <Volume2 size={18} /> : <VolumeX size={18} />}
+      <span>효과음</span>
+    </button>
+  );
+  const leaveRoom = (
+    <button
+      className="ghost leaveRoom"
+      type="button"
+      onClick={leave}
+      disabled={locked}
+      aria-label="나가기"
+      title="나가기"
+    >
+      <LogOut size={17} aria-hidden="true" />
+      <span>나가기</span>
+    </button>
+  );
   return (
     <div
       ref={screen.ref}
@@ -300,90 +244,58 @@ export function Room({
       onPointerUpCapture={sound.unlock}
       onKeyDownCapture={sound.unlock}
     >
-      <div className="roomTitle" ref={toolbar}>
-        <div className="roomName">
-          {t && (
-            <span className="sessionToken" aria-hidden="true">
-              5
-            </span>
-          )}
-          <div className="roomIdentity">
-            <h1>{g.name}</h1>
-            <small>
-              {solo ? "연습 테이블" : (t ? "방 " : "테이블 ") + s.code}
-              {t && " · " + players.length + "명"}
-            </small>
+      {t && (
+        <div className="roomTitle" ref={toolbar}>
+          {immersive && onHome && <Brand onHome={onHome} />}
+          <div className="roomName">
+            {!(immersive && onHome) && (
+              <span className="sessionToken" aria-hidden="true">
+                5
+              </span>
+            )}
+            <div className="roomIdentity">
+              <h1 ref={heading} tabIndex={-1}>{g.name}</h1>
+              <small>
+                {solo ? "연습 테이블" : "방 " + s.code} · {players.length}명
+              </small>
+            </div>
           </div>
-        </div>
-        {!solo && !t && (
-          <div className="waitingInviteTools">
-            {invite && (
+          <div className="roomTools" role="group" aria-label="테이블 도구">
+            {t && <Rules game={game} inPlay={!!active} />}
+            {mine && active && (
               <button
                 type="button"
-                className="roomInvite"
-                aria-haspopup="dialog"
-                onClick={(event) => invite(event.currentTarget)}
+                className="sessionStop"
+                disabled={locked}
+                onClick={cancel}
+                aria-label="현재 판 중단하기"
+                title="현재 판 중단하기"
               >
-                <UserPlus size={17} aria-hidden="true" /> 친구 초대
+                <CircleStop size={17} aria-hidden="true" />
               </button>
             )}
-            <Share code={s.code} />
+            {t && (
+              <button
+                className="roomScreenToggle"
+                type="button"
+                onClick={screen.toggle}
+                disabled={screen.pending}
+                aria-label={screenLabel}
+                title={screenLabel}
+              >
+                {immersive ? (
+                  <Minimize size={18} aria-hidden="true" />
+                ) : (
+                  <Maximize size={18} aria-hidden="true" />
+                )}
+                <span>{screenLabel}</span>
+              </button>
+            )}
+            {soundToggle}
+            {leaveRoom}
           </div>
-        )}
-        <div className="roomTools" role="group" aria-label="테이블 도구">
-          {t && <Rules game={game} inPlay={!!active} />}
-          {mine && active && (
-            <button
-              type="button"
-              className="sessionStop"
-              disabled={locked}
-              onClick={cancel}
-              aria-label="현재 판 중단하기"
-              title="현재 판 중단하기"
-            >
-              <CircleStop size={17} aria-hidden="true" />
-            </button>
-          )}
-          {t && (
-            <button
-              className="roomScreenToggle"
-              type="button"
-              onClick={screen.toggle}
-              disabled={screen.pending}
-              aria-label={screenLabel}
-              title={screenLabel}
-            >
-              {immersive ? (
-                <Minimize size={18} aria-hidden="true" />
-              ) : (
-                <Maximize size={18} aria-hidden="true" />
-              )}
-              <span>{screenLabel}</span>
-            </button>
-          )}
-          <button
-            className="soundToggle"
-            type="button"
-            onClick={sound.toggle}
-            aria-pressed={sound.on}
-            aria-label={sound.on ? "효과음 끄기" : "효과음 켜기"}
-          >
-            {sound.on ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            <span>효과음</span>
-          </button>
-          <button
-            className="ghost leaveRoom"
-            type="button"
-            onClick={leave}
-            disabled={locked}
-            aria-label="나가기"
-            title="나가기"
-          >
-            <LogOut size={17} aria-hidden="true" />
-            <span>나가기</span>
-          </button>
         </div>
-      </div>
+      )}
       {error && !cardError && (
         <div className="warn" role="alert">
           {error}
@@ -443,63 +355,24 @@ export function Room({
             }
           />
         ) : (
-          <section className="lounge waitingDesk">
-            <div className="waitingJacket">
-              <Jacket key={game} game={game} allowPhoto={!solo} />
-            </div>
-            <div className="waitingGuide">
-              <span className="waitingProgress">
-                {players.length} / {g.max}명 착석
-              </span>
-              <h2>
-                {missing
-                  ? "친구가 돌아오는 중"
-                  : more > 0
-                    ? "자리를 채워 주세요"
-                    : "테이블이 준비됐어요"}
-              </h2>
-              {more > 0 && !solo && <p>초대 링크를 보내 친구를 불러요.</p>}
-              {mine && !solo && (
-                <label>
-                  게임 변경
-                  <select
-                    value={game}
-                    disabled={locked}
-                    onChange={(e) =>
-                      send({ kind: "choose", game: e.target.value as Id })
-                    }
-                  >
-                    {ids.map((id) => (
-                      <option
-                        key={id}
-                        value={id}
-                        disabled={catalog[id].max < players.length}
-                      >
-                        {catalog[id].name} · {seats(id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              {waitingNext}
-            </div>
-          </section>
-        )}
-        {!t && (
-          <aside className="panel rosterPanel">
-            <h3>
-              <Users size={17} />
-              참여자{" "}
-              <span>
-                {players.length} / {g.max}
-              </span>
-            </h3>
-            <Roster s={s} send={send} invite={invite} />
-            <div className="waitingRosterTools">
-              <Rules game={game} />
-              {hintSwitch}
-            </div>
-          </aside>
+          <WaitingTable
+            headingRef={heading}
+            s={s}
+            solo={solo}
+            locked={locked}
+            send={send}
+            invite={invite}
+            start={waitingNext}
+            tools={
+              <>
+                {!solo && <Share code={s.code} />}
+                <Rules game={game} />
+                {hintSwitch}
+                {soundToggle}
+                {leaveRoom}
+              </>
+            }
+          />
         )}
       </main>
     </div>

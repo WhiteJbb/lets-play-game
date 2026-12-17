@@ -107,7 +107,7 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await guest.goto(room);
     await guest.getByLabel("닉네임").fill("망고");
     await button(guest, "입장하기").tap();
-    await expect(host.locator(".rosterPanel")).toContainText("망고");
+    await expect(host.locator(".waitingSeating")).toContainText("망고");
 
     // Record every observable room phase during a rematch. Restart never goes
     // through waiting or does another lobby/room entry.

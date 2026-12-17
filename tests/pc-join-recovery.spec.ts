@@ -141,14 +141,14 @@ for (const [width, height] of [
         await expect.poll(remember).toBe("누리");
         await expect(button(guest, "게임 시작")).toHaveCount(0);
         await expect(button(guest, "친구")).toHaveCount(0);
-        await expect(host.locator(".roster")).toContainText("누리");
+        await expect(host.locator(".waitingSeating")).toContainText("누리");
         await guest.reload();
         await expect(guest.locator(".roomStage")).toHaveAttribute(
           "data-phase",
           "waiting",
         );
         await expect(
-          guest.locator(".roster strong").filter({ hasText: "누리" }),
+          guest.locator(".waitingSeating strong").filter({ hasText: "누리" }),
         ).toBeVisible();
         await expect(button(host, "게임 시작")).toBeEnabled();
         await button(host, "게임 시작").click();
