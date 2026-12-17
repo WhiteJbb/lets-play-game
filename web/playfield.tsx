@@ -1,11 +1,23 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { lazy, Suspense, useState } from "react";
-import { LockKeyhole, ChevronDown, Dices } from "lucide-react";
+import { ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
-import { cardName, ranks, suits } from "../shared/games.ts";
+import { cardName } from "../shared/games.ts";
 import { Card } from "./cards-art.tsx";
 import type { ActiveCue } from "./cues.ts";
-import { Bone, Pips } from "./art.tsx";
+import {
+  Cup,
+  DealerScene,
+  DominoScene,
+  GomokuScene,
+  HeartScene,
+  LiarScene,
+  SevenScene,
+  ShedScene,
+  StudScene,
+  YachtScene,
+  tableLabels,
+} from "./table-scenes.tsx";
 
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 type Play = (key: string) => void;
@@ -138,12 +150,14 @@ function Cards({
   move,
   locked,
   cue,
+  stud = false,
 }: {
   hand: number[];
   moves: Move[];
   move: Play;
   locked: boolean;
   cue?: ActiveCue;
+  stud?: boolean;
 }) {
   const playable = moves.some((m) => m.key.startsWith("card:"));
   return (
@@ -159,6 +173,9 @@ function Cards({
             <button
               key={c + ":" + i}
               className={"paper " + (playable && !ok ? "dim" : "")}
+              data-visibility={
+                stud ? (i < 2 || i === 6 ? "private" : "open") : undefined
+              }
               disabled={!ok || locked}
               onClick={() => move(key)}
               aria-label={cardName(c)}
@@ -188,51 +205,6 @@ function Cards({
         })}
       </div>
     </div>
-  );
-}
-function Tiles({ t, move, locked }: { t: Table; move: Play; locked: boolean }) {
-  const [selected, select] = useState<number>();
-  const possible = t.moves.filter((m) => m.key.startsWith("tile:"));
-  const choices = (i?: number) =>
-    possible.filter((m) => m.key.startsWith("tile:" + i + ":"));
-  return (
-    <>
-      <div className="chain">
-        {!t.chain?.length
-          ? "첫 패를 골라 주세요"
-          : t.chain.map((tile, i) => <Bone tile={tile} key={i} />)}
-      </div>
-      <p>
-        남은 더미 {t.count}개 · 내 패 {t.tiles?.length}개
-      </p>
-      <div className="bones">
-        {t.tiles?.map((tile, i) => {
-          const m = choices(i);
-          return (
-            <button
-              key={i}
-              disabled={locked || !m.length}
-              className={selected === i ? "picked" : ""}
-              onClick={() => (m.length === 1 ? move(m[0].key) : select(i))}
-            >
-              <Bone tile={tile} />
-            </button>
-          );
-        })}
-      </div>
-      <div className="buttons">
-        {choices(selected).map((m) => (
-          <button
-            key={m.key}
-            disabled={locked}
-            className="light"
-            onClick={() => move(m.key)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-    </>
   );
 }
 function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
@@ -296,12 +268,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
             {!visible &&
               stat.hidden !== undefined &&
               (s.game === "liar" ? (
-                <span
-                  className="diceCup"
-                  aria-label={stat.hidden + "개 비공개 주사위"}
-                >
-                  •••
-                </span>
+                <Cup count={stat.hidden} mini />
               ) : s.game === "domino" ? (
                 <div
                   className="seatHand"
@@ -346,12 +313,14 @@ export function Playfield({
   locked,
   move,
   cue,
+  result,
 }: {
   s: Snapshot;
   t: Table;
   locked: boolean;
   move: Play;
   cue?: ActiveCue;
+  result?: ReactNode;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
@@ -362,12 +331,17 @@ export function Playfield({
       ? m.key === "pass"
       : !/^(bid|card|put|keep|score|tile):/.test(m.key),
   );
-  const roll = t.moves.find((m) => m.key === "roll");
-  const dice = t.sheet && !t.dice?.length ? [0, 0, 0, 0, 0] : t.dice;
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 차례";
   const inactive = !!t.result;
+  const props = { t, s, cue };
+  const actions = { move, locked };
   return (
-    <section className={"play " + (t.sheet ? "yacht" : "")}>
+    <section
+      className={"play " + (t.sheet ? "yacht" : "")}
+      data-game={s.game}
+      data-finished={inactive}
+      data-local-turn={mine}
+    >
       <div
         className="felt"
         data-cue={cue?.kind}
@@ -375,9 +349,13 @@ export function Playfield({
         data-game={s.game}
       >
         <div className="fieldTop">
+          <div className="tableBrief">
+            <small>{tableLabels[s.game]}</small>
+            <strong aria-live="polite">{t.headline}</strong>
+          </div>
           <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
-          <strong aria-live="polite">{t.headline}</strong>
         </div>
+        {result}
         <Opponents s={s} t={t} cue={cue} />
         {t.note && (
           <div className="note" aria-live="polite">
@@ -385,11 +363,6 @@ export function Playfield({
           </div>
         )}
         <div className="tableBody">
-          <span className="feltStamp" aria-hidden="true">
-            TABLE
-            <br />
-            N° 05
-          </span>
           {classic && (
             <Suspense fallback={<p>게임판을 준비하는 중…</p>}>
               <ClassicBoards
@@ -401,197 +374,18 @@ export function Playfield({
               />
             </Suspense>
           )}
-          {t.grid && (
-            <div className="grid">
-              {t.grid.map((n, i) => (
-                <button
-                  aria-label={
-                    (i % 15) + 1 + "열 " + (Math.floor(i / 15) + 1) + "행"
-                  }
-                  key={i}
-                  disabled={locked || !mine || n !== 0}
-                  onClick={() => move("put:" + i)}
-                >
-                  {n > 0 && (
-                    <i
-                      className={
-                        (n === 1 ? "dark" : "white") +
-                        (t.last === i ? " recent" : "")
-                      }
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-          {t.chain && <Tiles key={s.rev} t={t} move={move} locked={locked} />}
-          {dice && (
-            <>
-              {s.game === "liar" && <p>내 주사위 · 테이블에 총 {t.count}개</p>}
-              <div className="dice">
-                {dice.map((n, i) => {
-                  const kept = t.kept?.includes(i);
-                  return (
-                    <button
-                      key={i}
-                      aria-label={
-                        i +
-                        1 +
-                        "번 주사위 " +
-                        n +
-                        " · " +
-                        (kept ? "킵 해제" : "킵")
-                      }
-                      aria-pressed={!!kept}
-                      disabled={
-                        locked || !t.moves.some((m) => m.key === "keep:" + i)
-                      }
-                      onClick={() => move("keep:" + i)}
-                    >
-                      <span
-                        className={
-                          (kept ? "saved " : "") + (n ? "die" : "die empty")
-                        }
-                        key={
-                          n +
-                          ":" +
-                          t.headline +
-                          (!kept && cue?.kind === "roll" ? ":" + cue.id : "")
-                        }
-                      >
-                        {n ? <Pips num={n} /> : "?"}
-                      </span>
-                      {t.sheet && (
-                        <small>
-                          {kept ? (
-                            <>
-                              <LockKeyhole size={12} />킵
-                            </>
-                          ) : n ? (
-                            ""
-                          ) : (
-                            " "
-                          )}
-                        </small>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {t.sheet && mine && !inactive && (
-                <p>
-                  {!t.dice?.length
-                    ? "먼저 주사위를 굴려 보세요."
-                    : roll
-                      ? "남길 눈을 누르고 다시 굴리거나, 점수판에서 칸을 고르세요."
-                      : "점수판에서 기록할 칸을 고르세요."}
-                </p>
-              )}
-              {s.game === "liar" && t.stats.some((p) => p.dice) && (
-                <div className="reveals">
-                  {t.stats.map((p, i) => (
-                    <div key={i}>
-                      <strong>{p.name}</strong>
-                      <span>
-                        {p.dice?.map((n, j) => (
-                          <Pips num={n} key={j} />
-                        ))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {t.center && (
-            <div className="tableCards">
-              <div className="zoneName">
-                {s.game === "blackjack"
-                  ? "딜러 카드"
-                  : s.game === "hearts"
-                    ? "이번 트릭"
-                    : "공개 카드"}
-              </div>
-              <div className="center">
-                {t.count !== undefined && (
-                  <div className="deck">
-                    <Card c={-1} />
-                    <small>더미 {t.count}</small>
-                  </div>
-                )}
-                {t.center.map((c, i) => (
-                  <span
-                    key={i + ":" + c}
-                    className={
-                      cue?.reveal && s.game === "blackjack" && i > 0
-                        ? "revealCard"
-                        : cue?.kind === "play" && i === t.center!.length - 1
-                          ? "playedCard"
-                          : ""
-                    }
-                  >
-                    <Card c={c} />
-                  </span>
-                ))}
-                {t.center.length === 0 && <span>첫 카드를 기다리는 중</span>}
-              </div>
-            </div>
-          )}
-          {t.lanes && (
-            <div className="lanes">
-              {t.lanes.map((lane, i) => (
-                <div key={i}>
-                  <b>{suits[i]}</b>
-                  {ranks.map((r, j) => (
-                    <span
-                      key={j}
-                      className={lane.includes(i * 13 + j) ? "laid" : ""}
-                      aria-label={suits[i] + r}
-                    >
-                      {lane.includes(i * 13 + j) ? <Card c={i * 13 + j} /> : r}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          )}
-          {t.stud && (
-            <div className="studTray">
-              <div className="tokenStack" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </div>
-              <div className="studLedger">
-                <span>{t.result ? "최종 점수" : "모인 게임 칩"}</span>
-                {!t.result && (
-                  <strong>
-                    {t.stud.pot}
-                    <small>칩</small>
-                  </strong>
-                )}
-                <div
-                  className="streetTrack"
-                  aria-label={t.stud.street + "번째 카드"}
-                >
-                  {[3, 4, 5, 6, 7].map((street) => (
-                    <span
-                      key={street}
-                      data-passed={street <= t.stud!.street}
-                      aria-current={
-                        street === t.stud!.street ? "step" : undefined
-                      }
-                    >
-                      {street}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+          {t.grid && <GomokuScene {...props} {...actions} />}
+          {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
+          {t.yacht && <YachtScene {...props} {...actions} />}
+          {s.game === "liar" && <LiarScene {...props} />}
+          {t.shedding && <ShedScene {...props} />}
+          {t.dealer && <DealerScene {...props} />}
+          {t.heartTrick && <HeartScene {...props} />}
+          {t.lanes && <SevenScene {...props} />}
+          {t.stud && <StudScene {...props} />}
           <div className={"selfSeat " + (mine ? "selfActive" : "")}>
             <div className="selfTag">
-              <span>YOU / {String(s.me + 1).padStart(2, "0")}</span>
+              <span>내 자리 {String(s.me + 1).padStart(2, "0")}</span>
               <strong>{s.players[s.me].name}</strong>
               <small>{t.stats[s.me].value}</small>
             </div>
@@ -606,6 +400,7 @@ export function Playfield({
                 moves={t.moves}
                 move={move}
                 locked={locked}
+                stud={s.game === "stud"}
                 cue={
                   cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined
                 }
@@ -621,6 +416,10 @@ export function Playfield({
               {simple.map((m) => (
                 <button
                   key={m.key}
+                  data-action={m.key.split(":")[0]}
+                  data-suit={
+                    m.key.startsWith("suit:") ? m.key.slice(-1) : undefined
+                  }
                   className={
                     ["fold", "stand", "doubt", "draw"].includes(m.key)
                       ? "light"

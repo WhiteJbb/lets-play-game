@@ -93,6 +93,7 @@ export abstract class Game {
       cue: this.cue,
       turn: this.turn,
       result: this.result,
+      outcome: this.result ? this.outcomes?.[me] : undefined,
       moves,
     };
   }

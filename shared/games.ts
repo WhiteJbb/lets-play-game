@@ -228,6 +228,7 @@ export type Table = {
   cue: TableCue;
   turn: number;
   result?: string;
+  outcome?: Outcome;
   headline: string;
   note?: string;
   stats: Stat[];
@@ -244,6 +245,22 @@ export type Table = {
   stud?: { street: number; pot: number };
   lanes?: number[][];
   count?: number;
+  // Staging metadata is derived only from visible cards and public actions.
+  yacht?: { round: number; rolls: number };
+  shedding?: {
+    suit: number;
+    choosing: boolean;
+    attack: number;
+    reversed: boolean;
+  };
+  dealer?: { score: number; revealed: boolean };
+  heartTrick?: {
+    round: number;
+    open: boolean;
+    seats: number[];
+    collector?: number;
+  };
+  liarBid?: { qty: number; face: number; by: number };
 };
 export type Snapshot = {
   code: string;

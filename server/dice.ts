@@ -81,6 +81,7 @@ export class Yacht extends Game {
       headline: this.result
         ? "최종 점수"
         : round + " / 12 라운드 · " + (3 - this.rolls) + "회 남음",
+      yacht: { round, rolls: this.rolls },
       dice: this.dice,
       kept: this.kept,
       sheet: { labels: rows, rows: this.sheet },
@@ -161,6 +162,7 @@ export class Liar extends Game {
         dice: this.reveal?.[i],
         hidden: this.cups[i].length,
       })),
+      liarBid: b ? { ...b } : undefined,
       dice: this.reveal?.[me] ?? this.cups[me],
       count: this.count,
     };

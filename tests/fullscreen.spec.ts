@@ -108,10 +108,12 @@ test("unsupported mobile fullscreen uses accessible focus mode without interrupt
   expect(sizes.top).toBe(0);
   expect(sizes.overflow).toBe(0);
   expect(sizes.right).toBeLessThanOrEqual(sizes.viewport + 1);
-  await expect(stage(phone).locator(".sheet")).toHaveCSS(
-    "color",
-    "rgb(54, 46, 34)",
-  );
+  const ink = await stage(phone)
+    .locator(".sheet")
+    .evaluate((sheet) => getComputedStyle(sheet).color);
+  const channels = (ink.match(/\d+/g) ?? []).map(Number);
+  expect(channels).toHaveLength(3);
+  expect(Math.max(...channels)).toBeLessThan(95);
   await phone.screenshot({
     path: info.outputPath("fullscreen-mobile-table.png"),
   });

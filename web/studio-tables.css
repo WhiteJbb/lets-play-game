@@ -1,0 +1,1332 @@
+/* Shared table hardware. Game surfaces each define their own working area below. */
+.roomStage .play {
+  min-width: 0;
+  --inlay: #c8a26d;
+  --frame-rim: #50382a;
+  --cloth: #284433;
+  --shadow: #121e16;
+  --ivory: #f1e4ca;
+}
+.roomStage .play .felt {
+  color: var(--ivory);
+  min-height: 0;
+  gap: 14px;
+}
+.roomStage .felt > .tableBody {
+  min-width: 0;
+  width: 100%;
+  padding: 2px 0 0;
+  gap: 16px;
+  flex: 1;
+}
+.roomStage .felt > .fieldTop {
+  width: 100%;
+  min-height: 54px;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 10px 9px;
+  border-bottom: 1px solid #d9b98952;
+}
+.tableBrief {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+  color: #e0bb89;
+}
+.tableBrief small {
+  font-size: 11px;
+  color: #e0c49e;
+}
+.fieldTop .tableBrief strong {
+  color: #fff4dd;
+  text-align: start;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.roomStage .felt > .fieldTop .turn {
+  flex: none;
+  max-width: min(45%, 180px);
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
+  min-height: 29px;
+  overflow-wrap: anywhere;
+}
+.roomStage .felt > .tableSeats {
+  align-items: stretch;
+}
+.roomStage .felt > .tableSeats:has(> .tableSeat:only-child) {
+  width: min(100%, 395px);
+  align-self: center;
+}
+.roomStage .tableSeats .tableSeat {
+  background: #171d19a0;
+  min-height: 41px;
+  min-width: 0;
+  box-shadow: 0 2px #0f150d42;
+}
+.roomStage .tableSeats .tableSeat.seatTurn {
+  background: #463b27;
+}
+.roomStage .felt > .note {
+  width: fit-content;
+  max-width: 100%;
+  text-align: center;
+  color: #f3dec0;
+  border: 1px solid #d5bb7b40;
+  background: #1d271cbc;
+  margin-inline: auto;
+  font-size: 11px;
+  padding: 5px 10px;
+}
+.roomStage .play .selfSeat {
+  width: min(100%, 830px);
+  min-height: 0;
+  gap: 7px;
+}
+.roomStage .play .selfTag {
+  background: #181f17;
+  width: max-content;
+  max-width: 100%;
+  min-height: 32px;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  margin-inline: auto;
+}
+.roomStage .play .selfTag strong {
+  overflow-wrap: anywhere;
+}
+.roomStage .play .selfTag small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.roomStage .play .selfTag > span {
+  color: #e0c595;
+}
+.roomStage .play .selfActive .selfTag {
+  background: #33271b;
+  border-color: #dab779;
+}
+.roomStage .play .tableBody .selfSeat:has(.hand) {
+  border-top: 1px solid #d9b9894d;
+  padding-top: 9px;
+}
+.roomStage .play .hand {
+  width: 100%;
+}
+.roomStage .play .dock {
+  border-top: 1px solid #d9b98958;
+  padding-top: 11px;
+}
+.roomStage .play .dock .turn {
+  white-space: nowrap;
+}
+.roomStage .play .dock button[data-suit="1"],
+.roomStage .play .dock button[data-suit="2"] {
+  color: #852e41;
+}
+.scenePlaque {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 9px;
+  font-size: 12px;
+}
+.scenePlaque > svg {
+  flex: none;
+}
+.roomStage .play .winner {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  background: #f1e4cd;
+  color: #362c24;
+  border: 2px solid #c29b6d;
+  box-shadow: 0 3px #0f140f70;
+  margin: 0;
+  padding: 10px 12px;
+  animation: none;
+}
+.roomStage .play .winner[data-fresh="true"] {
+  animation: studio-verdict 330ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.roomStage .play .winner[data-outcome="win"] {
+  border-color: #e1b772;
+}
+.roomStage .play .winner[data-outcome="draw"] {
+  border-color: #b8aea0;
+}
+.verdictSeal {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border: 1px solid #8b604d;
+  outline: 1px dashed #b18b69;
+  outline-offset: -5px;
+  border-radius: 50%;
+  color: #773d43;
+  margin: 0;
+}
+.roomStage .play .verdictText {
+  line-height: 1.3;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.verdictText > strong {
+  color: #442d26;
+  font:
+    700 clamp(16px, 2.3vw, 24px)/1.25 "Noto Serif CJK KR",
+    Batang,
+    Georgia,
+    serif;
+}
+.verdictText .verdictPersonal {
+  display: inline-block;
+  color: #613b40;
+  font-size: 11px;
+  font-weight: 750;
+}
+.roomStage .play .verdictActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.roomStage .play .verdictActions p {
+  font-size: 11px;
+}
+.roomStage .play .winner .matchRecord {
+  grid-column: 2;
+  color: #385044;
+  font-size: 11px;
+  padding: 0;
+  background: transparent;
+}
+@keyframes studio-verdict {
+  from {
+    transform: translateY(-7px) scale(0.985);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* Yacht · swing the dice on a lipped roll tray; score on real-looking paper. */
+.roomStage .play[data-game="yacht"] .felt {
+  background: #1d3632;
+  border-color: #684a38;
+}
+.yachtStation {
+  display: grid;
+  width: min(100%, 635px);
+  margin-block: 5px 6px;
+  gap: 10px;
+  padding: 11px 12px 9px;
+  border: 2px solid #987457;
+  border-radius: 9px 9px 18px 18px;
+  background: #2a3d29;
+  box-shadow:
+    inset 0 0 0 4px #17271a,
+    0 7px #131e15;
+}
+.yachtBrass {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f1d4a0;
+  padding-inline: 4px;
+  text-align: start;
+}
+.yachtBrass > div:nth-child(2) {
+  flex: 1;
+  display: grid;
+}
+.yachtBrass small {
+  color: #d8b88a;
+}
+.turnPegs {
+  display: flex;
+  gap: 4px;
+}
+.turnPegs span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: #2a281c;
+  background: #d9af6c;
+  font:
+    700 13px Georgia,
+    serif;
+  border-radius: 50%;
+  border: 1px solid #e8ce9f;
+}
+.turnPegs [data-used="true"] {
+  background: #25271a;
+  color: #d5bb88;
+  border-color: #766749;
+}
+.diceRack {
+  border: 1px solid #b69260;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(87deg, #ffffff08 0 1px, transparent 1px 4px),
+    #324e39;
+  box-shadow: inset 0 0 20px #0f211aa0;
+  padding: clamp(8px, 2vw, 21px) 5px 5px;
+}
+.yachtStation .dice {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(2px, 1.3vw, 10px);
+  width: min(100%, 465px);
+  margin-inline: auto;
+}
+.yachtStation .dice button {
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  min-height: 50px;
+  justify-content: start;
+  align-items: center;
+  padding: 2px;
+}
+.yachtStation .die {
+  width: min(100%, 64px);
+  height: auto;
+  aspect-ratio: 1;
+}
+.yachtStation .dice small {
+  min-width: 0;
+  font-weight: 700;
+  color: #e6c89e;
+  line-height: 1.2;
+}
+.yachtStation .dice [data-kept="true"] {
+  background: #28261e;
+  border-radius: 5px 5px 9px 9px;
+  outline: 1px solid #d3b077;
+}
+.yachtStation .dice .die.empty {
+  background: transparent;
+  border: 1px dashed #d2bb8a80;
+  border-radius: 9px;
+  box-shadow: none;
+}
+.yachtStation .die.empty i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cdac74;
+}
+.yachtStation p {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 2px 3px;
+  color: #e6cfac;
+}
+.roomStage .play[data-game="yacht"] .sheet {
+  background:
+    repeating-linear-gradient(0deg, #9777560b 0 1px, transparent 1px 7px),
+    #f5e8cb;
+  color: #342d21;
+}
+
+/* Liar · stitched cups, a slate for the challenge, separate revealed evidence. */
+.roomStage .play[data-game="liar"] .felt {
+  background: #402b25;
+  border-color: #523022;
+}
+.roomStage .play[data-game="liar"] .felt::after {
+  background:
+    repeating-linear-gradient(11deg, #e4b37c18 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(100deg, #14080227 0 1px, transparent 1px 5px);
+}
+.liarScene {
+  width: min(100%, 720px);
+  display: grid;
+  gap: 12px;
+}
+.bidSlate {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  justify-content: space-between;
+  text-align: start;
+  background: #262521;
+  border: 1px solid #ac8568;
+  border-left: 5px solid #b37b55;
+  padding: 13px 12px;
+  box-shadow: 0 4px #191511;
+  min-height: 78px;
+}
+.bidSlate strong,
+.bidSlate span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bidSlate strong {
+  color: #fff4db;
+  font:
+    700 clamp(15px, 2.4vw, 22px)/1.2 "Noto Serif CJK KR",
+    Batang,
+    Georgia,
+    serif;
+}
+.bidSlate span,
+.bidSlate small {
+  color: #ecbd9b;
+  font-size: 11px;
+}
+.bidSlate svg {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  padding: 3px;
+  background: #dfb38f;
+  color: #422a22;
+}
+.liarMyCup {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-bottom: 2px solid #c3997155;
+  padding: 4px 0 10px;
+}
+.liarMyCup > div {
+  min-width: 0;
+}
+.liarMyCup > div > strong {
+  font-size: 12px;
+}
+.leatherCup {
+  width: clamp(38px, 17vw, 96px);
+  max-width: 25%;
+  aspect-ratio: 9 / 8;
+  display: inline-grid;
+  place-items: end center;
+  align-self: center;
+  position: relative;
+  color: #fff2d9;
+  filter: drop-shadow(0 4px 1px #25140e);
+}
+.leatherCup svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.leatherCup > b {
+  font:
+    700 clamp(12px, 2vw, 19px)/1 Georgia,
+    serif;
+  position: relative;
+  bottom: 24%;
+  background: #693f2d;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+.leatherMini {
+  width: 39px;
+  max-width: unset;
+}
+.leatherMini > b {
+  font-size: 12px;
+}
+.liarDice {
+  display: flex;
+  gap: clamp(3px, 1vw, 7px);
+  margin-top: 5px;
+}
+.liarDice .die {
+  height: auto;
+  width: clamp(25px, 8vw, 52px);
+  aspect-ratio: 1;
+}
+.liarScene .reveals {
+  border: 1px solid #bc9571;
+  background: #51362a;
+  padding: 8px;
+}
+.liarScene .reveals > div {
+  background: #332720;
+}
+.liarScene .reveals > div > span > span {
+  display: inline-grid;
+  padding: 2px;
+  border-radius: 3px;
+  background: #e8c49c;
+  color: #603f34;
+}
+.felt[data-cue="reveal"] .bidSlate {
+  animation: slideScene 230ms ease-out both;
+}
+
+/* One Card · aubergine-felt disc and a real direction/attack sign. */
+.roomStage .play[data-game="one"] .felt {
+  background: #472738;
+  border-color: #633f41;
+}
+.roomStage .play[data-game="one"] .felt::after {
+  background: repeating-linear-gradient(
+    48deg,
+    #ffbd9919 0 1px,
+    transparent 1px 4px
+  );
+}
+.shedScene {
+  display: grid;
+  width: min(100%, 715px);
+  min-height: 0;
+  gap: 8px;
+  padding: 9px;
+}
+.oneCircle {
+  border-radius: 42% / 37%;
+  background: #512f40;
+  border: 1px solid #c89b76a0;
+  box-shadow:
+    inset 0 0 0 5px #6e4b5950,
+    inset 0 0 0 12px #d2a48018;
+}
+.shedStations {
+  align-items: start;
+}
+.stationsPocket {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #fae3c2;
+}
+.stationsPocket small {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.stackedDeck,
+.discardPad {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 87px);
+  aspect-ratio: 3 / 4;
+  padding: 5px 7px;
+  border: 1px dashed #e0be8e95;
+  border-radius: 8px;
+}
+.stationsPocket .card {
+  width: clamp(44px, 10.1vw, 66px);
+}
+.stationsDiscard {
+  width: min(28vw, 100px);
+}
+.stackedDeck .card {
+  box-shadow:
+    2px 2px #472734,
+    4px 4px #9b7576,
+    5px 6px #261320;
+}
+.stackedDeck[data-empty="true"] {
+  color: #debda0;
+}
+.circulation {
+  background: #292123;
+  color: #f1cd9e;
+  min-width: min(76px, 25%);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 1px solid #c79a72;
+  padding: 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  align-self: center;
+}
+.attackBaton {
+  display: block;
+  width: 100%;
+  min-width: 45px;
+  background: #b04f50;
+  color: #fff1da;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font:
+    700 17px Georgia,
+    serif;
+}
+.attackBaton span {
+  font: 700 10px sans-serif;
+}
+.suitRouting {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 9px;
+  flex-wrap: wrap;
+  color: #f6d9b7;
+  font-size: 11px;
+}
+.suitRouting > div {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.suitRouting > div > span {
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  color: #eedabf;
+  border: 1px solid #d0ab8580;
+  border-radius: 50%;
+  font:
+    700 16px/1 Georgia,
+    serif;
+  background: #302025;
+}
+.suitRouting [data-on="true"] {
+  border-color: #e3cfaa;
+  background: #f2dfb6;
+  color: #29271d;
+  box-shadow: 0 0 0 2px #9c662b;
+}
+.suitRouting [data-on="true"][data-suit="1"],
+.suitRouting [data-on="true"][data-suit="2"] {
+  color: #842f41;
+}
+
+/* Eights · a four-line wayfinding card, whose switch is real game state. */
+.roomStage .play[data-game="eights"] .felt {
+  background: #173c43;
+  border-color: #314f52;
+}
+.roomStage .play[data-game="eights"] .felt::after {
+  background: repeating-linear-gradient(
+    90deg,
+    #edddac12 0 1px,
+    transparent 1px 6px
+  );
+}
+.switchEight {
+  background: #213e41;
+  border: 1px solid #9e9f74;
+  border-left: 6px solid #d5ad78;
+  border-right: 6px solid #a5bfb1;
+  border-radius: 3px;
+}
+.switchEight .shedStations {
+  padding-block: 4px;
+  gap: clamp(10px, 7vw, 75px);
+  background: linear-gradient(
+    0deg,
+    transparent 49%,
+    #d7b57c65 49% 51%,
+    transparent 51%
+  );
+}
+.switchEight .discardPad,
+.switchEight .stackedDeck {
+  background: #183439;
+}
+.switchEight .suitRouting {
+  background: #163138;
+  border-top: 1px solid #a4bca77c;
+  padding: 7px;
+}
+.switchEight .suitRouting > div > span {
+  border-radius: 3px;
+  background: #203f43;
+  border-bottom: 3px solid var(--route, #86a99c);
+}
+.switchEight .suitRouting [data-suit="1"] {
+  --route: #ca776c;
+}
+.switchEight .suitRouting [data-suit="2"] {
+  --route: #cb8a9d;
+}
+.switchEight .suitRouting [data-suit="3"] {
+  --route: #daa978;
+}
+.switchEight .suitRouting [data-on="true"] {
+  background: #f5e9cd;
+  border-color: var(--route, #86a99c);
+  box-shadow: none;
+}
+
+/* Blackjack · dealer's arc, deliberately different from Stud's central pot. */
+.roomStage .play[data-game="blackjack"] .felt {
+  background: #21403a;
+  border-color: #634636;
+}
+.dealerScene {
+  min-height: 0;
+  width: min(100%, 705px);
+  position: relative;
+  isolation: isolate;
+  padding: 7px 9px 14px;
+  row-gap: 6px;
+}
+.dealerArch {
+  position: absolute;
+  z-index: -1;
+  inset: 14px 0 0;
+  border-radius: 5% 5% 45% 45% / 5% 5% 65% 65%;
+  border: 2px solid #d1b8807b;
+  border-top: 0;
+  box-shadow:
+    inset 0 -5px #0f261f,
+    inset 0 -7px #d1b88036;
+  background: #1c372e;
+}
+.dealerPlaque {
+  width: min(100%, 360px);
+  min-height: 49px;
+  margin-inline: auto;
+  border-bottom: 1px solid #d1b87e8a;
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  align-items: center;
+  padding: 2px 4px 5px;
+}
+.dealerPlaque > div {
+  display: grid;
+  text-align: start;
+  line-height: 1.3;
+}
+.dealerPlaque > div > span {
+  color: #e8cbaa;
+  font-size: 11px;
+}
+.dealerPlaque strong {
+  color: #fff0d1;
+  font-size: 16px;
+}
+.target21 {
+  color: #283b32;
+  font:
+    700 23px/1 Georgia,
+    serif;
+  background: #dfbd84;
+  border: 1px solid #f4d7a7;
+  border-radius: 4px;
+  padding: 3px 7px;
+}
+.dealerNote {
+  display: block;
+  color: #ddc9a8;
+}
+.dealerScene .center {
+  min-height: 86px;
+  align-items: start;
+}
+
+/* Hearts · the actual player who laid each card has a physical well. */
+.roomStage .play[data-game="hearts"] .felt {
+  background: #4b3333;
+  border-color: #663f39;
+}
+.roomStage .play[data-game="hearts"] .felt::after {
+  background:
+    repeating-linear-gradient(29deg, #efb28b22 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(149deg, #efb28b15 0 1px, transparent 1px 8px);
+}
+.heartScene {
+  width: min(100%, 575px);
+  min-height: 0;
+  border: 1px solid #bb8a6c;
+  border-radius: 8px;
+  background: #352b2a;
+  padding: 7px 8px;
+}
+.trickTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e0b38951;
+  color: #ebd2b7;
+  font-size: 12px;
+}
+.trickTitle b {
+  font-family: Georgia, serif;
+  font-size: 17px;
+  color: #ffe3bf;
+}
+.trickTitle i {
+  color: #e4958f;
+  font-style: normal;
+}
+.heartScene .trickWells {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(54px, 1fr));
+  grid-template-rows: 1fr 0.65fr 1fr;
+  gap: 1px 5px;
+  padding: 5px;
+  background: #4f3533;
+  border-radius: 40% / 30%;
+}
+.trickSeal {
+  position: absolute;
+  z-index: -1;
+  inset: 20% 14%;
+  display: grid;
+  place-items: center;
+  color: #a56b62;
+  line-height: 1;
+  font-size: 30px;
+  border: 1px dashed #b5846fb0;
+  border-radius: 50%;
+}
+.trickWell {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  align-content: start;
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+.trickWell[data-slot="0"] {
+  grid-area: 3 / 2;
+}
+.trickWell[data-slot="1"] {
+  grid-area: 2 / 1;
+}
+.trickWell[data-slot="2"] {
+  grid-area: 1 / 2;
+}
+.trickWell[data-slot="3"] {
+  grid-area: 2 / 3;
+}
+.wellCard {
+  display: grid;
+  place-items: center;
+  width: clamp(39px, 10vw, 64px);
+  aspect-ratio: 0.76;
+  border: 1px dashed #bd927b;
+  border-radius: 6px;
+  color: #eac5a3;
+  font:
+    700 13px Georgia,
+    serif;
+}
+.wellCard .card {
+  width: min(100%, 60px);
+}
+.trickWell strong {
+  font-size: 11px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.trickWell small {
+  color: #2c251e;
+  background: #e7bf8f;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 10px;
+}
+.trickWell[data-gained="true"] .wellCard {
+  outline: 2px solid #ebc794;
+}
+
+/* Sevens · four lanes and real centre anchors, not miniature score tiles. */
+.roomStage .play[data-game="sevens"] .felt {
+  background: #3b3730;
+  border-color: #75563c;
+}
+.sevenScene {
+  width: min(100%, 920px);
+  display: grid;
+  gap: 8px;
+  padding: 10px 6px;
+  background: #d9c095;
+  color: #4b3126;
+  border: 2px solid #9b7148;
+  border-radius: 4px 4px 9px 9px;
+  box-shadow:
+    inset 0 0 0 3px #eee1b6,
+    0 5px #211c14;
+}
+.sevenScene .scenePlaque {
+  justify-content: center;
+  color: #5b3d2d;
+}
+.sevenScene .lanes {
+  width: 100%;
+  min-width: 0;
+  gap: 4px;
+}
+.sevenScene .lanes > div {
+  display: grid;
+  grid-template-columns: minmax(12px, 0.8fr) repeat(13, minmax(0, 1fr));
+  min-width: 0;
+  gap: 2px;
+  border-bottom: 1px solid #906744;
+  background: #b99b70;
+  padding-block: 3px;
+}
+.sevenScene .lanes > div > b,
+.sevenScene .lanes > div > span {
+  width: 100%;
+  min-width: 0;
+  height: clamp(25px, 6vw, 64px);
+  font:
+    700 clamp(9px, 2.2vw, 14px)/1 Georgia,
+    serif;
+}
+.sevenScene .lanes > div > b {
+  color: #f7e7cd;
+  background: #414638;
+}
+.sevenScene .lanes > div:nth-child(2) > b,
+.sevenScene .lanes > div:nth-child(3) > b {
+  color: #fff0d7;
+  background: #743d48;
+}
+.sevenScene .lanes > div > span:not(.laid) {
+  background: #d9c198;
+  color: #523826;
+  border: 1px solid #996e4d7a;
+  border-radius: 3px;
+}
+.sevenScene .lanes [data-anchor="true"] {
+  outline: 1px solid #6b3843;
+  outline-offset: -1px;
+}
+.sevenScene .lanes > div > span .card {
+  width: 100%;
+  max-width: 47px;
+  min-width: 0;
+}
+
+/* Stud · apron for public cards around a numbered central pot. */
+.roomStage .play[data-game="stud"] .felt {
+  background: #302e3e;
+  border-color: #60493c;
+}
+.roomStage .play[data-game="stud"] .felt::after {
+  background: repeating-linear-gradient(
+    102deg,
+    #bba6db1e 0 1px,
+    transparent 1px 5px
+  );
+}
+.studScene {
+  width: min(100%, 720px);
+  min-height: 132px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 7px;
+  position: relative;
+  isolation: isolate;
+}
+.studHalo {
+  z-index: -1;
+  border: 1px solid #c5a09d79;
+  border-radius: 48%;
+  position: absolute;
+  inset: 0 6%;
+  background: #3c354a;
+  box-shadow:
+    inset 0 0 0 5px #2c293a,
+    inset 0 0 0 8px #c5a09d35;
+}
+.studScene .studTray {
+  position: relative;
+  gap: 10px;
+  justify-content: center;
+  width: auto;
+  min-width: 141px;
+  min-height: 52px;
+  padding: 8px;
+  border: 1px solid #b998866b;
+  background: #302939;
+}
+.studScene .studLedger {
+  flex: none;
+}
+.studScene .streetTrack span {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  background: #211f2e;
+  color: #efcfbc;
+  border-radius: 50%;
+  border-color: #9c7f8b;
+}
+.studScene .streetTrack span[data-passed="true"] {
+  background: #5e4155;
+}
+.studScene .streetTrack span[aria-current] {
+  background: #e9bb92;
+  color: #382635;
+}
+.studScene > small {
+  color: #e6c8bd;
+}
+.roomStage .play[data-game="stud"] .tableSeat {
+  background: #2d2638;
+}
+.roomStage .play[data-game="stud"] .tableSeat.seatTurn {
+  background: #553e50;
+}
+.paper[data-visibility="private"] {
+  border-bottom: 3px solid #dcb788;
+}
+.paper[data-visibility="open"] {
+  border-bottom: 3px solid #9fbcba;
+}
+.felt[data-cue="chip"] .studScene .tokenStack {
+  animation: slideScene 200ms ease-out both;
+}
+
+/* Gomoku · a real, engraved intersection board, plus physical side labels. */
+.roomStage .play[data-game="gomoku"] .felt {
+  background: #29382a;
+  border-color: #744e33;
+}
+.gomokuScene {
+  width: min(100%, 548px);
+  display: grid;
+  gap: 6px;
+  color: #3d271b;
+}
+.gomokuKey {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: start;
+  gap: 6px;
+  padding: 6px 9px;
+  background: #dcc097;
+  border: 1px solid #986b41;
+  border-radius: 4px;
+}
+.gomokuKey span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  font-weight: 750;
+}
+.gomokuKey i {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid #4c3426;
+  flex: none;
+}
+.gomokuKey .dark {
+  background: #25272a;
+}
+.gomokuKey .white {
+  background: #faf1d9;
+}
+.gomokuKey > strong {
+  flex: none;
+  font-size: 12px;
+}
+.roomStage .gomokuScene .woodGrid {
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  --board-edge: clamp(4px, 1.6vw, 15px);
+  padding: var(--board-edge);
+  position: relative;
+  aspect-ratio: 1;
+  border: 2px solid #a97449;
+  background:
+    repeating-linear-gradient(92deg, #6c3c2918 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(89deg, #fff0ab25 0 2px, transparent 2px 14px),
+    #e1b87e;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 2px #efc88f,
+    0 6px #6e4d34,
+    0 9px #211a13;
+}
+.woodLines {
+  position: absolute;
+  width: calc(100% - 2 * var(--board-edge));
+  height: calc(100% - 2 * var(--board-edge));
+  inset: var(--board-edge);
+  color: #684029;
+  pointer-events: none;
+}
+.woodLines path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9px;
+}
+.roomStage .woodGrid button {
+  min-height: 0;
+  border-radius: 0;
+  position: relative;
+  background: transparent;
+}
+.woodGrid button[data-star="true"]::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  inset: calc(50% - 1.5px);
+  border-radius: 50%;
+  background: #5f3920;
+}
+.roomStage .woodGrid button:disabled {
+  opacity: 1;
+}
+.roomStage .woodGrid button:hover:not(:disabled) {
+  outline: 2px solid #79394e;
+  outline-offset: -3px;
+}
+.woodGrid button > i {
+  position: relative;
+  z-index: 1;
+}
+.woodGrid button[data-hit="true"] > i::before {
+  content: "";
+  position: absolute;
+  inset: 31%;
+  border: 1px solid #bb7e42;
+  border-radius: 50%;
+}
+
+/* Domino · chain wrapped on a marked track; choice happens on the actual ends. */
+.roomStage .play[data-game="domino"] .felt {
+  background: #2c3e3b;
+  border-color: #6a5144;
+}
+.roomStage .play[data-game="domino"] .felt::after {
+  background:
+    repeating-linear-gradient(0deg, #c4ccc718 0 1px, transparent 1px 8px),
+    repeating-linear-gradient(90deg, #adc4b011 0 1px, transparent 1px 8px);
+}
+.dominoScene {
+  width: min(100%, 824px);
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+.dominoEnds {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 4px;
+  color: #f1ddbf;
+}
+.dominoEnds > div {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  background: #233131;
+  border: 1px solid #a78d73;
+  border-radius: 4px;
+  padding: 3px 4px;
+}
+.dominoEnds svg {
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  background: #e3c4a0;
+  color: #473627;
+  border-radius: 3px;
+}
+.dominoEnds > strong {
+  font-size: 12px;
+}
+.roomStage .dominoScene .chain {
+  justify-content: center;
+  align-content: center;
+  min-height: 100px;
+  border: 1px dashed #afbfada6;
+  background: #273a3a;
+  box-shadow: inset 0 0 0 4px #1e302e;
+  gap: 4px;
+  padding: 7px;
+}
+.dominoJoint {
+  padding: 2px;
+  background: #1d2d2a;
+}
+.dominoScene .bone {
+  flex: none;
+}
+.roomStage .felt[data-side] .chain .dominoJoint .bone {
+  animation: none;
+}
+.roomStage .felt[data-side="left"] .chain .dominoJoint:first-child .bone,
+.roomStage .felt[data-side="right"] .chain .dominoJoint:last-child .bone {
+  animation: slideScene 225ms ease-out both;
+}
+.dominoEmpty {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  opacity: 0.7;
+}
+.boneRail {
+  display: grid;
+  gap: 5px;
+  background: #5b4437;
+  color: #f7e6ce;
+  border: 1px solid #a88367;
+  border-radius: 4px 4px 8px 8px;
+  padding: 6px 8px;
+}
+.boneRail .bones {
+  justify-content: center;
+  gap: 4px;
+}
+.boneRail .bones button {
+  min-width: 43px;
+  min-height: 43px;
+  border-radius: 3px;
+  padding: 3px;
+}
+.boneRail button.picked {
+  outline: 2px solid #ebc188;
+  outline-offset: -1px;
+}
+.boneRail .endChoices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.boneRail .endChoices button {
+  color: #3d2b20;
+}
+@keyframes slideScene {
+  from {
+    transform: translateY(-5px);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .roomStage .play .felt {
+    gap: 8px;
+  }
+  .roomStage .felt > .fieldTop {
+    padding: 3px 4px 6px;
+    min-height: 42px;
+  }
+  .tableBrief small {
+    font-size: 10px;
+  }
+  .roomStage .felt > .tableBody {
+    gap: 8px;
+  }
+  .roomStage .play .tableBody .selfSeat:has(.hand) {
+    padding-top: 5px;
+  }
+  .roomStage .play .dock {
+    padding-top: 8px;
+    background: #1d2c26;
+    z-index: 3;
+  }
+  .roomStage .play[data-local-turn="false"] .dock {
+    position: static;
+    min-height: 0;
+    background: transparent;
+    padding: 5px;
+    box-shadow: none;
+  }
+  .roomStage .play .winner {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 7px 8px;
+  }
+  .roomStage .play .verdictActions {
+    grid-column: 1 / -1;
+  }
+  .verdictSeal {
+    width: 35px;
+    height: 35px;
+  }
+  .yachtStation {
+    padding: 7px;
+    margin-block: 3px 4px;
+  }
+  .yachtBrass {
+    gap: 5px;
+  }
+  .turnPegs span {
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
+  }
+  .shedScene {
+    padding: 7px;
+  }
+  .circulation {
+    padding: 5px;
+    font-size: 11px;
+  }
+  .studScene {
+    min-height: 112px;
+  }
+  .heartScene .trickWells {
+    grid-template-rows: 0.8fr 0.65fr 0.8fr;
+  }
+  .dominoEnds {
+    grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  }
+  .dominoEnds > div {
+    gap: 3px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 380px) {
+  .oneCircle {
+    border-radius: 28% / 22%;
+  }
+  .heartScene .trickWells {
+    padding: 4px 0;
+  }
+  .yachtStation .dice small {
+    font-size: 9px;
+  }
+  .sevenScene {
+    padding-inline: 3px;
+  }
+  .sevenScene .lanes > div {
+    gap: 1px;
+  }
+  .roomStage .play .dock .turn {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .roomStage .play .winner[data-fresh="true"],
+  .felt .bidSlate,
+  .felt .studScene .tokenStack {
+    animation: none;
+  }
+}

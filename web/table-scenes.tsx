@@ -1,0 +1,654 @@
+import type { ReactNode } from "react";
+import {
+  ArrowDown,
+  ArrowDownRight,
+  ArrowLeftRight,
+  Compass,
+  LockKeyhole,
+  RotateCcw,
+  RotateCw,
+} from "lucide-react";
+import { cardName, ranks, suits } from "../shared/games.ts";
+import type { Id, Snapshot, Table } from "../shared/games.ts";
+import { Bone, Pips } from "./art.tsx";
+import { Card } from "./cards-art.tsx";
+import type { ActiveCue } from "./cues.ts";
+import { useState } from "react";
+
+export const tableLabels: Record<Id, string> = {
+  yacht: "굴림과 점수 기록",
+  one: "무늬 맞추기 · 순서와 공격",
+  stud: "공개 패와 모인 칩",
+  blackjack: "공용 딜러 · 목표 21",
+  liar: "선언 · 비공개 주사위",
+  gomoku: "15줄 목판",
+  hearts: "트릭과 벌점",
+  sevens: "무늬별 숫자 줄",
+  eights: "8로 무늬 바꾸기",
+  domino: "같은 눈으로 이어 놓기",
+  yut: "윷가락과 말판",
+  oldmaid: "짝을 찾는 카드 테이블",
+  chess: "64칸의 체크판",
+  janggi: "두 궁성의 대국판",
+};
+
+export const resultLabels: Record<Id, string> = {
+  yacht: "열두 칸 합산",
+  one: "최종 손패",
+  stud: "마지막 스트리트",
+  blackjack: "딜러와의 승부",
+  liar: "마지막 컵",
+  gomoku: "최종 기보",
+  hearts: "최종 벌점",
+  sevens: "남은 카드",
+  eights: "최종 손패",
+  domino: "잔여 눈 합산",
+  yut: "말판 결과",
+  oldmaid: "마지막 손패",
+  chess: "대국 결과",
+  janggi: "대국 결과",
+};
+
+const motion = (cue: ActiveCue | undefined, kind: ActiveCue["kind"]) =>
+  cue?.kind === kind ? cue.id : "still";
+type Props = { t: Table; s: Snapshot; cue?: ActiveCue };
+type Actions = { move: (key: string) => void; locked: boolean };
+
+export function ScenePlaque({ children }: { children: ReactNode }) {
+  return <div className="scenePlaque">{children}</div>;
+}
+
+function TurnPegs({ count }: { count: number }) {
+  return (
+    <div className="turnPegs" aria-label={3 - count + "회 남음"}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} data-used={i < count} aria-hidden="true">
+          {i + 1}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function YachtScene({ t, s, cue, move, locked }: Props & Actions) {
+  const yacht = t.yacht!;
+  const mine = t.turn === s.me && !t.result;
+  const dice = t.dice?.length ? t.dice : [0, 0, 0, 0, 0];
+  const roll = t.moves.some((m) => m.key === "roll");
+  return (
+    <div className="yachtStation" aria-label="주사위 굴림 트레이">
+      <div className="yachtBrass">
+        <Compass size={23} aria-hidden="true" />
+        <div>
+          <strong>굴림 트레이</strong>
+          <small>
+            {t.result ? "기록 마감" : "라운드 " + yacht.round + " / 12"}
+          </small>
+        </div>
+        <TurnPegs count={yacht.rolls} />
+      </div>
+      <div className="diceRack">
+        <div className="dice">
+          {dice.map((n, i) => {
+            const kept = t.kept?.includes(i);
+            return (
+              <button
+                key={i}
+                data-kept={!!kept}
+                aria-label={
+                  i +
+                  1 +
+                  "번 주사위 " +
+                  (n || "미굴림") +
+                  " · " +
+                  (kept ? "킵 해제" : "킵")
+                }
+                aria-pressed={!!kept}
+                disabled={locked || !t.moves.some((m) => m.key === "keep:" + i)}
+                onClick={() => move("keep:" + i)}
+              >
+                <span
+                  className={(kept ? "saved " : "") + (n ? "die" : "die empty")}
+                  key={kept ? "kept" : motion(cue, "roll")}
+                >
+                  {n ? <Pips num={n} /> : <i aria-hidden="true" />}
+                </span>
+                <small>
+                  {kept ? <LockKeyhole size={11} aria-hidden="true" /> : null}
+                  {kept ? "킵" : i + 1}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <p>
+        {t.result
+          ? "점수판에서 최종 기록을 확인하세요."
+          : !mine
+            ? "차례가 돌아오면 굴림을 시작해요."
+            : !t.dice?.length
+              ? "첫 굴림으로 다섯 눈을 확인하세요."
+              : roll
+                ? "남길 눈은 킵. 기록할 조합은 점수표에서 고르세요."
+                : "점수표에 기록할 조합을 고르세요."}
+      </p>
+    </div>
+  );
+}
+
+export function Cup({
+  count,
+  mini = false,
+}: {
+  count: number;
+  mini?: boolean;
+}) {
+  return (
+    <span
+      className={"leatherCup" + (mini ? " leatherMini" : "")}
+      role="img"
+      aria-label={count + "개 비공개 주사위"}
+    >
+      <svg viewBox="0 0 54 48" aria-hidden="true">
+        <path
+          d="M8 11h38l-5 29c-1 7-27 7-28 0Z"
+          fill="#986142"
+          stroke="#42271c"
+          strokeWidth="2"
+        />
+        <path
+          d="M14 17l4 23m22-23-4 23M11 22q16 5 32 0m-30 13q14 6 28 0"
+          fill="none"
+          stroke="#edb789"
+          strokeDasharray="2.1 1.6"
+          strokeLinecap="round"
+        />
+        <ellipse
+          cx="27"
+          cy="11"
+          rx="20"
+          ry="7"
+          fill="#433023"
+          stroke="#be8d5d"
+          strokeWidth="2"
+        />
+        <ellipse cx="27" cy="11" rx="15" ry="4" fill="#261b16" />
+      </svg>
+      <b aria-hidden="true">{count}</b>
+    </span>
+  );
+}
+
+export function LiarScene({ t, s, cue }: Props) {
+  const bid = t.liarBid;
+  const revealed = t.stats.some((p) => p.dice);
+  return (
+    <section className="liarScene" aria-label="선언과 내 주사위">
+      <div
+        className="bidSlate"
+        key={revealed ? motion(cue, "reveal") : bid ? cue?.id : "none"}
+      >
+        <div>
+          <span>
+            {revealed
+              ? "컵을 열었습니다"
+              : bid
+                ? s.players[bid.by].name + "의 선언"
+                : "첫 선언 대기"}
+          </span>
+          {bid ? (
+            <strong>
+              <Pips num={bid.face} /> 최소 {bid.qty}개
+            </strong>
+          ) : (
+            <strong>
+              {revealed ? "모두의 주사위 공개" : "선언할 눈과 개수를 골라요"}
+            </strong>
+          )}
+        </div>
+        <small>전체 {t.count}개 남음</small>
+      </div>
+      {revealed ? (
+        <div className="reveals">
+          {t.stats.map((p, i) => (
+            <div key={i}>
+              <strong>
+                {p.name}
+                {i === s.me && " (나)"}
+              </strong>
+              <span>
+                {p.dice?.map((n, j) => (
+                  <span key={j} role="img" aria-label={n + " 눈"}>
+                    <Pips num={n} />
+                  </span>
+                ))}
+                {!p.dice?.length && <small>남은 눈 없음</small>}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="liarMyCup">
+          <Cup count={t.dice?.length ?? 0} />
+          <div>
+            <strong>내 컵만 열려 있어요</strong>
+            <div className="liarDice">
+              {t.dice?.map((n, i) => (
+                <span
+                  className="die"
+                  key={i + ":" + n + ":" + motion(cue, "roll")}
+                  role="img"
+                  aria-label={n + " 눈"}
+                >
+                  <Pips num={n} />
+                </span>
+              ))}
+              {!t.dice?.length && <small>이번 판에서 탈락했어요.</small>}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function ShedScene({ t, s, cue }: Props) {
+  const row = t.shedding!;
+  const eights = s.game === "eights";
+  const top = t.center?.[0];
+  return (
+    <section
+      className={
+        "tableCards shedScene " + (eights ? "switchEight" : "oneCircle")
+      }
+      aria-label={eights ? "무늬 환승대" : "더미와 공격 표시"}
+    >
+      <div className="center shedStations">
+        <div className="deck stationsPocket">
+          <small>뽑는 더미</small>
+          <div className="stackedDeck" data-empty={!t.count}>
+            {t.count ? <Card c={-1} /> : <span aria-hidden="true">–</span>}
+          </div>
+          <small>{t.count ? t.count + "장" : "더미 비어 있음"}</small>
+        </div>
+        <div className="stationsPocket stationsDiscard">
+          <small>맨 위 카드</small>
+          <div className="discardPad">
+            {top !== undefined && (
+              <span
+                className={(cue?.kind === "play" && "playedCard") || ""}
+                key={top + ":" + motion(cue, "play")}
+              >
+                <Card c={top} />
+              </span>
+            )}
+          </div>
+        </div>
+        {!eights && (
+          <div className="circulation">
+            {row.reversed ? (
+              <RotateCcw size={25} aria-hidden="true" />
+            ) : (
+              <RotateCw size={25} aria-hidden="true" />
+            )}
+            <strong>{row.reversed ? "역방향" : "정방향"}</strong>
+            {row.attack > 0 && (
+              <b className="attackBaton" role="status">
+                +{row.attack}
+                <span> 공격</span>
+              </b>
+            )}
+          </div>
+        )}
+      </div>
+      <div
+        className="suitRouting"
+        aria-label={
+          row.choosing ? "무늬 선택 중" : suits[row.suit] + " 무늬 진행 중"
+        }
+      >
+        {eights && (
+          <strong>{row.choosing ? "8! 새 무늬 선택" : "다음 무늬"}</strong>
+        )}
+        <div>
+          {suits.map((symbol, i) => (
+            <span
+              key={symbol}
+              data-on={!row.choosing && i === row.suit}
+              data-suit={i}
+              aria-hidden="true"
+            >
+              {symbol}
+            </span>
+          ))}
+        </div>
+        {!eights && (
+          <strong>{row.choosing ? "새 무늬 선택 중" : "현재 무늬"}</strong>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function DealerScene({ t, cue }: Props) {
+  const dealer = t.dealer!;
+  return (
+    <section className="tableCards dealerScene" aria-label="딜러 카드">
+      <div className="dealerArch" aria-hidden="true" />
+      <div className="dealerPlaque">
+        <div>
+          <span>공용 딜러</span>
+          <strong>
+            {dealer.revealed ? "최종 " : "공개 "}
+            {dealer.score}점
+          </strong>
+        </div>
+        <span className="target21" aria-label="목표 21">
+          21
+        </span>
+      </div>
+      <div className="center">
+        {t.center!.map((c, i) => (
+          <span
+            key={i + ":" + c}
+            className={cue?.reveal && i > 0 ? "revealCard" : ""}
+          >
+            <Card c={c} />
+          </span>
+        ))}
+      </div>
+      <small className="dealerNote">
+        {dealer.revealed
+          ? "딜러와 각자 비교해 승부를 가려요."
+          : "두 번째 카드는 판정할 때 공개해요."}
+      </small>
+    </section>
+  );
+}
+
+export function HeartScene({ t, s, cue }: Props) {
+  const trick = t.heartTrick!;
+  const round = String(trick.round).padStart(2, "0");
+  return (
+    <section className="tableCards heartScene" aria-label="이번 트릭">
+      <div className="trickTitle">
+        <span>
+          이번 트릭 <b>{round}</b> / 13
+        </span>
+        <strong>
+          <i aria-hidden="true">♥</i> {trick.open ? "하트 열림" : "하트 잠금"}
+        </strong>
+      </div>
+      <div className="center trickWells">
+        <span className="trickSeal" aria-hidden="true">
+          ♥
+        </span>
+        {s.players.map((p, i) => {
+          const slot = (i + 4 - s.me) % 4;
+          const cardIndex = trick.seats.indexOf(i);
+          const card = t.center?.[cardIndex];
+          const gained = trick.collector === i;
+          return (
+            <div
+              className="trickWell"
+              key={i}
+              data-slot={slot}
+              data-gained={gained}
+            >
+              <div className="wellCard">
+                {card === undefined ? (
+                  <span aria-hidden="true">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                ) : (
+                  <span
+                    className={
+                      cue?.kind === "play" &&
+                      cardIndex === trick.seats.length - 1
+                        ? "playedCard"
+                        : ""
+                    }
+                    key={card}
+                  >
+                    <Card c={card} />
+                  </span>
+                )}
+              </div>
+              <strong>
+                {p.name}
+                {i === s.me && " · 나"}
+              </strong>
+              {gained && <small>트릭 획득</small>}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function SevenScene({ t }: Props) {
+  return (
+    <section className="sevenScene" aria-label="무늬별 카드 레일">
+      <ScenePlaque>
+        <ArrowLeftRight size={18} aria-hidden="true" />
+        <strong>7에서 양쪽으로 이어 놓기</strong>
+      </ScenePlaque>
+      <div className="lanes">
+        {t.lanes!.map((lane, i) => (
+          <div key={i}>
+            <b aria-label={suits[i] + " 줄"}>{suits[i]}</b>
+            {ranks.map((r, j) => {
+              const id = i * 13 + j;
+              const laid = lane.includes(id);
+              return (
+                <span
+                  key={r}
+                  className={laid ? "laid" : ""}
+                  data-anchor={j === 6}
+                  aria-label={cardName(id) + (laid ? " 놓임" : " 비어 있음")}
+                >
+                  {laid ? <Card c={id} /> : r}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function StudScene({ t, cue }: Props) {
+  const { street, pot } = t.stud!;
+  return (
+    <section className="studScene" aria-label="모인 게임 칩과 진행 거리">
+      <div className="studHalo" aria-hidden="true" />
+      <div className="studTray" key={motion(cue, "chip")}>
+        <div
+          className="tokenStack"
+          data-stack={Math.min(5, Math.max(1, Math.ceil(pot / 4)))}
+          aria-hidden="true"
+        >
+          {Array.from(
+            { length: Math.min(5, Math.max(1, Math.ceil(pot / 4))) },
+            (_, i) => (
+              <i key={i} />
+            ),
+          )}
+        </div>
+        <div className="studLedger">
+          <span>{t.result ? "판정 마감" : "모인 게임 칩"}</span>
+          {!t.result && (
+            <strong>
+              {pot}
+              <small>칩</small>
+            </strong>
+          )}
+        </div>
+      </div>
+      <div className="streetTrack" aria-label={street + "번째 카드"}>
+        {[3, 4, 5, 6, 7].map((n) => (
+          <span
+            key={n}
+            data-passed={n <= street}
+            aria-current={n === street ? "step" : undefined}
+          >
+            {n}
+          </span>
+        ))}
+      </div>
+      <small>앞의 두 장과 마지막 장은 비공개</small>
+    </section>
+  );
+}
+
+export function GomokuScene({ t, s, move, locked }: Props & Actions) {
+  const grid = t.grid!;
+  const moves = grid.filter(Boolean).length;
+  const mine = t.turn === s.me && !t.result;
+  return (
+    <section className="gomokuScene" aria-label="오목판">
+      <div className="gomokuKey">
+        <span>
+          <i className="dark" aria-hidden="true" /> 흑 · {s.players[0].name}
+        </span>
+        <strong>{moves ? moves + "수" : "첫 수"}</strong>
+        <span>
+          <i className="white" aria-hidden="true" /> 백 · {s.players[1].name}
+        </span>
+      </div>
+      <div className="grid woodGrid">
+        <svg
+          className="woodLines"
+          viewBox="0 0 15 15"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d={Array.from({ length: 15 }, (_, i) => {
+              const n = i + 0.5;
+              return `M.5,${n}h14M${n},.5v14`;
+            }).join(" ")}
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {grid.map((n, i) => {
+          const column = i % 15;
+          const row = Math.floor(i / 15);
+          const stone = n === 1 ? "흑돌" : "백돌";
+          return (
+            <button
+              aria-label={
+                column + 1 + "열 " + (row + 1) + "행" + (n ? " · " + stone : "")
+              }
+              key={i}
+              data-star={
+                i === 112 ||
+                ((column === 3 || column === 11) && (row === 3 || row === 11))
+              }
+              data-hit={t.last === i}
+              disabled={locked || !mine || n !== 0}
+              onClick={() => move("put:" + i)}
+            >
+              {n > 0 ? (
+                <i
+                  className={
+                    (n === 1 ? "dark" : "white") +
+                    (t.last === i ? " recent" : "")
+                  }
+                />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function DominoScene({ t, cue, move, locked }: Props & Actions) {
+  const [selected, select] = useState<number>();
+  const chain = t.chain!;
+  const possible = t.moves.filter((m) => m.key.startsWith("tile:"));
+  const choices = (i?: number) =>
+    possible.filter((m) => m.key.startsWith("tile:" + i + ":"));
+  const pickEnd = choices(selected);
+  return (
+    <section className="dominoScene" aria-label="도미노 연결대">
+      <div className="dominoEnds">
+        <div>
+          <small>왼쪽</small>
+          <Pips num={chain[0]?.[0] ?? 0} />
+          <b>{chain[0]?.[0] ?? "–"}</b>
+        </div>
+        <strong>
+          {chain.length ? chain.length + "개 연결됨" : "첫 패를 놓으세요"}
+        </strong>
+        <div>
+          <small>오른쪽</small>
+          <Pips num={chain.at(-1)?.[1] ?? 0} />
+          <b>{chain.at(-1)?.[1] ?? "–"}</b>
+        </div>
+      </div>
+      <div className="chain" key={motion(cue, "place")}>
+        {chain.length ? (
+          chain.map((tile, i) => (
+            <div
+              className="dominoJoint"
+              key={i}
+              role="img"
+              aria-label={tile.join(" · ")}
+            >
+              <Bone tile={tile} />
+            </div>
+          ))
+        ) : (
+          <span className="dominoEmpty" aria-hidden="true">
+            <Bone tile={[0, 0]} />
+            <ArrowDown size={16} />
+          </span>
+        )}
+      </div>
+      <div className="boneRail">
+        <ScenePlaque>
+          <strong>내 패 {t.tiles?.length ?? 0}개</strong>
+          <small>더미 {t.count}개</small>
+        </ScenePlaque>
+        <div className="bones">
+          {t.tiles?.map((tile, i) => {
+            const m = choices(i);
+            return (
+              <button
+                key={i}
+                aria-label={tile.join(" · ") + " 도미노 패"}
+                aria-pressed={selected === i}
+                disabled={locked || !m.length}
+                className={selected === i ? "picked" : ""}
+                onClick={() => (m.length === 1 ? move(m[0].key) : select(i))}
+              >
+                <Bone tile={tile} />
+              </button>
+            );
+          })}
+        </div>
+        {!!pickEnd.length && (
+          <div className="buttons endChoices">
+            {pickEnd.map((m) => (
+              <button
+                key={m.key}
+                disabled={locked}
+                className="light"
+                onClick={() => move(m.key)}
+              >
+                <ArrowDownRight size={15} aria-hidden="true" />
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

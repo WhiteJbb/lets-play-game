@@ -127,6 +127,12 @@ export class Shed extends Game {
           : suits[this.suit] +
             " 무늬 · " +
             (this.direction === 1 ? "정방향" : "역방향"),
+      shedding: {
+        suit: this.suit,
+        choosing: this.choosing,
+        attack: this.attack,
+        reversed: this.direction < 0,
+      },
       center: [this.top],
       count: this.stock.length,
       hand: this.hands[me],
@@ -197,6 +203,7 @@ export class Hearts extends Game {
   points = [0, 0, 0, 0];
   turn = this.hands.findIndex((h) => h.includes(1));
   trick: number[] = [];
+  trickSeats: number[] = [];
   broken = false;
   round = 1;
   legal() {
@@ -204,6 +211,7 @@ export class Hearts extends Game {
       return [
         action("next", "다음 트릭", () => {
           this.trick = [];
+          this.trickSeats = [];
           this.round++;
         }),
       ];
@@ -224,6 +232,7 @@ export class Hearts extends Game {
       action("card:" + c, cardName(c), () => {
         hand.splice(hand.indexOf(c), 1);
         this.trick.push(c);
+        this.trickSeats.push(this.turn);
         if (Math.floor(c / 13) === 2) this.broken = true;
         this.note = this.names[this.turn] + " · " + cardName(c);
         this.turn = (this.turn + 1) % 4;
@@ -259,6 +268,12 @@ export class Hearts extends Game {
         " / 13 트릭 · " +
         (this.broken ? "하트 열림" : "하트 잠금"),
       center: this.trick,
+      heartTrick: {
+        round: this.round,
+        open: this.broken,
+        seats: [...this.trickSeats],
+        collector: this.trick.length === 4 ? this.turn : undefined,
+      },
       hand: this.hands[me],
       stats: this.stats((i) => ({
         value: "벌점 " + this.points[i] + " · " + this.hands[i].length + "장",
@@ -329,6 +344,10 @@ export class Blackjack extends Game {
         ? "내 결과 · " + this.verdicts[me]
         : "딜러 공개 카드",
       center: this.result ? this.dealer : [this.dealer[0], -1],
+      dealer: {
+        score: total(this.result ? this.dealer : this.dealer.slice(0, 1)),
+        revealed: !!this.result,
+      },
       hand: this.hands[me],
       stats: this.stats((i) => ({
         hidden: this.hands[i].length,

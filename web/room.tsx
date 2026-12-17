@@ -25,11 +25,13 @@ import type { LiveSnapshot } from "./session.ts";
 import { useRoomFullscreen } from "./use-room-fullscreen.ts";
 import { useTableSound } from "./use-table-sound.ts";
 import { Rules, seats } from "./rules.tsx";
+import { resultLabels } from "./table-scenes.tsx";
 import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
 import "./room-fullscreen.css";
 import "./waiting-room.css";
+import "./studio-tables.css";
 type Send = (m: Request) => void;
 function Share({ code }: { code: string }) {
   const [notice, show] = useState("");
@@ -175,6 +177,15 @@ export function Room({
     }
   }, [s]);
   const activeCue = event?.id === s.rev ? event : undefined;
+  const verdict = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!activeCue?.finish) return;
+    const id = window.requestAnimationFrame(() => {
+      if (!document.querySelector("dialog[open]"))
+        verdict.current?.scrollIntoView({ block: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [activeCue?.id, activeCue?.finish]);
   const mine = s.host === me,
     g = catalog[game];
   const more =
@@ -285,28 +296,6 @@ export function Room({
         </div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}
-      {t?.result && (
-        <div className="winner">
-          <Trophy size={25} />
-          <div>
-            <small>TABLE RESULT</small>
-            <strong>{t.result}</strong>
-          </div>
-          {s.record && (
-            <span className="matchRecord" role="status">
-              {s.record.saved
-                ? `전적 저장 · ${outcomeLabels[s.record.outcome]} · +${rewards[s.record.outcome]} XP`
-                : "전적 저장을 재시도하고 있어요."}
-            </span>
-          )}
-          {next}
-          {mine && (
-            <button className="light" disabled={locked} onClick={cancel}>
-              대기실
-            </button>
-          )}
-        </div>
-      )}
       <main
         data-revision={s.rev}
         className={"room " + (!t ? "waiting" : "hasTable")}
@@ -318,6 +307,49 @@ export function Room({
             locked={locked}
             cue={activeCue}
             move={(key) => send({ kind: "move", key })}
+            result={
+              t.result && (
+                <section
+                  className="winner"
+                  ref={verdict}
+                  data-outcome={t.outcome}
+                  data-fresh={!!activeCue?.finish}
+                  aria-label="게임 결과"
+                >
+                  <div className="verdictSeal" aria-hidden="true">
+                    <Trophy size={24} />
+                  </div>
+                  <div className="verdictText" role="status">
+                    <small>{resultLabels[game]}</small>
+                    <strong>{t.result}</strong>
+                    {t.outcome && (
+                      <span className="verdictPersonal">
+                        내 판정: {outcomeLabels[t.outcome]}
+                      </span>
+                    )}
+                  </div>
+                  {s.record && (
+                    <span className="matchRecord" role="status">
+                      {s.record.saved
+                        ? `전적 저장 · +${rewards[s.record.outcome]} XP`
+                        : "전적 저장을 재시도하고 있어요."}
+                    </span>
+                  )}
+                  <div className="verdictActions">
+                    {next}
+                    {mine && (
+                      <button
+                        className="light"
+                        disabled={locked}
+                        onClick={cancel}
+                      >
+                        대기실
+                      </button>
+                    )}
+                  </div>
+                </section>
+              )
+            }
           />
         ) : (
           <section className="lounge waitingDesk">
