@@ -24,6 +24,8 @@ import {
 } from "../shared/journey-city.ts";
 import { JOURNEY_SEAT_COLORS } from "../shared/journey-city-spatial.ts";
 import { JourneyCity } from "./journey-city.tsx";
+import { JourneyDecisionCards } from "./journey-decision-cards.tsx";
+import { JourneyDecisionDialog } from "./journey-decision-dialog.tsx";
 import {
   JOURNEY_SPIN_MS,
   useJourneyPresentation,
@@ -102,6 +104,9 @@ export default function JourneyCitySession({
   const [portraits, setPortraits] = useState<Record<string, string | null>>({});
   const photoJobs = useRef(new Map<string, Promise<string | undefined>>());
   const [movesFast, setMovesFast] = useState(false);
+  const [mapReady, setMapReady] = useState<boolean>();
+  const [skippedMove, setSkippedMove] = useState<number>();
+  const [hiddenPrompt, setHiddenPrompt] = useState<string>();
   const actionRail = useRef<HTMLElement>(null);
   const map = useRef<HTMLElement>(null);
   const spinButton = useRef<HTMLButtonElement>(null);
@@ -111,7 +116,12 @@ export default function JourneyCitySession({
   const labelId = useId();
   const commandId = useId();
   const motion = view.movement;
-  const presentation = useJourneyPresentation(motion, silent || movesFast);
+  const skipMotion = movesFast || (!!motion && skippedMove === motion.id);
+  const { presentation, complete } = useJourneyPresentation(
+    motion,
+    silent || skipMotion,
+    mapReady,
+  );
   const shown = useRef(view);
   useEffect(() => {
     if (!presentation) shown.current = view;
@@ -145,9 +155,18 @@ export default function JourneyCitySession({
   const ownDecision = pending?.actor === s.me && isMyTurn ? pending : undefined;
   const legal = new Set(t.moves.map((option) => option.key));
   const optionSet = ownDecision?.options ?? [];
+  const presentedChoices =
+    ownDecision && ["job", "job-reveal", "home"].includes(ownDecision.kind)
+      ? ownDecision
+      : undefined;
   const roll = isMyTurn && legal.has("journeyRoll");
   const choiceIdentity = ownDecision
-    ? ownDecision.kind + ":" + ownDecision.cell + ":" + ownDecision.actor
+    ? [
+        ownDecision.kind,
+        ownDecision.cell,
+        ownDecision.actor,
+        optionSet[0]?.key,
+      ].join(":")
     : "";
   const fork =
     pending?.kind === "path"
@@ -253,9 +272,10 @@ export default function JourneyCitySession({
       !actionRail.current?.contains(active)
     )
       return;
-    const first = actionRail.current?.querySelector<HTMLButtonElement>(
-      "[data-journey-command]:not(:disabled)",
-    );
+    const selector = "[data-journey-command]:not(:disabled)";
+    const first =
+      map.current?.querySelector<HTMLButtonElement>(selector) ??
+      actionRail.current?.querySelector<HTMLButtonElement>(selector);
     (first ?? spinButton.current ?? map.current)?.focus({
       preventScroll: true,
     });
@@ -317,7 +337,7 @@ export default function JourneyCitySession({
         active === spinButton.current ||
         !!actionRail.current?.contains(active) ||
         !!(
-          active?.classList.contains("cityRouteSign") &&
+          active?.matches(".cityRouteSign,[data-journey-command]") &&
           map.current?.contains(active)
         );
     }
@@ -474,7 +494,7 @@ export default function JourneyCitySession({
           <JourneyCity
             view={view}
             viewerSeat={s.me}
-            activeSeat={t.turn}
+            activeSeat={activeSeat}
             names={names}
             camera={camera.mode}
             focusSeat={camera.seat}
@@ -484,13 +504,59 @@ export default function JourneyCitySession({
             onRoute={(key) => dispatch(key)}
             onHighlight={setHover}
             onCar={openPassengers}
-            fast={movesFast}
+            fast={skipMotion}
             silent={silent}
             presentation={presentation}
+            onReady={setMapReady}
+            onMotionComplete={complete}
             onPortraitReady={(renderPortrait) =>
               setCapture(() => renderPortrait)
             }
           />
+          {ownDecision && hiddenPrompt !== choiceIdentity && !vault && (
+            <JourneyDecisionDialog
+              key={choiceIdentity}
+              decision={ownDecision}
+              onHide={() => {
+                setHiddenPrompt(choiceIdentity);
+                requestAnimationFrame(() =>
+                  actionRail.current
+                    ?.querySelector<HTMLButtonElement>(".journeyPromptOpen")
+                    ?.focus({ preventScroll: true }),
+                );
+              }}
+              cards={!!presentedChoices}
+            >
+              {presentedChoices ? (
+                <JourneyDecisionCards
+                  decision={presentedChoices}
+                  currentJob={revealed.cards.findLast(
+                    (c) => c.kind === "job" && c.zone === "table",
+                  )}
+                  wallet={my.cash}
+                  locked={actionLocked}
+                  legal={legal}
+                  choose={dispatch}
+                  moveFocus={moveChoiceFocus}
+                />
+              ) : (
+                <>
+                  {!!ownDecision.detail && ownDecision.kind !== "path" && (
+                    <p className="journeyDecisionDetail">
+                      {ownDecision.detail}
+                    </p>
+                  )}
+                  <div
+                    className="journeyChoiceList"
+                    data-branches={ownDecision.kind === "path"}
+                    onKeyDown={moveChoiceFocus}
+                  >
+                    {optionSet.map(choiceControl)}
+                  </div>
+                </>
+              )}
+            </JourneyDecisionDialog>
+          )}
           {shownSpin && (
             <JourneySpinner
               phase={locked ? "waiting" : "ready"}
@@ -504,7 +570,6 @@ export default function JourneyCitySession({
               phase={spinStage}
               value={presentation.roll}
               duration={JOURNEY_SPIN_MS}
-              elapsed={Math.max(0, performance.now() - presentation.beganAt)}
             />
           )}
         </div>
@@ -683,8 +748,15 @@ export default function JourneyCitySession({
                   {motion.roll}칸
                   {shortStop ? " · " + actualSteps + "칸 이동" : ""}
                 </strong>
-                {shortStop && destination && (
-                  <span>{JOURNEY_CELLS[destination]?.label}에 정차</span>
+                {destination && (
+                  <span>
+                    {JOURNEY_CELLS[destination]?.label} ·{" "}
+                    {motion.cues.some((cue) => cue.kind === "retire")
+                      ? "은퇴"
+                      : motion.cues.some((cue) => cue.kind === "stop")
+                        ? "필수 정차"
+                        : "도착"}
+                  </span>
                 )}
                 {!!pay && (
                   <span className="journeyIncome">
@@ -705,24 +777,41 @@ export default function JourneyCitySession({
             )}
           </div>
           {ownDecision ? (
-            <>
-              {!!ownDecision.detail && ownDecision.kind !== "path" && (
-                <p className="journeyDecisionDetail">{ownDecision.detail}</p>
+            <div className="journeyStepContent">
+              {hiddenPrompt === choiceIdentity && (
+                <button
+                  type="button"
+                  className="journeyRecentCard journeyPromptOpen"
+                  onClick={() => setHiddenPrompt(undefined)}
+                >
+                  <Route size={16} aria-hidden="true" /> 선택 창 다시 열기
+                </button>
               )}
-              <div
-                className="journeyChoiceList"
-                data-branches={ownDecision.kind === "path"}
-              >
-                {optionSet.map(choiceControl)}
-              </div>
-            </>
+            </div>
           ) : (
             <div className="journeyStepContent">
+              {presentation && (
+                <button
+                  className="journeyRecentCard journeySkipCurrent"
+                  type="button"
+                  onClick={() => setSkippedMove(presentation.id)}
+                >
+                  <FastForward size={15} aria-hidden="true" /> 이번 연출
+                  건너뛰기
+                </button>
+              )}
               {moving && (
                 <p>
                   {names[motion?.actor ?? t.turn]} ·{" "}
                   {destination ? JOURNEY_CELLS[destination]?.label : "다음 칸"}
                   {shortStop ? "까지 " + actualSteps + "칸" : "으로"} 이동
+                </p>
+              )}
+              {!presentation && pending && pending.actor !== s.me && (
+                <p>
+                  {activeName} 님이{" "}
+                  {JOURNEY_CELLS[pending.cell]?.label ?? "정차 지점"}에서 선택
+                  중이에요.
                 </p>
               )}
               {!presentation && roll && (

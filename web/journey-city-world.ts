@@ -31,9 +31,10 @@ import {
 import {
   JOURNEY_CELLS,
   JOURNEY_FORKS,
-  type JourneyEffectTag,
   type JourneyLane,
 } from "../shared/journey-city.ts";
+
+import { JOURNEY_SIGNS, journeySignKind, type JourneySignKind } from "./journey-tile-signs.ts";
 
 const PI = Math.PI;
 const xEdge = CITY_SIZE.width * 0.5,
@@ -43,7 +44,6 @@ const stone = "#c2a785",
   dark = "#4a4c37";
 const plaster = ["#e8d4a7", "#dbc195", "#ead8b4", "#c8b691", "#ccac7d"];
 const tileBase = new RoundedBoxGeometry(1, 0.23, 1, 2, 0.102);
-const gateBase = new CylinderGeometry(1, 1.02, 0.21, 24);
 const B = new BoxGeometry(),
   R = new RoundedBoxGeometry(1, 1, 1, 2, 0.14);
 const CY = new CylinderGeometry(0.5, 0.53, 1, 9),
@@ -936,42 +936,23 @@ type RoadAppearance = {
 function laneColor(lane: string) {
   return lane === "A" ? "#e7be85" : lane === "B" ? "#d3dfc1" : "#e7d1aa";
 }
-function icon(
-  b: Builder,
-  k: JourneyEffectTag | undefined,
-  x: number,
-  y: number,
-  z: number,
-) {
-  if (k === "salary") {
-    b.box("#8d542d", x, y, z, 0.47, 0.036, 0.33, 0, true);
-    b.box("#efc575", x, y + 0.027, z, 0.416, 0.025, 0.274, 0, true);
-    for (const s of [-1, 1])
-      b.box(
-        "#ac7438",
-        x + s * 0.092,
-        y + 0.042,
-        z - 0.011,
-        0.225,
-        0.023,
-        0.027,
-        s * 0.54,
-      );
-  } else if (k === "event") {
-    b.box("#6f6a6b", x, y, z, 0.41, 0.047, 0.3, -0.17, true);
-    b.box("#f0dac0", x, y + 0.028, z, 0.35, 0.032, 0.246, 0.1, true);
-    b.box("#987554", x, y + 0.055, z, 0.14, 0.017, 0.045, 0.1, true);
-  } else if (k === "baby" || k === "spouse" || k === "twins") {
-    if (k !== "twins")
-      for (const l of [-0.29, 0.29])
-        b.box("#b67961", x + l, y - 0.025, z, 0.16, 0.045, 0.65, 0, true);
-    const paint = k === "twins" ? "#bd775b" : "#d9b28c";
-    b.add(SP, paint, x, y + 0.04, z, 0.28, 0.23, 0.32);
-    if (k === "twins")
-      b.add(SP, "#dfb486", x + 0.22, y + 0.03, z + 0.1, 0.21, 0.21, 0.24);
-  } else if (k === "shop") {
-    b.box("#8b5a40", x, y + 0.07, z, 0.44, 0.14, 0.38, 0, true);
-    b.add(CO, "#a56c51", x, y + 0.21, z, 0.42, 0.17, 0.39);
+function tileSign(b: Builder, kind: JourneySignKind, p: CityPoint, yaw: number) {
+  const sign = JOURNEY_SIGNS[kind];
+  const s = sign.timing === "stop" || kind === "start" ? 0.91 : 0.78;
+  // A coloured enamel inset and shallow pale glyph, not a new obstacle.
+  const y = p.y + 0.205;
+  b.box(sign.enamel, p.x, y, p.z, s, 0.062, s, yaw, true);
+  const c = Math.cos(yaw), d = Math.sin(yaw);
+  const unit = s * 0.86 / 24;
+  for (const stroke of sign.strokes) {
+    for (let i = 2; i < stroke.length; i += 2) {
+      const x = ((stroke[i] + stroke[i - 2]) * 0.5 - 12) * unit;
+      const z = ((stroke[i + 1] + stroke[i - 1]) * 0.5 - 12) * unit;
+      const dx = (stroke[i] - stroke[i - 2]) * unit;
+      const dz = (stroke[i + 1] - stroke[i - 1]) * unit;
+      b.box(sign.ink, p.x + x * c + z * d, y + 0.039, p.z - x * d + z * c,
+        Math.hypot(dx,dz) + 0.039, 0.022, 0.049, yaw - Math.atan2(dz,dx));
+    }
   }
 }
 
@@ -991,26 +972,22 @@ export function createCityWorld() {
   const pickingGeometry = new BoxGeometry(1.66, 0.4, 1.34);
   const tileMat = matte("white");
   const squares = new InstancedMesh(tileBase, tileMat, cells.length);
-  const gatesMesh = new InstancedMesh(gateBase, matte("white"), 8);
   const dummy = new Object3D();
-  let gate = 0;
   for (const [i, cell] of cells.entries()) {
     const p = cell.position,
       next = JOURNEY_CELLS[cell.next[0]];
     const yaw = next
       ? -Math.atan2(next.position.z - p.z, next.position.x - p.x)
       : 0;
-    const major =
-      cell.lane === "start" ||
-      cell.effects.includes("stop") ||
-      cell.effects.includes("retire");
-    const salary = cell.effects.includes("salary");
-    // The tile count and all links come from the server graph, not the illustration.
+    const kind = journeySignKind(cell);
+    const sign = kind ? JOURNEY_SIGNS[kind] : undefined;
+    const major = sign?.timing === "stop" || kind === "start";
+    // The tile count and links come directly from the server graph.
     dummy.position.set(p.x, p.y + 0.096, p.z);
     dummy.rotation.set(0, yaw, 0);
     dummy.scale.set(major ? 1.17 : 1.13, 0.87, major ? 1.17 : 0.9);
     dummy.updateMatrix();
-    const tone = new Color(salary ? "#efc270" : laneColor(cell.lane));
+    const tone = new Color(sign?.clay ?? laneColor(cell.lane));
     const branch =
       cell.lane === "A" || cell.lane === "B" ? cell.lane : undefined;
     paths.push({
@@ -1022,22 +999,7 @@ export function createCityWorld() {
     });
     squares.setMatrixAt(i, dummy.matrix);
     squares.setColorAt(i, tone);
-    if (major) {
-      dummy.scale.set(0.72, 1, 0.72);
-      dummy.position.y = p.y + 0.13;
-      dummy.updateMatrix();
-      gatesMesh.setMatrixAt(gate, dummy.matrix);
-      gatesMesh.setColorAt(gate++, new Color("#dfba8c"));
-    }
-    icon(
-      marks,
-      salary
-        ? "salary"
-        : cell.effects.find((e) => e !== "stop" && e !== "retire"),
-      p.x,
-      p.y + 0.235,
-      p.z,
-    );
+    if (kind) tileSign(marks, kind, p, yaw);
     for (const to of cell.next) {
       const dest = JOURNEY_CELLS[to];
       const linked = cell.lane === "A" || cell.lane === "B" ? cell : dest;
@@ -1091,8 +1053,7 @@ export function createCityWorld() {
   scene.add(paved);
   squares.castShadow = true;
   squares.receiveShadow = true;
-  gatesMesh.receiveShadow = true;
-  scene.add(squares, gatesMesh);
+  scene.add(squares);
   marks.mesh(scene);
   function highlight(segment: number, branch?: JourneyLane) {
     const color = new Color();

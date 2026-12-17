@@ -7,6 +7,7 @@ import type {
 import {
   journeyPresentationAt,
   journeyPresentationPlan,
+  journeyRenderTime,
   journeyTravelBeats,
   nextJourneyPresentation,
   JOURNEY_BOARD_MS,
@@ -144,4 +145,20 @@ test("female spouse uses the shared board and portrait model without altering th
   } finally {
     disposeJourneyCar(car);
   }
+});
+
+test("a delayed native frame passes each exact arrival instead of jumping to the destination", () => {
+  const { beats, end } = journeyTravelBeats(move, 0);
+  const stops = beats.map((beat) => beat.arrival);
+  const length = 18;
+  const sampled: number[] = [0];
+  for (let i = 0; i < length && sampled.at(-1)! < end; i++)
+    sampled.push(journeyRenderTime(sampled.at(-1)!, 1500, stops));
+  assert.deepEqual(
+    sampled.filter((value) => stops.includes(value)),
+    stops,
+  );
+  assert.equal(sampled[0], 0);
+  assert(sampled.at(-1)! >= end);
+  assert.equal(journeyRenderTime(0, 0, stops), 0);
 });

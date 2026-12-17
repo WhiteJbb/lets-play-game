@@ -1,0 +1,372 @@
+.journeyDecisionCards {
+  width: min(100%, 510px);
+  max-height: 100%;
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 1.8vmin, 20px);
+  border: 1px solid #a68b5f;
+  border-radius: 7px;
+  color: #f5ead5;
+  background: #192e25;
+  box-shadow:
+    0 13px 34px #17231cb0,
+    0 0 0 3px #182a21c7;
+  text-align: center;
+  pointer-events: auto;
+}
+.journeyDecisionCards > header h3 {
+  margin: 0 0 5px;
+  font-size: clamp(19px, 2.5vmin, 27px);
+}
+.journeyDecisionCards > header p {
+  margin: 0 0 14px;
+  color: #dfdbca;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.journeyCareerFan {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 18px 14px;
+}
+.journeyDecisionCards .journeyCareerBack {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 143px;
+  width: clamp(92px, 15vw, 123px);
+  padding: 5px;
+  border: 2px solid #d3b17c;
+  border-radius: 7px;
+  background: #3a3d30;
+  color: #f5e7c8;
+  overflow: hidden;
+  box-shadow: 1px 7px 0 #0c1b13;
+  transform: rotate(var(--fan-tilt));
+  transform-origin: 50% 92%;
+  transition:
+    transform 0.19s ease-out,
+    box-shadow 0.19s ease-out;
+}
+.journeyDecisionCards
+  .journeyCareerBack:is(:hover, :focus-visible):not(:disabled) {
+  transform: translateY(-6px) rotate(0deg);
+  box-shadow: 1px 10px 0 #0c1b13;
+}
+.journeyCareerBack > span:last-child {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 1px 2px;
+}
+.journeyCareerBack small {
+  color: #e7d7b1;
+  font-size: 10px;
+}
+.journeyCareerBack strong {
+  font-size: 13px;
+}
+.journeyCardArtwork {
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #364b3a;
+}
+.journeyCardArtwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.journeyCardArtworkInlay {
+  display: grid;
+  min-height: 52px;
+  height: 100%;
+  margin: 4px;
+  place-items: center;
+  border: 1px solid #b29b72;
+  color: #e9d3a3;
+  font-style: normal;
+  font-size: 31px;
+}
+.journeyCareerBack .journeyCardArtwork {
+  aspect-ratio: 0.8;
+}
+.journeyCareerReveal {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0 auto 10px;
+  max-width: 370px;
+  padding: 7px;
+  border: 1px solid #b1986b;
+  border-radius: 5px;
+  background: #f2e6ca;
+  color: #302b1f;
+  text-align: left;
+  animation: journey-career-reveal 0.34s cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+.journeyCareerReveal > div {
+  padding: 4px 6px;
+}
+.journeyCareerReveal h4,
+.journeyHouseFace h4 {
+  margin: 0;
+  line-height: 1.2;
+}
+.journeyCareerReveal p {
+  margin-top: 7px;
+  font-size: 13px;
+}
+.journeyCareerReveal .journeyCardArtwork,
+.journeyHouseFace .journeyCardArtwork {
+  aspect-ratio: 1.68;
+}
+@keyframes journey-career-reveal {
+  from {
+    transform: perspective(640px) rotateY(-88deg);
+  }
+  to {
+    transform: none;
+  }
+}
+.journeyHouseChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  text-align: left;
+}
+.journeyHouseFace {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  overflow: hidden;
+  border: 1px solid #d1bb92;
+  border-radius: 5px;
+  color: #332e22;
+  background: #efe5cb;
+}
+.journeyHouseFace > div {
+  padding: 8px;
+}
+.journeyHouseFace h4 {
+  min-height: 2em;
+  font-size: 15px;
+}
+.journeyHouseFace dl {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0;
+  font-size: 12px;
+}
+.journeyHouseFace dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px 7px;
+  flex-wrap: wrap;
+}
+.journeyHouseFace dd {
+  margin: 0;
+  font-weight: 800;
+}
+.journeyHouseFace p {
+  margin: 4px 0;
+  color: #534735;
+  font-size: 11px;
+}
+.journeyDecisionCards .journeyHouseFace button,
+.journeyDecisionCards .journeyDecisionPass {
+  min-height: 38px;
+  margin-top: 4px;
+  border: 1px solid #ad936a;
+  border-radius: 4px;
+  color: #f7e9ce;
+  background: #344b3b;
+  padding: 5px 10px;
+  font-weight: 750;
+  font-size: 13px;
+}
+.journeyDecisionCards .journeyHouseFace button {
+  min-height: 42px;
+  width: 100%;
+}
+.journeyDecisionCards .journeyDecisionPass {
+  margin-top: 9px;
+}
+.journeyDecisionCards .journeyDecisionConfirm {
+  background: #d7b782;
+  color: #2c271c;
+}
+.journeyDecisionCards button:disabled {
+  cursor: not-allowed;
+  color: #e1dfd2;
+  background: #4c5144;
+  box-shadow: none;
+}
+.journeyDecisionCards button:not(:disabled):focus-visible {
+  outline: 3px solid #efcc88;
+  outline-offset: 2px;
+}
+.journeyVaultFace .journeyCardArtwork {
+  max-height: 190px;
+  aspect-ratio: 1.68;
+  margin: 9px 0;
+}
+@media (max-width: 520px), (max-height: 730px) {
+  .journeyHouseFace .journeyCardArtwork {
+    aspect-ratio: 2.2;
+  }
+  .journeyCareerFan {
+    padding-block: 4px 8px;
+  }
+  .journeyDecisionCards > header p {
+    margin-bottom: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journeyDecisionCards .journeyCareerBack {
+    transition: none;
+  }
+  .journeyCareerReveal {
+    animation: none;
+  }
+}
+
+.journeyDecisionModal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  z-index: 100;
+  width: min(570px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: clamp(12px, 2vmin, 20px);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #a68b5f;
+  border-radius: 7px;
+  color: #f5ead5;
+  background: #192e25;
+  box-shadow: 0 14px 38px #08180ccf;
+  text-align: center;
+}
+.journeyDecisionModal::backdrop {
+  background: #102018b3;
+}
+.journeyDecisionModal .journeyDecisionCards {
+  width: 100%;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.journeyDecisionSheet > header {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.journeyDecisionSheet > header small {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  color: #e6cb97;
+  font-size: 12px;
+}
+.journeyDecisionSheet > header h3 {
+  margin: 0;
+  font-size: clamp(19px, 2.7vmin, 27px);
+}
+.journeyDecisionSheet > header p,
+.journeyDecisionModal .journeyDecisionDetail {
+  margin: 0 0 8px;
+  color: #ddd7c4;
+  font-size: 13px;
+}
+.journeyDecisionModal .journeyChoiceList {
+  display: grid;
+  gap: 8px;
+  overflow: visible;
+}
+.journeyDecisionModal .journeyChoiceList[data-branches="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.journeyDecisionModal .journeyChoice button {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #9c8a68;
+  border-left: 3px solid #b29866;
+  background: #293d30;
+  color: #faf0dc;
+  padding: 9px;
+  min-height: 46px;
+}
+.journeyDecisionModal .journeyChoice[data-branch="B"] button {
+  border-left-color: #82af95;
+}
+.journeyDecisionModal .journeyChoiceTitle {
+  flex-wrap: wrap;
+}
+.journeyDecisionModal .journeyChoiceDetail {
+  color: #e7e2d0;
+  overflow: visible;
+}
+.journeyDecisionModal
+  .journeyChoice
+  button:is(:hover, :focus-visible):not(:disabled) {
+  background: #3c5040;
+}
+.journeyDecisionModal .journeyDecisionMap {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin: 10px auto 0;
+  min-height: 36px;
+  padding: 4px 9px;
+  color: #f5ead5;
+  background: #21352a;
+  border: 1px solid #74836d;
+  border-radius: 4px;
+  font-size: 12px;
+}
+@media (max-width: 420px) {
+  .journeyDecisionModal .journeyChoiceList[data-branches="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.journeyDecisionReason {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto 9px;
+  font-size: 12px;
+  color: #e6dbc2;
+}
+.journeyDecisionReason strong {
+  padding: 2px 5px;
+  border: 1px solid #877657;
+  border-radius: 3px;
+  color: #f4daa3;
+}
+.journeyDecisionCards > header {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.journeyDecisionCards .journeyDecisionPass {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  margin-inline: auto;
+}

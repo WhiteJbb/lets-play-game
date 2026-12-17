@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+import { JourneyCardArtwork } from "./journey-decision-cards.tsx";
 import "./journey-vault.css";
 
 type Mode = "cards" | "settlement" | "passengers";
 type Card = {
   id: string;
   owner: number;
+  definitionId?: string;
   title: string;
   description: string;
   kind: string;
@@ -227,6 +229,10 @@ export function JourneyVault({
                   {states[current.status] ?? current.status}
                 </small>
                 <h3>{current.title}</h3>
+                <JourneyCardArtwork
+                  kind={current.kind}
+                  definitionId={current.definitionId}
+                />
                 <p>{current.description}</p>
                 <dl>
                   <div>

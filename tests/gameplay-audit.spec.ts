@@ -80,7 +80,7 @@ async function plainContrast(controls: Locator) {
   });
 }
 const textControls =
-  ".journeyCommands button:enabled,.nightCommandDock button:enabled,.nightCommandDock select:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
+  ".journeyCommands button:enabled,.journeyDecisionModal[open] [data-journey-command]:enabled,.journeySpinnerReady:not([aria-disabled=true]),.nightCommandDock button:enabled,.nightCommandDock select:enabled,.cardStockAction:enabled,.dock button:enabled,.dock select:enabled,.suitTile:enabled,.sheet tbody button:enabled,.throwPanel button:enabled,.promotion button:enabled,.endChoices button:enabled";
 
 async function actor(p: Page) {
   await p
@@ -90,9 +90,7 @@ async function actor(p: Page) {
 }
 async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
   if (id === "journey") {
-    await p
-      .locator('.journeyCommands [data-journey-choice="journeyPath:A"]')
-      .click();
+    await p.locator('[data-journey-choice="journeyPath:A"]').click();
     await measure();
     const roll = button(p, "회전판 돌리기");
     if (!(await roll.isVisible()))

@@ -325,18 +325,20 @@ export class JourneyCity extends Game {
       ? recommendation.recommendedJobs.flatMap(
           (id) => eligible.find((job) => job.id === id) ?? [],
         )
-      : eligible.length > 2
-        ? [
-            eligible.splice(this.rand(0, eligible.length), 1)[0],
-            eligible[this.rand(0, eligible.length)],
-          ]
-        : eligible;
+      : Array.from(
+          { length: Math.min(2, eligible.length) },
+          () => eligible.splice(this.rand(0, eligible.length), 1)[0],
+        );
     if (recommendation && !recommendation.recommendedJobs)
       recommendation.recommendedJobs = jobs.map((job) => job.id);
-    const options = jobs.map((job) =>
+
+    // A position identifies an immutable offer, not a job. Disclosing the
+    // authoritative salary/name only after consuming it keeps the draw blind.
+    const offer = this.id("career");
+    const options = jobs.map((job, index) =>
       this.pick(
-        job.id,
-        job.title,
+        "career-" + offer + "-" + (index + 1),
+        `직업 카드 ${index + 1}번 뽑기`,
         () => {
           if (p.work)
             Object.assign(p.work.card, {
@@ -355,17 +357,19 @@ export class JourneyCity extends Game {
               amount: p.salary,
             }),
           };
-          if (recommendation) {
+          if (recommendation)
             Object.assign(recommendation, {
               zone: "album",
               status: "used",
               choice: job.title,
             });
-            this.pending = undefined;
-          } else this.showFork(p, 2);
-        },
-        {
-          detail: `${job.description} 다음 급여 ${n(job.salary + p.raise)}만 원.`,
+          this.note = `${this.names[p.seat]} · ${job.title} · 급여 ${n(p.salary)}만 원`;
+          this.choice(p, "job-reveal", "새 직업", [
+            this.pick("career-confirm-" + offer, "확인하고 계속", () => {
+              if (recommendation) this.pending = undefined;
+              else this.showFork(p, 2);
+            }),
+          ]);
         },
       ),
     );
@@ -378,20 +382,31 @@ export class JourneyCity extends Game {
     this.choice(
       p,
       "job",
-      recommendation ? "이직 추천서" : "직업 선택",
+      recommendation ? "이직 추천서" : "직업 카드 뽑기",
       options,
+      "뒷면 중 한 장을 고르면 새 직업과 급여가 확정돼요.",
     );
   }
   private housing(p: Player) {
     const deck = [...(this.starter ? JOURNEY_TEST_HOMES : JOURNEY_HOMES)];
-    const a = deck.splice(this.rand(0, deck.length), 1)[0],
-      b = deck[this.rand(0, deck.length)];
+    const offer = this.id("housing");
+    // If someone can afford a house, always include an affordable one.
+    // Within each group the available options are drawn without replacement.
+    const draw = () => {
+      const available = deck.filter((home) => home.price <= p.cash);
+      const pool = available.length > 0 ? available : deck;
+      const picked = pool[this.rand(0, pool.length)];
+      deck.splice(deck.indexOf(picked), 1);
+      return picked;
+    };
+    const a = draw(),
+      b = draw();
     const buy = (home: JourneyHome) =>
       this.pick(
         home.id,
         home.title,
         () => {
-          this.money(p, -home.price);
+          p.cash -= home.price;
           p.home = { id: home.id, title: home.title, sale: home.sale };
           p.place = {
             data: home,
@@ -412,13 +427,17 @@ export class JourneyCity extends Game {
         },
         {
           cash: -home.price,
-          detail: `가격 ${n(home.price)}만 원 · 매각가 ${n(home.sale[0])} 또는 ${n(home.sale[1])}만 원 (각 50%)`,
-          ...this.loan(p, home.price),
+          detail: `은퇴 매각가 ${n(home.sale[0])} 또는 ${n(home.sale[1])}만 원 (각 50%)`,
+          homeSale: home.sale,
+          blocked: home.price > p.cash,
         },
       );
+    const choices = [buy(a), buy(b)].map((option) => ({
+      ...option,
+      key: "journeyPick:" + offer + "-" + option.id,
+    }));
     this.choice(p, "home", "주택 박람회", [
-      buy(a),
-      buy(b),
+      ...choices,
       this.pick("skip", "집을 사지 않기", () => this.showFork(p, 4)),
     ]);
   }

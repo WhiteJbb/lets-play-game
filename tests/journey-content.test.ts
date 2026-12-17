@@ -22,9 +22,14 @@ test("Journey content supports the exact starter and the expanded season without
     assert.equal(ids.size, city[key].length);
     assert.ok(starter[key].every((x) => ids.has(x.id)));
   }
-  assert.deepEqual(
-    starter.jobs.map((j) => j.salary),
-    [400, 400, 700, 700],
+  assert(starter.jobs[0].salary !== starter.jobs[1].salary);
+  assert(starter.jobs[2].salary !== starter.jobs[3].salary);
+  assert(
+    city.jobs.every((j) =>
+      j.track === "work"
+        ? j.salary >= 350 && j.salary <= 450
+        : j.salary >= 620 && j.salary <= 780,
+    ),
   );
   assert.ok(
     city.homes.every(

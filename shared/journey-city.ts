@@ -279,7 +279,15 @@ export type JourneyCityCard = {
   useKey?: string;
 };
 export type JourneyPending = {
-  kind: "path" | "job" | "home" | "event" | "twins" | "shop" | "repair";
+  kind:
+    | "path"
+    | "job"
+    | "job-reveal"
+    | "home"
+    | "event"
+    | "twins"
+    | "shop"
+    | "repair";
   cell: string;
   actor: number;
   title: string;
@@ -295,6 +303,8 @@ export type JourneyPending = {
     loan?: number;
     repay?: number;
     blocked?: boolean;
+    /** Only face-up house options need face art before confirmation. */
+    homeSale?: readonly [number, number];
   }[];
 };
 export type JourneyMovement = {

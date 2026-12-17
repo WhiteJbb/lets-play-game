@@ -33,7 +33,7 @@ test.use({
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 const command = (p: Page, key: string) =>
-  p.locator(`.journeyCommands [data-journey-choice="${key}"]`);
+  p.locator(`[data-journey-choice="${key}"]`);
 async function measureControl(p: Page, control: Locator) {
   await expect(control).toBeEnabled();
   const sample = () =>
@@ -381,12 +381,11 @@ test("Journey PC spinner: a centered real control, confirmed wheel and settle, r
               }
             ).journeyBeats,
         );
-        expect(beats?.map((beat) => beat.stage)).toEqual([
+        expect(beats?.slice(0, 2).map((beat) => beat.stage)).toEqual([
           "spinning",
           "landed",
-          "moving",
-          "idle",
         ]);
+        expect(beats?.at(-1)?.stage).toBe("idle");
         expect(beats?.[0]).toMatchObject({
           value: null,
           receipt: null,
@@ -399,12 +398,14 @@ test("Journey PC spinner: a centered real control, confirmed wheel and settle, r
           money: "2,000만 원",
           target: "972deg",
         });
-        expect(beats?.[2]).toMatchObject({
-          value: null,
-          receipt: null,
-          money: "2,000만 원",
-        });
-        expect(beats?.[3]?.receipt).toContain("급여 +400만 원");
+        const moving = beats?.find((beat) => beat.stage === "moving");
+        if (moving)
+          expect(moving).toMatchObject({
+            value: null,
+            receipt: null,
+            money: "2,000만 원",
+          });
+        expect(beats?.at(-1)?.receipt).toContain("급여 +400만 원");
         await expect(spin).toHaveCount(0);
         await expect(a.locator(".journeyMap")).toBeFocused();
         await b.bringToFront();
@@ -508,6 +509,7 @@ test("Journey two PC players: real map and keyboard routes, divergent 4 and 9 ro
       await a.keyboard.press("ArrowRight");
       await expect(campus).toBeFocused();
       await expect(campus).toHaveAttribute("data-highlight", "true");
+      await button(a, "지도 보기").click();
       const route = a.locator(".journeyCity .cityRouteSign[data-branch='A']");
       await expect(route).toBeVisible();
       await route.hover();
@@ -557,10 +559,8 @@ test("Journey two PC players: real map and keyboard routes, divergent 4 and 9 ro
       await expect(frame(a)).toHaveAttribute("data-journey-phase", "job");
       await expect(desk(b, "솔")).toContainText("2,800만");
       await expect(a.locator(".journeyNow")).toContainText("J1-C06");
-      await a
-        .locator(".journeyCommands [data-journey-choice]:enabled")
-        .first()
-        .click();
+      await a.locator(".journeyCareerBack:enabled").first().click();
+      await button(a, "확인하고 계속").click();
       await expect(command(a, "journeyPath:A")).toBeEnabled();
       await screen(a, info, "city-first-merge-1440");
       await clickMeasured(a, command(a, "journeyPath:A"));

@@ -24,6 +24,18 @@ const view = (g: JourneyCity, me = g.turn) => g.view(me).journeyCity!;
 function act(g: JourneyCity, key: string, seat = g.turn) {
   assert(g.act(seat, key), key);
 }
+function drawCareer(g: JourneyCity, option = 0) {
+  const pending = view(g).pending;
+  assert.equal(pending?.kind, "job");
+  const blind = pending!.options.filter((o) => o.id !== "later");
+  assert.equal(blind[option].detail, undefined);
+  assert.match(blind[option].label, /직업 카드 .*뽑기/);
+  assert.match(blind[option].key, /^journeyPick:career-/);
+  act(g, blind[option].key);
+  assert.equal(view(g).pending?.kind, "job-reveal");
+  assert(!g.act(g.turn, blind[option].key));
+  act(g, view(g).pending!.options[0].key);
+}
 function advance(g: JourneyCity, target: number) {
   for (let i = 0; g.turn !== target && i < 300; i++)
     act(g, g.view(g.turn).moves[0].key);
@@ -105,11 +117,13 @@ test("two 4/9/3 paths: first and common pay happen only once, before work option
   assert.equal(view(g).players[0].position, "J1-C06");
   assert.equal(view(g).players[0].cash, 2800);
   assert.equal(view(g).movement!.path.length, 8);
-  assert.deepEqual(
-    view(g).pending!.options.map((o) => o.id),
-    ["mechanic", "photographer"],
+  assert.doesNotMatch(
+    JSON.stringify(view(g).pending),
+    /정비사|사진사|mechanic|photographer/,
   );
-  act(g, "journeyPick:mechanic");
+  drawCareer(g);
+  assert.equal(view(g).players[0].job?.id, "mechanic");
+  assert.equal(view(g).players[0].salary, 430);
   assert.equal(view(g).pending?.kind, "path");
   act(g, "journeyPath:B");
   assert.equal(view(g).players[0].cash, 2700);
@@ -123,11 +137,13 @@ test("two 4/9/3 paths: first and common pay happen only once, before work option
   assert.equal(view(g).movement?.roll, 3);
   assert.equal(view(g).players[1].salary, 700);
   assert.equal(view(g).players[1].cash, 1300);
-  assert.deepEqual(
-    view(g).pending!.options.map((o) => o.id),
-    ["architect", "ecologist"],
+  assert.doesNotMatch(
+    JSON.stringify(view(g).pending),
+    /건축가|연구원|architect|ecologist/,
   );
-  assert.equal(2800 + 5 * 400, 1300 + 5 * 700);
+  drawCareer(g, 1);
+  assert.equal(view(g).players[1].job?.id, "ecologist");
+  assert.equal(view(g).players[1].salary, 665);
 });
 test("family exact/pass arrivals, twins option, seat upgrade and private events", () => {
   const g = fixed([3, 7]);
@@ -231,19 +247,24 @@ test("held copies have distinct IDs, stay after use, and repair can be deferred"
   assert(!g.act(0, "journeyPick:use"));
   assert.equal(view(fixed([]), 0).cards.length, 0);
 });
-test("late investment is received once, debt is rounded, and house is sold once", () => {
+test("late investment is received once, and cash-purchased home is sold once", () => {
   const g = fixed([9, 6, 4, 2, 1, 10]);
   act(g, "journeyPath:A");
   act(g, "journeyRoll");
   advance(g, 0);
   place(g, "J3-C05");
-  g.players[0].cash = 250;
+  g.players[0].cash = 900;
   act(g, "journeyRoll");
   assert.equal(view(g).pending?.kind, "home");
   const options = view(g).pending!.options;
-  assert.equal(options[0].loan, 500);
-  assert.equal(options[0].repay, 550);
+  assert.equal(options[0].loan, undefined);
+  assert.equal(options[0].id, "roof");
+  assert.deepEqual(options[0].homeSale, [550, 950]);
+  assert.equal(options[1].blocked, true);
+  assert(!g.act(0, options[1].key));
   act(g, options[0].key);
+  assert.equal(g.players[0].cash, 200);
+  assert.equal(g.players[0].debt, 0);
   act(g, "journeyPath:A");
   advance(g, 0);
   place(g, "J5-C05");
@@ -263,13 +284,13 @@ test("late investment is received once, debt is rounded, and house is sold once"
     cash: 600,
     homeSale: 550,
     bonus: 550,
-    debt: 550,
-    net: 1150,
+    debt: 0,
+    net: 1700,
   });
   assert.equal(view(g, 0).cards.find((c) => c.kind === "home")?.amount, 550);
   assert.equal(g.turn, 1);
   assert.equal(view(g, 1).players[0].settlement, undefined);
-  assert.doesNotMatch(g.view(1).stats[0].value, /1,150/);
+  assert.doesNotMatch(g.view(1).stats[0].value, /1,700/);
   assert(!g.act(0, "journeyRoll"));
 });
 test("full bot play for 2, 4 and 6 seats; new engine coexists with legacy path", () => {
@@ -341,25 +362,29 @@ test("career choice is stable before acceptance, and prior work remains in the a
   assert.equal(recommendation.definitionId, "career-letter");
   advance(g, 0);
   act(g, "journeyRoll");
-  act(g, "journeyPick:mechanic");
+  drawCareer(g);
   act(g, "journeyPath:A");
   advance(g, 0);
   const use = view(g, 0).cards.find((c) => c.id === recommendation.id)?.useKey;
   assert(use);
   act(g, use);
-  const choices = view(g)
-    .pending!.options.filter((o) => o.id !== "later")
-    .map((o) => o.key);
+  const choices = view(g).pending!.options.filter((o) => o.id !== "later");
   assert.equal(choices.length, 2);
+  assert(
+    !choices.some((o) =>
+      /사진사|회계|photographer|bookkeeper/.test(JSON.stringify(o)),
+    ),
+  );
   act(g, "journeyPick:later");
   act(g, use);
+  const reopened = view(g).pending!.options.filter((o) => o.id !== "later");
   assert.deepEqual(
-    view(g)
-      .pending!.options.filter((o) => o.id !== "later")
-      .map((o) => o.key),
-    choices,
+    reopened.map((o) => o.label),
+    choices.map((o) => o.label),
   );
-  act(g, choices[0]);
+  assert(!g.act(g.turn, choices[0].key), "a closed offer token must expire");
+  drawCareer(g);
+  assert.equal(view(g).players[0].job?.id, "photographer");
   const occupations = view(g, 0).cards.filter((c) => c.kind === "job");
   assert.equal(occupations[0].status, "closed");
   assert.equal(occupations[0].zone, "album");
@@ -403,4 +428,24 @@ test("first workshop opens the only shop; later work is paid and guests pay only
   assert.equal(view(g, 0).players[0].cash, 2100);
   assert.equal(view(g, 0).players[1].cash, 2000);
   assert.equal(view(g, 0).players[1].memory, 3);
+});
+
+test("house budget: cannot buy with zero cash, may skip without borrowing", () => {
+  const game = fixed([1]);
+  act(game, "journeyPath:A");
+  place(game, "J3-C05");
+  game.players[0].cash = 0;
+  act(game, "journeyRoll");
+  const offer = view(game).pending?.options ?? [];
+  assert.equal(offer.length, 3);
+  assert(
+    offer
+      .slice(0, 2)
+      .every((house) => house.blocked && house.loan === undefined),
+  );
+  for (const house of offer.slice(0, 2)) assert(!game.act(0, house.key));
+  act(game, "journeyPick:skip");
+  assert.equal(game.players[0].debt, 0);
+  assert.equal(game.players[0].home, undefined);
+  assert.equal(view(game).pending?.kind, "path");
 });

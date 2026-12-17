@@ -152,9 +152,7 @@ test("Journey v2 solo: six seats and a 320px gamebook; loads the city only after
   const rule = page.getByRole("dialog");
   await expect(rule.getByText(/2~6명이 각자 현금/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await page
-    .locator('.journeyCommands [data-journey-choice="journeyPath:A"]')
-    .click();
+  await page.locator('[data-journey-choice="journeyPath:A"]').click();
   await bt(page, "빠른 진행").click();
   await bt(page, "결과까지 진행").click();
   await expect(page.getByRole("dialog", { name: "은퇴 정산" })).toBeVisible();

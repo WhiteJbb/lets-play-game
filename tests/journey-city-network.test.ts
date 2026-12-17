@@ -126,7 +126,37 @@ test(
       const again = await connect(cookie);
       assert(!(await again.req({ kind: "resume", code, token })).error);
       assert.deepEqual(again.state.table?.journeyCity, next);
-      assert(!(await again.move("journeyPick:mechanic")).error);
+      const blind = again.state.table!.journeyCity!.pending!.options;
+      assert.equal(blind.length, 2);
+      assert.doesNotMatch(
+        JSON.stringify(blind),
+        /정비사|사진사|mechanic|photographer|급여/,
+      );
+      assert(!again.state.table!.journeyCity!.players[0].job);
+      assert((await again.move("journeyPick:mechanic")).error);
+      const oldRev = again.state.rev;
+      assert(!(await again.move(blind[0].key)).error);
+      assert.equal(again.state.table!.journeyCity!.pending?.kind, "job-reveal");
+      assert.equal(again.state.table!.journeyCity!.players[0].salary, 430);
+      const gained = again.state.table!.journeyCity!.cards.filter(
+        (card) => card.kind === "job",
+      );
+      assert.equal(gained.length, 1);
+      assert((await again.move(blind[0].key, oldRev)).error);
+      again.socket.close();
+      const revealed = await connect(cookie);
+      assert(!(await revealed.req({ kind: "resume", code, token })).error);
+      assert.deepEqual(
+        revealed.state.table!.journeyCity!.cards.filter(
+          (card) => card.kind === "job",
+        ),
+        gained,
+      );
+      assert((await revealed.move(blind[1].key)).error);
+      const proceed =
+        revealed.state.table!.journeyCity!.pending!.options[0].key;
+      assert(!(await revealed.move(proceed)).error);
+      assert((await revealed.move(proceed)).error);
       await friends[1].req({ kind: "sync" });
       assert.equal(
         friends[1].state.table!.journeyCity?.players[0].job?.title,

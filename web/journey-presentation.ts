@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { JourneyMovement } from "../shared/journey-city.ts";
 
 export const JOURNEY_SPIN_MS = 820;
@@ -114,16 +114,39 @@ export function nextJourneyPresentation(
   };
 }
 
+/**
+ * Keep every cell readable even on a late frame. Interpolated road frames may
+ * be dropped; an authoritative stop cannot be skipped to catch up with wall time.
+ */
+export function journeyRenderTime(
+  elapsed: number,
+  frameGap: number,
+  arrivals: readonly number[],
+) {
+  const proposed = elapsed + Math.max(0, Math.min(180, frameGap));
+  return (
+    arrivals.find((stop) => stop > elapsed && stop <= proposed) ?? proposed
+  );
+}
+
 export function useJourneyPresentation(
   movement: JourneyMovement | undefined,
   skip: boolean,
-): JourneyPresentation | undefined {
+  rendererReady: boolean | undefined,
+) {
   const [motionOK, setMotionOK] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [visible, setVisible] = useState(() => !document.hidden);
   const [state, setState] = useState<Active>(() => ({ seen: movement?.id }));
-  const [, tick] = useState(0);
+  const [phase, setPhase] = useState<{
+    id: number;
+    stage: JourneyPresentation["stage"];
+  }>();
+  const [completed, setCompleted] = useState<number>();
+  const complete = useCallback((id: number) => {
+    setCompleted((current) => Math.max(current ?? id, id));
+  }, []);
 
   useEffect(() => {
     const rec = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -140,22 +163,42 @@ export function useJourneyPresentation(
   const now = performance.now();
   const snap = skip || !visible || !motionOK;
   const next = nextJourneyPresentation(state, movement, snap, now);
-  // Reconcile before rendering children so the wheel and the scene always
-  // receive the same initial clock on the same authoritative revision.
   if (next !== state) setState(next);
-  const plan = next.plan;
-  const active = journeyPresentationAt(plan, now);
+  const plan =
+    next.plan && next.plan.id > (completed ?? -1) ? next.plan : undefined;
+  const id = plan?.id;
+  const stage = phase?.id === id ? phase?.stage : "spinning";
+  const available = stage === "moving" ? rendererReady : undefined;
 
-  useEffect(() => {
-    if (!plan) return;
-    const wakeups = [plan.spinEndsAt, plan.startsAt, plan.endsAt].map((time) =>
-      window.setTimeout(
-        () => tick((n) => n + 1),
-        Math.max(0, Math.ceil(time - performance.now())),
-      ),
-    );
-    return () => wakeups.forEach((timer) => window.clearTimeout(timer));
-  }, [plan]);
+  useLayoutEffect(() => {
+    if (id === undefined || !stage) return;
+    if (stage === "moving") {
+      // There is no car to animate in 2D. Finish only after the visible wheel.
+      if (available === false) complete(id);
+      return;
+    }
+    let timer: number | undefined;
+    let painted: number | undefined;
+    const frame = requestAnimationFrame(() => {
+      // This phase gets a rendered frame before its own minimum dwell starts.
+      // A slow render can lengthen a phase, never erase the landed result.
+      painted = requestAnimationFrame(() => {
+        timer = window.setTimeout(
+          () =>
+            setPhase({ id, stage: stage === "spinning" ? "landed" : "moving" }),
+          stage === "spinning" ? JOURNEY_SPIN_MS : JOURNEY_HOLD_MS,
+        );
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      if (painted !== undefined) cancelAnimationFrame(painted);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [id, stage, complete, available]);
 
-  return active;
+  return {
+    presentation: plan && stage ? { ...plan, stage } : undefined,
+    complete,
+  };
 }

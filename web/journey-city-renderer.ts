@@ -44,8 +44,10 @@ import {
   type CarModel,
 } from "./journey-city-cars.ts";
 import { createCityWorld } from "./journey-city-world.ts";
+import { JOURNEY_SIGN_CELLS } from "./journey-tile-signs.ts";
 import {
   JOURNEY_BOARD_MS,
+  journeyRenderTime,
   journeyTravelBeats,
   type JourneyPresentation,
 } from "./journey-presentation.ts";
@@ -80,6 +82,9 @@ type Track = {
   clips: Span[];
   origin: string;
   motionId?: number;
+  seenAt?: number;
+  elapsed: number;
+  arrivals: number[];
   segment: number;
   roster: JourneyPassenger[];
 };
@@ -89,6 +94,7 @@ type Entry = {
   roster: string;
   capacity: number;
   shadow: Mesh;
+  pose?: CityPoint;
 };
 type Badge = { amount: number; point: CityPoint; until: number };
 type CameraPlan = { x: number; z: number; height: number };
@@ -120,6 +126,7 @@ export type JourneyRenderer = {
   dispose(): void;
 };
 
+
 const badgeTime = 900,
   cameraLift = 26,
   cameraDistance = 31,
@@ -137,6 +144,7 @@ export function makeJourneyRenderer(
   canvas: HTMLCanvasElement,
   publish: (rows: ProjectedPoint[], badge?: number) => void,
   failure: () => void,
+  onMotionComplete: (id: number) => void,
 ): JourneyRenderer {
   const context = canvas.getContext("webgl2", {
     alpha: false,
@@ -196,6 +204,10 @@ export function makeJourneyRenderer(
   );
   const world = createCityWorld();
   scene.add(world.object);
+  // The board only changes paint/alpha, not transforms. Do not traverse its
+  // entire miniature city recalculating stationary matrices for each car frame.
+  world.object.updateMatrixWorld(true);
+  world.object.matrixWorldAutoUpdate = false;
   const cars = new Group();
   scene.add(cars);
   const tablePlane = new Mesh(
@@ -279,8 +291,6 @@ export function makeJourneyRenderer(
     phase: JourneyRendererState | undefined,
     until = 0,
     raf = 0,
-    wakeTimer: number | undefined,
-    wakeTime = Infinity,
     finished = false;
   let oldMovement: number | undefined;
   let fromPan: CameraPlan = { x: 0, z: 0, height: 31 },
@@ -291,7 +301,8 @@ export function makeJourneyRenderer(
     launched = false;
   let seenSize = "";
   let viewBadge: Badge | undefined;
-  const slow = () => phase?.silent || phase?.reduced || phase?.quick;
+  const slow = () =>
+    document.hidden || phase?.silent || phase?.reduced || phase?.quick;
   const segment = () => {
     const cur =
       phase?.view.pending?.actor === phase?.activeSeat
@@ -306,19 +317,6 @@ export function makeJourneyRenderer(
   function frame() {
     if (!finished && !raf && width > 0 && height > 0)
       raf = requestAnimationFrame(draw);
-  }
-  function wakeAt(at: number) {
-    if (at >= wakeTime || !Number.isFinite(at)) return;
-    if (wakeTimer !== undefined) window.clearTimeout(wakeTimer);
-    wakeTime = at;
-    wakeTimer = window.setTimeout(
-      () => {
-        wakeTimer = undefined;
-        wakeTime = Infinity;
-        frame();
-      },
-      Math.max(0, Math.ceil(at - performance.now())),
-    );
   }
   const copy = (p: CityPoint): CityPoint => ({ x: p.x, y: p.y, z: p.z });
   function pad(on: string, n: number) {
@@ -336,6 +334,7 @@ export function makeJourneyRenderer(
     node.visible = true;
   }
   function place(entry: Entry, p: CityPoint, yaw?: number) {
+    entry.pose = p;
     entry.car.object.position.set(p.x, p.y + 0.205, p.z);
     if (yaw !== undefined) entry.car.object.rotation.y = yaw;
     entry.shadow.position.set(p.x, p.y + 0.192, p.z);
@@ -369,7 +368,14 @@ export function makeJourneyRenderer(
       disposeJourneyCar(current.car);
     }
     cars.add(car.object);
-    current = { car, data: person, roster, capacity: capSeats, shadow };
+    current = {
+      car,
+      data: person,
+      roster,
+      capacity: capSeats,
+      shadow,
+      pose: current?.pose,
+    };
     entries.set(person.seat, current);
     return current;
   }
@@ -483,12 +489,12 @@ export function makeJourneyRenderer(
           (c) =>
             c.kind === "arrive" &&
             c.cue.kind === "board" &&
-            now >= c.start &&
-            now < c.end,
+            track.elapsed >= c.start &&
+            track.elapsed < c.end,
         );
         if (hop) {
           const emphasis = Math.sin(
-            Math.PI * cap((now - hop.start) / (hop.end - hop.start)),
+            Math.PI * cap((track.elapsed - hop.start) / (hop.end - hop.start)),
           );
           x += (current.x - x) * 0.16 * emphasis;
           z += (current.z - z) * 0.16 * emphasis;
@@ -556,19 +562,15 @@ export function makeJourneyRenderer(
   function acceptMovement(
     m: JourneyMovement,
     person: JourneyCityPlayer,
-    now: number,
+    initial: boolean,
   ) {
     const plan =
       phase?.presentation?.id === m.id ? phase.presentation : undefined;
     const prior = tracks.get(person.seat);
     const cues = m.cues.filter((c) => !processed.has(c.id));
     const fresh = m.id !== oldMovement;
-    if (
-      slow() ||
-      (oldMovement !== undefined && m.id < oldMovement) ||
-      (fresh && !plan) ||
-      (prior?.motionId === m.id && !plan)
-    ) {
+    if (oldMovement !== undefined && m.id < oldMovement) return;
+    if (slow() || (initial && !plan)) {
       tracks.clear();
       lifted.clear();
       if (fresh) processed.clear();
@@ -579,57 +581,64 @@ export function makeJourneyRenderer(
     }
     if (!fresh) {
       if (!cues.length) return;
-      // Choices can add passengers to the same authoritative move after
-      // the car has parked (for example, deciding to welcome twins).
+      // A confirmed choice can board passengers after this same move parked.
       const t = prior ?? {
         clips: [],
         origin: person.position,
+        elapsed: 0,
+        arrivals: [],
         segment: JOURNEY_CELLS[person.position]?.segment || 1,
         roster: person.passengers.filter(
           (p) => !cues.some((c) => c.passenger?.id === p.id),
         ),
       };
       tracks.set(person.seat, t);
-      append(t, cues, Math.max(now, t.clips.at(-1)?.end ?? now));
+      append(t, cues, Math.max(t.elapsed, t.clips.at(-1)?.end ?? 0));
       return;
     }
-    if (!plan) return;
+
+    // Position in the payload is already the final tile. Install the origin
+    // synchronously on the first fresh snapshot, even if the UI's matching
+    // wheel phase has not reached this effect yet. A later same-ID gate opens
+    // this track; it never has to rewind a car already parked at the target.
     oldMovement = m.id;
-    // A newer confirmed move eclipses a late local animation instead of
-    // delaying another player's real turn. Snapshot positions are retained.
     tracks.clear();
     lifted.clear();
     processed.clear();
     viewBadge = undefined;
     const boarding = new Set(
-      cues.flatMap((c) => (c.passenger ? [c.passenger.id] : [])),
+      m.cues.flatMap((c) => (c.passenger ? [c.passenger.id] : [])),
     );
     const track: Track = {
       clips: [],
       origin: m.from,
       motionId: m.id,
+      elapsed: 0,
+      arrivals: [],
       segment:
         JOURNEY_CELLS[m.path[0]]?.segment ||
         JOURNEY_CELLS[m.from]?.segment ||
         1,
       roster: person.passengers.filter((p) => !boarding.has(p.id)),
     };
-    ensure(
+    const parked = entries.get(person.seat);
+    const parkedPose =
+      !prior && parked?.data.position === m.from ? parked.pose : undefined;
+    const parkedYaw = parkedPose ? parked?.car.object.rotation.y : undefined;
+    const entry = ensure(
       person,
       track.roster,
       track.roster.length >= 5 || track.roster.some((p) => p.seat >= 4) ? 6 : 4,
     );
-    const from = point(m.from);
-    place(
-      entries.get(person.seat)!,
-      from,
-      forward(from, point(m.path[0] ?? m.from)),
-    );
-    const { beats, end } = journeyTravelBeats(m, plan.startsAt);
+    const from = parkedPose ?? point(m.from);
+    place(entry, from, parkedYaw ?? forward(from, point(m.path[0] ?? m.from)));
+
+    const { beats, end } = journeyTravelBeats(m, 0);
     for (const beat of beats) {
       const to = point(beat.tile);
+      track.arrivals.push(beat.arrival);
       track.clips.push({
-        from: copy(point(beat.from)),
+        from: copy(beat.step === 1 ? from : point(beat.from)),
         to: copy(to),
         start: beat.start,
         end: beat.arrival,
@@ -637,8 +646,6 @@ export function makeJourneyRenderer(
         step: beat.step,
         node: beat.tile,
       });
-      // Queue all confirmed events as part of this same tile beat. A dedicated
-      // dwell clip holds the car exactly on the grid cell between road links.
       const cueEnd = append(track, beat.cues, beat.arrival);
       track.clips.push({
         kind: "tile",
@@ -651,7 +658,7 @@ export function makeJourneyRenderer(
     }
     append(
       track,
-      cues.filter((c) => !processed.has(c.id)),
+      m.cues.filter((c) => !processed.has(c.id)),
       end,
     );
     tracks.set(person.seat, track);
@@ -718,6 +725,25 @@ export function makeJourneyRenderer(
           );
       }
     }
+    if (phase.camera === "turn" && !phase.routeChoice && tracks.size === 0 && !phase.presentation) {
+      const segment = framingSegment();
+      const focus = phase.focusSeat ?? phase.activeSeat;
+      const current = phase.focusNode ?? phase.view.players.find((p) => p.seat === focus)?.position;
+      const candidates = JOURNEY_SIGN_CELLS.filter(({cell}) => cell.segment === segment || cell.id === current);
+      const seen: ProjectedPoint[] = [];
+      const crowd = (p: ProjectedPoint) => [...overlays, ...seen].some((q) =>
+        q.visible && Math.abs(q.x - p.x) < 117 && Math.abs(q.y - p.y) < 31);
+      for (const {cell} of candidates.sort((a,b) => Number(b.cell.id === current) - Number(a.cell.id === current))) {
+        if (seen.length >= (width < 560 ? 2 : 4)) break;
+        const p = point(cell.id);
+        // Put the readable legend tag on the verge, never on the car or route controls.
+        const pin = positionProjection("tile:" + cell.id,
+          {x:p.x + (cell.lane === "A" ? -0.48 : 0.48), y:p.y, z:p.z}, 0.55);
+        if (pin.visible && pin.x > 80 && pin.x < width - 80 && pin.y < height - 50 && !crowd(pin))
+          seen.push(pin);
+      }
+      overlays.push(...seen);
+    }
     if (phase.view.shop)
       overlays.push(positionProjection("shop", shop.position, 1.05));
     if (viewBadge)
@@ -735,6 +761,8 @@ export function makeJourneyRenderer(
     raf = 0;
     if (finished || !width || !height) return;
     let finishedTrack = false;
+    let progressing = false;
+    const completed: number[] = [];
     let motionPhase = "parked",
       motionCell = "",
       motionStep = 0;
@@ -742,15 +770,29 @@ export function makeJourneyRenderer(
     for (const [seat, t] of tracks) {
       const old = entries.get(seat);
       if (!old) continue;
-      const active = t.clips.find((clip) => clip.end > now);
-      const tile = t.clips.find(
-        (clip): clip is Tile =>
-          clip.kind === "tile" && now >= clip.start && now < clip.end,
-      );
-      if (active && now < active.start) {
+      if (
+        t.motionId !== undefined &&
+        (phase?.presentation?.id !== t.motionId ||
+          phase.presentation.stage !== "moving")
+      ) {
         motionPhase = "held";
         motionCell = t.origin;
-      } else if (tile) {
+        continue;
+      }
+      progressing = true;
+      const at = journeyRenderTime(
+        t.elapsed,
+        now - (t.seenAt ?? now),
+        t.arrivals,
+      );
+      t.elapsed = at;
+      t.seenAt = now;
+      const active = t.clips.find((clip) => clip.end > at);
+      const tile = t.clips.find(
+        (clip): clip is Tile =>
+          clip.kind === "tile" && at >= clip.start && at < clip.end,
+      );
+      if (tile) {
         motionPhase =
           active?.kind === "arrive" && active.cue.kind === "board"
             ? "boarding"
@@ -769,7 +811,7 @@ export function makeJourneyRenderer(
         motionStep = active.cue.step;
       }
       for (const a of t.clips)
-        if (a.kind === "arrive" && !a.started && now >= a.start) {
+        if (a.kind === "arrive" && !a.started && at >= a.start) {
           a.started = true;
           const cue = a.cue;
           if (cue.kind === "salary" && cue.amount)
@@ -781,7 +823,7 @@ export function makeJourneyRenderer(
           if (cue.kind === "board" && cue.passenger) {
             if (!t.roster.some((p) => p.id === cue.passenger?.id))
               t.roster = [...t.roster, cue.passenger];
-            lifted.set(cue.passenger.id, a.start);
+            lifted.set(cue.passenger.id, at);
             const next = ensure(
               old.data,
               t.roster,
@@ -795,9 +837,10 @@ export function makeJourneyRenderer(
         ensure(current.data, current.data.passengers);
         tracks.delete(seat);
         finishedTrack = true;
+        if (t.motionId !== undefined) completed.push(t.motionId);
         current.car.object.rotation.z = 0;
-      } else if (active.kind === "drive" && now >= active.start) {
-        const t = cap((now - active.start) / (active.end - active.start));
+      } else if (active.kind === "drive" && at >= active.start) {
+        const t = cap((at - active.start) / (active.end - active.start));
         const slide = t * t * (3 - 2 * t);
         const { from: a, to: b } = active;
         place(
@@ -815,9 +858,9 @@ export function makeJourneyRenderer(
       current.car.object.rotation.z =
         active?.kind === "arrive" &&
         active.cue.kind === "board" &&
-        now >= active.start
+        at >= active.start
           ? Math.sin(
-              cap((now - active.start) / (active.end - active.start)) *
+              cap((at - active.start) / (active.end - active.start)) *
                 Math.PI *
                 2,
             ) * 0.04
@@ -827,7 +870,7 @@ export function makeJourneyRenderer(
         if (when === undefined) continue;
         const token = current.car.passengerNodes.get(p.id),
           coord = current.car.seatFor(p.seat),
-          t = cap((now - when) / 315);
+          t = cap((at - when) / 315);
         if (token) {
           token.position.y = coord.y + (1 - ease(t)) * 0.82;
           token.position.x = coord.x + (1 - ease(t)) * 0.17;
@@ -858,28 +901,31 @@ export function makeJourneyRenderer(
     canvas.dataset.travel = motionPhase;
     canvas.dataset.travelCell = motionCell;
     canvas.dataset.travelStep = String(motionStep);
+    const movement = phase?.view.movement;
+    const realCar =
+      movement && entries.get(movement.actor)?.car.object.position;
+    canvas.dataset.travelId = String(movement?.id ?? "");
+    canvas.dataset.travelXz = realCar
+      ? [realCar.x, realCar.z].map((n) => n.toFixed(3)).join(",")
+      : "";
     canvas.dataset.carCount = String(entries.size);
+    canvas.dataset.carXz = [...entries]
+      .map(([seat, entry]) =>
+        [
+          seat,
+          entry.car.object.position.x.toFixed(3),
+          entry.car.object.position.z.toFixed(3),
+        ].join(":"),
+      )
+      .join(",");
     canvas.dataset.rosters = [...entries.entries()]
       .map(
         ([seat, e]) =>
           seat + ":" + e.car.passengerNodes.size + "/" + e.capacity,
       )
       .join(",");
-    if (
-      cameraMoving ||
-      viewBadge ||
-      now < until ||
-      (tracks.size && motionPhase !== "held")
-    )
-      frame();
-    else if (tracks.size)
-      wakeAt(
-        Math.min(
-          ...[...tracks.values()].map(
-            (track) => track.clips[0]?.start ?? Infinity,
-          ),
-        ),
-      );
+    for (const id of completed) onMotionComplete(id);
+    if (cameraMoving || viewBadge || now < until || progressing) frame();
   }
   function measure() {
     if (finished) return;
@@ -891,7 +937,7 @@ export function makeJourneyRenderer(
     width = box.width;
     height = box.height;
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, software ? 0.78 : low ? 1 : 1.45),
+      Math.min(window.devicePixelRatio || 1, software ? 0.58 : low ? 1 : 1.45),
     );
     renderer.setSize(width, height, false);
     syncPan(performance.now(), true);
@@ -919,7 +965,7 @@ export function makeJourneyRenderer(
       }
       if (s.view.movement) {
         const p = s.view.players.find((p) => p.seat === s.view.movement?.actor);
-        if (p) acceptMovement(s.view.movement, p, now);
+        if (p) acceptMovement(s.view.movement, p, before === undefined);
       } else if (oldMovement !== undefined) {
         oldMovement = undefined;
         tracks.clear();
@@ -991,7 +1037,6 @@ export function makeJourneyRenderer(
       if (finished) return;
       finished = true;
       cancelAnimationFrame(raf);
-      if (wakeTimer !== undefined) window.clearTimeout(wakeTimer);
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       for (const row of entries.values()) disposeJourneyCar(row.car);

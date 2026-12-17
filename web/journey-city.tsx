@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   JOURNEY_CELLS,
   JOURNEY_COSTS,
@@ -17,6 +23,7 @@ import type {
 } from "./journey-city-renderer.ts";
 import type { JourneyPresentation } from "./journey-presentation.ts";
 import "./journey-city.css";
+import { JourneyTileLegend, JourneyTilePins } from "./journey-tile-legend.tsx";
 
 export type JourneyCamera = "overview" | "turn";
 export type JourneyRouteChoice = {
@@ -40,6 +47,7 @@ export type JourneyCityProps = {
   onHighlight?(branch?: JourneyLane): void;
   onCar?(seat: number): void;
   onReady?(available: boolean): void;
+  onMotionComplete?(id: number): void;
   onPortraitReady?(
     capture?: (seat: number) => Promise<string | undefined>,
   ): void;
@@ -105,8 +113,12 @@ export function JourneyCity(props: JourneyCityProps) {
   const [reduced, setReduced] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const [hoverTile, setHoverTile] = useState<string>();
+  const [inspectTile, setInspectTile] = useState<string>();
   const active = view.players.find((p) => p.seat === activeSeat);
   const place = active?.position ?? JOURNEY_START;
+  const mine = view.players.find((p) => p.seat === viewerSeat)?.position;
+  const shownTile = presentation ? undefined : focusNode ?? (focusSeat === undefined ? place : view.players.find((p) => p.seat === focusSeat)?.position ?? place);
   const fork =
     JOURNEY_FORKS.find((f) => f.at === place) ??
     JOURNEY_FORKS[(JOURNEY_CELLS[place]?.segment || 1) - 1];
@@ -153,6 +165,7 @@ export function JourneyCity(props: JourneyCityProps) {
             canvas.current,
             (coords, pay) => setOverlay(nodes.current, coords, pay),
             fail,
+            (id) => latest.current.onMotionComplete?.(id),
           );
           instance.current = api;
           api.show(snapshot.current);
@@ -174,7 +187,7 @@ export function JourneyCity(props: JourneyCityProps) {
       latest.current.onPortraitReady?.(undefined);
     };
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     instance.current?.show(config);
   }, [
     view,
@@ -187,7 +200,7 @@ export function JourneyCity(props: JourneyCityProps) {
     routeChoices,
     reduced,
     presentation?.id,
-    presentation?.beganAt,
+    presentation?.stage,
     quick,
     silent,
   ]);
@@ -213,6 +226,7 @@ export function JourneyCity(props: JourneyCityProps) {
             있어요.
           </p>
         )}
+        <JourneyTileLegend id={shownTile} mine={mine} />
       </div>
     );
   }
@@ -336,6 +350,10 @@ export function JourneyCity(props: JourneyCityProps) {
               "의 동네 가게"}
           </span>
         )}
+        {camera === "turn" && !presentation && !routeChoices?.length && (
+          <JourneyTilePins pin={pin} onHover={setHoverTile}
+            onInspect={(id) => setInspectTile((prev) => prev === id ? undefined : id)} />
+        )}
         <span
           className="cityPay"
           ref={pin("pay")}
@@ -343,6 +361,9 @@ export function JourneyCity(props: JourneyCityProps) {
           aria-hidden="true"
         />
       </div>
+      <JourneyTileLegend id={shownTile} mine={mine}
+        inspect={camera === "turn" && !presentation && !routeChoices?.length ? hoverTile ?? inspectTile : undefined}
+        onClear={() => {setHoverTile(undefined); setInspectTile(undefined);}} />
     </div>
   );
 }

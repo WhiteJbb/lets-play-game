@@ -1,0 +1,201 @@
+.journeyCity .cityOverlay > .journeyTilePin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  width: max-content;
+  max-width: 146px;
+  min-height: 27px;
+  padding: 1px 6px 1px 4px;
+  pointer-events: auto;
+  color: var(--sign-ink);
+  background: var(--sign-bg);
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 740;
+  z-index: 2;
+  box-shadow: 0 2px 4px #1f211c9e;
+}
+.journeyTilePin svg,
+.journeySignLegend svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.journeyTilePin > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.journeyCity .journeyTilePin:is(:focus-visible, :hover) {
+  outline: 2px solid #fff5d5;
+  outline-offset: 2px;
+}
+.journeySignLegend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+  max-width: calc(100% - 20px);
+}
+.journeySignDock {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.journeyCity .journeySignLegendToggle,
+.journeySignCurrent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 29px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  border: 1px solid #eee0ad79;
+  color: #fff3d8;
+  background: #223c32f7;
+  font-size: 11px;
+  font-weight: 760;
+  line-height: 1.15;
+}
+.journeyCity .journeySignLegendToggle:focus-visible,
+.journeySignReadout button:focus-visible {
+  outline: 2px solid #fff0bc;
+  outline-offset: 2px;
+}
+.journeySignCurrent {
+  background: var(--sign-bg);
+  color: var(--sign-ink);
+}
+.journeySignReadout {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: max-content;
+  max-width: min(340px, 100%);
+  margin: 0;
+  padding: 7px 9px;
+  color: var(--sign-ink);
+  background: var(--sign-bg);
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.journeySignReadout small,
+.journeySignKey li small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.32;
+}
+.journeySignReadout button {
+  margin-left: auto;
+  color: inherit;
+  background: transparent;
+  border: 0;
+}
+.journeySignKey {
+  order: -1;
+  display: grid;
+  gap: 6px;
+  width: min(360px, 100%);
+  max-height: min(280px, 45dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 9px 11px;
+  background: #f6ebd3;
+  color: #242e25;
+  border: 1px solid #947d63;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px #131d17a0;
+}
+.journeySignKey p,
+.journeySignKey h3 {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.25;
+}
+.journeySignKey h3 {
+  color: #60432c;
+  border-bottom: 1px solid #bdab88;
+  padding-bottom: 3px;
+}
+.journeySignKey ul {
+  list-style: none;
+  margin: 3px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.journeySignKey li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 12px;
+}
+.journeySignKey li > span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  color: var(--sign-ink);
+  background: var(--sign-bg);
+  flex: none;
+}
+@media (max-width: 600px) {
+  .journeySignCurrent {
+    display: none;
+  }
+  .journeyCity .cityOverlay > .journeyTilePin {
+    min-height: 32px;
+  }
+}
+/* Four timing groups stay readable without opening a full-screen rules sheet. */
+@media (min-width: 920px) {
+  .journeySignKey {
+    width: min(516px, 100%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto;
+    gap: 7px 12px;
+    max-height: min(328px, 54dvh);
+    align-items: start;
+  }
+  .journeySignKey > p {
+    grid-column: 1 / -1;
+  }
+  .journeySignKey > section:nth-of-type(1) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .journeySignKey > section:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+  .journeySignKey > section:nth-of-type(3) {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .journeySignKey > section:nth-of-type(4) {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .journeySignKey > p:last-child {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  .journeySignKey h3 {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .journeyCity .journeySignLegendToggle {
+    min-height: 40px;
+  }
+}

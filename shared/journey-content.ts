@@ -1,17 +1,36 @@
 export type JourneyProfession = "repair" | "creative" | "service" | "care" | "research" | "trade";
 export type JourneyJob = { id: string; title: string; description:string; tags: JourneyProfession[]; track: "work" | "college"; requires?: {skill?:number;memory?:number;segment?:number}; salary: number };
-const jobs = (entry: JourneyJob["track"], rows: readonly [string, string, JourneyProfession][]): JourneyJob[] =>
-  rows.map(([id, name, family]) => ({ id, title:name, description:name+"으로 일해요.", tags:[family], track:entry, salary: entry === "work" ? 400 : 700 }));
+const jobs = (
+  entry: JourneyJob["track"],
+  rows: readonly [string, string, JourneyProfession, number][],
+): JourneyJob[] =>
+  rows.map(([id, name, family, salary]) => ({
+    id, title: name, description: name + "으로 일해요.",
+    tags: [family], track: entry, salary,
+  }));
 const work = jobs("work", [
-  ["mechanic","정비사","repair"],["photographer","동네 사진사","creative"],["bookkeeper","시장 회계 담당","trade"],
-  ["transit","마을버스 기사","service"],["paramedic","응급 구조 요원","care"],["baker","제빵사","trade"],
-  ["carpenter","목수","repair"],["guide","골목 해설사","service"],["gardener","정원사","care"],["signmaker","간판 제작자","creative"],
+  ["mechanic", "정비사", "repair", 430],
+  ["photographer", "동네 사진사", "creative", 380],
+  ["bookkeeper", "시장 회계 담당", "trade", 415],
+  ["transit", "마을버스 기사", "service", 425],
+  ["paramedic", "응급 구조 요원", "care", 450],
+  ["baker", "제빵사", "trade", 400],
+  ["carpenter", "목수", "repair", 440],
+  ["guide", "골목 해설사", "service", 390],
+  ["gardener", "정원사", "care", 405],
+  ["signmaker", "간판 제작자", "creative", 435],
 ]);
 const study = jobs("college", [
-  ["architect","도시 건축가","repair"],["ecologist","하천 연구원","research"],["editor","출판 편집자","creative"],
-  ["therapist","작업 치료사","care"],["analyst","교통 데이터 분석가","research"],["curator","전시 기획자","creative"],
-  ["conservator","문화재 보존 전문가","repair"],["planner","공공사업 기획자","service"],
-  ["cooperative","협동조합 운영자","trade"],["biologist","해양 생물 연구원","research"],
+  ["architect", "도시 건축가", "repair", 730],
+  ["ecologist", "하천 연구원", "research", 665],
+  ["editor", "출판 편집자", "creative", 650],
+  ["therapist", "작업 치료사", "care", 700],
+  ["analyst", "교통 데이터 분석가", "research", 755],
+  ["curator", "전시 기획자", "creative", 680],
+  ["conservator", "문화재 보존 전문가", "repair", 720],
+  ["planner", "공공사업 기획자", "service", 710],
+  ["cooperative", "협동조합 운영자", "trade", 620],
+  ["biologist", "해양 생물 연구원", "research", 690],
 ]);
 export const JOURNEY_TEST_JOBS = [...work.slice(0,2), ...study.slice(0,2)];
 export const JOURNEY_JOBS = [...work, ...study];
