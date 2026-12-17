@@ -39,11 +39,14 @@ import {
   walletOrder,
   won,
 } from "./night-wallet-art.tsx";
+import { airportTakeaway, lastWorldArrival, nightTurnPrompt, paymentDirection, paymentReason, purchaseRentPreview, worldLedger } from "./night-play-flow.ts";
 import "./night-market-ui.css";
+import "./night-play-flow.css";
 
 type Transfer = {
   id: string;
-  kind: string;
+  kind: NightMarketView["history"][number]["kind"];
+  city?: number;
   from?: number;
   to?: number;
   amount: number;
@@ -125,45 +128,90 @@ function DetailSheet({
 }
 
 function CashLog({ view, s }: { view: NightMarketView; s: Snapshot }) {
-  const transfers = view.history.filter(
-    (e) => typeof e.amount === "number" && e.amount > 0,
-  );
+  const [table, setTable] = useState(false);
+  const transfers = worldLedger(view.history, s.me, table);
+  const names = s.players.map((p) => p.name);
   return (
-    <section className="nightLog" aria-label="최근 입출금">
-      <h3>최근 입출금</h3>
+    <section className="nightLog" aria-label={table ? "테이블 입출금 기록" : "내 입출금 기록"}>
+      <header>
+        <h3>최근 입출금</h3>
+        <div className="nightLogScope" aria-label="입출금 범위">
+          <button type="button" aria-pressed={!table} onClick={() => setTable(false)}>내 기록</button>
+          <button type="button" aria-pressed={table} onClick={() => setTable(true)}>테이블 기록</button>
+        </div>
+      </header>
       {!transfers.length ? (
-        <p>아직 입출금 기록이 없어요.</p>
+        <p>{table ? "아직 테이블 입출금 기록이 없어요." : "아직 내 지갑의 입출금이 없어요."}</p>
       ) : (
         <ol>
-          {[...transfers]
-            .slice(-12)
-            .reverse()
-            .map((e) => (
-              <li key={e.id}>
+          {[...transfers].slice(-12).reverse().map((e) => {
+            const within = paymentDirection(e, s.me, names);
+            return (
+              <li key={e.id} data-cash-log-kind={e.kind} data-cash-log-to={e.to ?? "bank"} data-cash-log-from={e.from ?? "bank"}>
                 <span>
-                  {e.to === s.me ? (
+                  {within.sign === "+" ? (
                     <ArrowDownLeft size={14} aria-hidden color="#aee1cc" />
-                  ) : (
+                  ) : within.sign === "−" ? (
                     <ArrowUpRight size={14} aria-hidden color="#e5ab91" />
-                  )}
+                  ) : <ArrowRight size={13} aria-hidden color="#c4d6ec" />}
                   <span>
-                    <strong>{e.text}</strong>
-                    <small>
-                      {party(s, e.from)} → {party(s, e.to)}
-                    </small>
+                    <strong>{paymentReason(e)}</strong>
+                    <small>{within.from} → {within.to}</small>
                   </span>
                 </span>
-                <b>
-                  {e.to === s.me ? "+" : e.from === s.me ? "−" : ""}
-                  {won(e.amount ?? 0)}
-                </b>
+                <b>{within.sign}{won(e.amount)}</b>
               </li>
-            ))}
+            );
+          })}
         </ol>
       )}
     </section>
   );
 }
+
+function LandingJournal({view, s, t, presenting, inspect}: {
+  view: NightMarketView;
+  s: Snapshot;
+  t: Table;
+  presenting: boolean;
+  inspect: (tile: number) => void;
+}) {
+  const arrival = presenting ? undefined : lastWorldArrival(view);
+  const names = s.players.map((p) => p.name);
+  if (t.result) return (
+    <section className="nightFlowNote" aria-label="최종 지도 도움말">
+      <span className="nightFlowKicker">최종 지도</span><h3 className="nightFlowHeading">마지막 도시 둘러보기</h3>
+      <p>도시를 누르면 소유자, 통행료와 건설 상태를 볼 수 있어요.</p>
+    </section>
+  );
+  if (!arrival) {
+    const initial = !presenting && !view.movement && view.phase === "roll";
+    return <section className="nightFlowNote" aria-label="여행 안내">
+      <span className="nightFlowKicker">{initial ? "첫 바퀴" : "이동 안내"}</span>
+      <h3 className="nightFlowHeading">{initial ? "어디에 도착할까요?" : presenting ? "도착한 뒤 지폐가 이동해요" : "다음 목적지를 정해요"}</h3>
+      <p>{initial ? "도시를 누르면 땅값과 통행료를 미리 볼 수 있어요." : presenting ? "말이 멈추면 이곳에 도착한 도시와 입출금 이유가 나와요." : "행동을 고르거나 주사위를 굴리면 다음 칸으로 이동해요."}</p>
+    </section>;
+  }
+  const {move, tile, payments} = arrival;
+  return <section className="nightFlowNote" aria-label="최근 도착과 입출금" data-night-arrival={move.id}>
+    <span className="nightFlowKicker">{move.actor === s.me ? "내 최근 도착" : party(s, move.actor) + " · 최근 도착"}</span>
+    <h3 className="nightFlowHeading">{tile.name}</h3>
+    <p>{move.kind === "flight" ? "전용기로 이동" : move.kind === "cruise" ? "일주선으로 이동" : move.path.length + "칸 이동"}{tile.kind === "city" && view.titles[tile.id] ? " · " + party(s, view.titles[tile.id]?.owner) + " 소유" : ""}</p>
+    {!!payments.length && <ol className="nightFlowReceipts" aria-label="이 이동의 입출금">
+      {payments.slice(-3).map((row) => {
+        const path = paymentDirection(row, s.me, names);
+        return <li key={row.id} data-receipt-kind={row.kind} data-personal={path.sign === "+" ? "income" : path.sign === "−" ? "payment" : undefined}>
+          <strong>{paymentReason(row)}</strong><small>{path.from} → {path.to}</small>
+          <b>{path.sign}{won(row.amount)}</b>
+        </li>;
+      })}
+    </ol>}
+    <button type="button" className="nightFlowInspect" onClick={() => inspect(tile.id)}>
+      <MapPin size={13} aria-hidden />{tile.kind === "city" ? "도시 정보 보기" : "칸 효과 보기"}
+    </button>
+  </section>;
+}
+
 function WalletSheet({
   s,
   view,
@@ -296,6 +344,7 @@ function Inspection({
   const routeOwner = route
     ? view.routes.find((r) => r.id === route.id)?.owner
     : undefined;
+  const network = tile.kind === "city" ? purchaseRentPreview(view, tile.id, s.me) : undefined;
   return (
     <aside className="nightInspection" aria-label={tile.name + " 증서"}>
       <div className="nightInspectHead">
@@ -336,6 +385,9 @@ function Inspection({
               </div>
             )}
           </dl>
+          {network?.partner && <p className="nightRouteCue">
+            두 도시를 함께 소유하면 각각 통행료가 {won(network.bonus)} 올라요. 연결 도시: {network.partner.name}.
+          </p>}
           <button className="nightInspectDeed" type="button" onClick={openCity}><WorldMark kind="deed" />증서 크게 보기</button>
           {title?.owner === s.me && (
             <small>공사는 내 말이 다시 도착했을 때만 할 수 있어요.</small>
@@ -344,7 +396,7 @@ function Inspection({
       ) : (
         <p>
           {tile.kind === "airport"
-            ? "주사위 이동으로 지나거나 멈추면 120만 원을 받아요. 첫 출발이나 항공 이동은 제외돼요."
+            ? airportTakeaway()
             : tile.kind === "transfer"
               ? "다음 일반 턴에 주사위 합계를 한 칸 조정할 수 있어요."
               : tile.kind === "auction"
@@ -508,29 +560,8 @@ function CommandDock({
     presentation.phase === "landing" && typeof presentation.tile === "number"
       ? nightSpaces[presentation.tile]?.name
       : undefined;
-  let heading = t.result
-    ? "최종 정산"
-    : !actions.length
-      ? mine && view.bankrupt[s.me]
-        ? "이제 관전할 수 있어요"
-        : "다음 차례를 기다려요"
-      : view.phase === "purchase" && isPurchase
-        ? tile.name + " 토지 매입"
-        : view.phase === "build" && building
-          ? building.name + " 건설"
-          : view.phase === "transfer"
-            ? "환승권 사용 여부를 골라요"
-            : view.phase === "auction-select"
-              ? "경매 도시를 골라요"
-              : view.phase === "auction"
-                ? "입찰가를 정해요"
-                : view.phase === "liquidate"
-                  ? "보유 도시를 매각해요"
-                  : view.phase === "cruise"
-                    ? "일주선 이동 거리를 골라요"
-                    : "주사위를 굴려요";
-  if (view.phase === "auction" && !actions.length && auction)
-    heading = "다른 입찰을 기다려요";
+  const prompt = nightTurnPrompt(view, t.turn, mine, actions.length, Boolean(t.result), view.bankrupt[s.me]);
+  let heading = prompt.title;
   if (presenting && !auction)
     heading =
       presentation.phase === "dice"
@@ -599,7 +630,7 @@ function CommandDock({
           ) : building ? (
             <dl className="nightCommandFacts" aria-label="건설 견적">
               <div>
-                <dt>건설비</dt>
+                <dt>{building.name} 비용</dt>
                 <dd>{won(building.cost)}</dd>
               </div>
               <div>
@@ -630,6 +661,8 @@ function CommandDock({
               {won(view.debt.amount)}
             </p>
           ) : null)}
+        {!presenting && !t.result && prompt.hint && !isPurchase && !building &&
+          <p className="nightPhaseHint">{prompt.hint}</p>}
       </div>
       {presenting && !auction && (
         <p className="nightArrivalNote">
@@ -972,6 +1005,7 @@ function NightCashMotion({
       return {
         id: String(e.id),
         kind: e.kind,
+        city: e.city,
         from: e.from,
         to: e.to,
         amount: e.amount!,
@@ -1036,8 +1070,9 @@ function NightCashMotion({
                 <NightNote index={note} mini />
               </span>
             ))}
-            <b className="nightMoneyTicket">
-              {party(s, f.from)} → {party(s, f.to)} · {won(f.amount)}
+            <b className="nightMoneyTicket nightCashVisualReason">
+              <span>{paymentReason(f)} · {won(f.amount)}</span>
+              <small>{party(s, f.from)} → {party(s, f.to)}</small>
             </b>
             {f.deed && (
               <span
@@ -1107,6 +1142,7 @@ export default function NightMarketSession({
     opener = useRef<HTMLElement | null>(null),
     deeds = useRef<HTMLButtonElement>(null);
   const [inspect, setInspect] = useState<number | null>(null);
+  const inspectSource = useRef<"map" | "journal">("map");
   const [routeOwner, setRouteOwner] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"wallet" | "deeds">();
   const [resultMap, showResultMap] = useState(false);
@@ -1247,12 +1283,28 @@ export default function NightMarketSession({
     requestDeal(undefined);
     window.requestAnimationFrame(() => nextAction.current?.focus({ preventScroll: true }));
   }
+  function openInspection(tile: number, source: "map" | "journal") {
+    inspectSource.current = source;
+    setInspect(tile);
+    if (source === "journal") window.requestAnimationFrame(() =>
+      stage.current?.querySelector<HTMLElement>('.nightInspectHead button')?.focus({ preventScroll: true }),
+    );
+  }
+  function closeInspection() {
+    const tile = inspect;
+    const selector = inspectSource.current === "journal" ? ".nightFlowInspect" : '[data-market-world-tile="' + tile + '"]';
+    setInspect(null);
+    window.requestAnimationFrame(() => {
+      const area = stage.current;
+      const focus = area?.querySelector<HTMLElement>(selector) ?? document.getElementById(board);
+      focus?.focus({ preventScroll: true });
+    });
+  }
   function send(key: string) {
     if (locked || delayActions || !t.moves.some((m) => m.key === key)) return;
     move(key);
   }
   const owned = view.titles.filter((tile) => tile?.owner === s.me).length;
-  const latest = view.history.at(-1);
   return (
     <section
       className="nightMarketTable"
@@ -1272,7 +1324,7 @@ export default function NightMarketSession({
               inspect ?? (presenting ? null : (view.landed ?? null))
             }
             routeOwner={routeOwner}
-            onInspect={setInspect}
+            onInspect={(tile) => openInspection(tile, "map")}
             onMove={send}
             onPresentation={setStageMotion}
             silent={!!s.silent}
@@ -1327,21 +1379,11 @@ export default function NightMarketSession({
               tileId={inspect}
               view={view}
               s={s}
-              close={() => setInspect(null)}
+              close={closeInspection}
               openCity={() => openCity(inspect, document.activeElement instanceof HTMLElement ? document.activeElement : undefined)}
             />
           ) : (
-            <div className="nightSideNote">
-              <MapPin size={17} aria-hidden />
-              <p>
-                {t.result
-                  ? "마지막 도시와 소유지를 살펴볼 수 있어요."
-                  : presenting
-                    ? "이동 연출 중에도 도시를 눌러 정보를 볼 수 있어요."
-                    : (latest?.text ??
-                      "판 위 도시를 누르면 가격과 소유 정보를 볼 수 있어요.")}
-              </p>
-            </div>
+            <LandingJournal view={view} s={s} t={t} presenting={presenting} inspect={(tile) => openInspection(tile, "journal")} />
           )}
         </div>
       </div>

@@ -5,7 +5,7 @@ import express from "express";
 import { io, type Socket } from "socket.io-client";
 import type { Down, Reply, Up } from "../shared/games.ts";
 import { createApp } from "../server/app.ts";
-import { NightMarket } from "../server/night-market.ts";
+import { NightMarket, nightChange } from "../server/night-market.ts";
 import { start } from "../server/engine.ts";
 
 test.use({
@@ -61,6 +61,8 @@ async function contrastAudit(page: Page) {
       ".nightSeatName strong",
       ".nightSeatCash",
       ".nightCommandTitle",
+      ".nightFlowHeading",
+      ".nightPhaseHint",
       ".nightCommands .nightPrimary",
     ];
     const rgba = (color: string) => color.match(/[\d.]+/g)?.map(Number);
@@ -76,14 +78,19 @@ async function contrastAudit(page: Page) {
     return selections.flatMap((sel) =>
       Array.from(root.querySelectorAll<HTMLElement>(sel)).map((node) => {
         let layer: HTMLElement | null = node;
-        let bg: number[] | undefined;
+        const layers: number[][] = [];
         for (; layer; layer = layer.parentElement) {
           const candidate = rgba(getComputedStyle(layer).backgroundColor);
-          if (candidate && candidate[3] !== 0) {
-            bg = candidate;
-            break;
-          }
+          if (!candidate || candidate[3] === 0) continue;
+          layers.push(candidate);
+          if (candidate[3] === undefined || candidate[3] === 1) break;
         }
+        // The shared current-seat marker uses a translucent overlay. Contrast
+        // is against the composited panel, not its unblended RGB channels.
+        const bg = layers.reduceRight((below, over) =>
+          over.slice(0, 3).map((channel, i) => channel * (over[3] ?? 1) + below[i] * (1 - (over[3] ?? 1))),
+          [255, 255, 255]
+        );
         const fg = rgba(getComputedStyle(node).color);
         const contrast =
           fg && bg
@@ -137,10 +144,12 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
   test.setTimeout(320000);
   const prior = start["world-trip"];
   const airportOnly = process.env.NIGHT_AIRPORT_ONLY === "1";
+  const poorDeed = process.env.NIGHT_POOR_DEED === "1";
   const diceQueue = [1, 1, 2, 2, 1, 1, 6, 6, 6, 6];
   start["world-trip"] = (names) => {
     const g = new NightMarket(names, { die: () => diceQueue.shift() ?? 1 });
     if (airportOnly) g.positions[0] = 30;
+    if (poorDeed) { g.wallets[0] = 500000; g.bills[0] = nightChange(500000); }
     return g;
   };
   const inviteCode = randomBytes(30).toString("base64url");
@@ -395,6 +404,21 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
           ? "WebGL host and interactive DOM fallback guest opened."
           : "Both real WebGL boards opened.",
     );
+    if (poorDeed) {
+      await expect(cash(host)).toHaveText("500,000원");
+      await command(host, "roll").press("Enter");
+      const dialog = host.getByRole("dialog", {name:"서울 토지 매입"});
+      await expect(dialog).toContainText("700,000원이 부족해 이번에는 살 수 없어요.");
+      await expect(command(host,"marketBuy")).toHaveCount(0);
+      await expect(command(guest,"marketBuy")).toHaveCount(0);
+      await expect(guest.locator(".nightCommandTitle")).toHaveText("서울 토지 매입 결정 중");
+      await command(host,"marketSkip").press("Enter");
+      await expect(command(guest,"roll")).toBeEnabled();
+      await expect(cash(host)).toHaveText("500,000원");
+      await expect(guest.locator('[data-market-world-tile="2"]')).toHaveAttribute("data-market-owner","none");
+      return;
+    }
+    await expect(host.getByRole("region", {name:"여행 안내"})).toContainText("도시를 누르면 땅값과 통행료");
     await expect(cash(host)).toHaveText("6,000,000원");
     if (!hostFallback && process.env.NIGHT_PRINT_ONLY === "1") {
       const stage = host.locator(".nightWorld");
@@ -517,6 +541,8 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     await expect(guest.getByRole("dialog", { name: "서울 토지 매입" })).toHaveCount(0);
     await expect(seoul).toContainText("1,200,000원");
     await expect(seoul).toContainText("4,800,000원");
+    await expect(seoul.getByRole("list", {name:"도시 개발 단계"})).toHaveText(/토지 · 이번.*저층 건물.*호텔.*랜드마크/);
+    await expect(guest.locator(".nightCommandTitle")).toHaveText("서울 토지 매입 결정 중");
     await expect(seoul.locator("h2")).toBeFocused();
     await expect.poll(() => seoul.locator("img").evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth)).toBe(512);
     expect(art.get(host)?.filter((path) => !/city-tiles-atlas|world-marks/.test(path))).toEqual([expect.stringMatching(/city-seoul/)]);
@@ -636,7 +662,11 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
         "Only the owner previewed the exact next tier, without advancing the actual empty lot.",
       );
     }
-    await expect(host.getByRole("dialog", {name:"서울 건설"})).toContainText("건설 후 통행료");
+    const buildDeed = host.getByRole("dialog", {name:"서울 건설"});
+    await expect(buildDeed).toContainText("건설 후 통행료");
+    await expect(buildDeed).toContainText("현재 240,000원 → 440,000원");
+    await expect(buildDeed.getByRole("list", {name:"도시 개발 단계"})).toHaveText(/토지 · 현재.*저층 건물 · 이번/);
+    await expect(guest.locator(".nightCommandTitle")).toHaveText("서울 건설 결정 중");
     await command(host, "marketBuild").press("Enter");
     await expect(guest.locator('[data-market-world-tile="2"]')).not.toHaveAttribute("data-city-art", "true");
     await expect(preview).toHaveCount(0);
@@ -661,6 +691,14 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
         ),
       ).toHaveCount(1);
     }
+    await expect(host.locator('[data-receipt-kind="rent"]')).toContainText("망고 → 나");
+    await expect(guest.locator('[data-receipt-kind="rent"]')).toContainText("나 → 민트");
+    const cityInfo = button(host, "도시 정보 보기");
+    await cityInfo.press("Enter");
+    const closeInfo = button(host, "도시 정보 닫기");
+    await expect(closeInfo).toBeFocused();
+    await closeInfo.press("Enter");
+    await expect(cityInfo).toBeFocused();
     console.log(
       "Both browsers received the actual tier-1 build and 440,000 won transfer.",
     );
@@ -684,6 +722,12 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       );
     expect(graphicTotal).toBe(4740000);
     await expect(dialog).toContainText("440,000원");
+    await expect(dialog.locator('[data-cash-log-kind="airport"][data-cash-log-to="1"]')).toHaveCount(0);
+    await dialog.getByRole("button",{name:"테이블 기록"}).press("Enter");
+    await expect(dialog.locator('[data-cash-log-kind="airport"][data-cash-log-to="1"]')).toHaveCount(1);
+    await dialog.getByRole("button",{name:"내 기록"}).press("Enter");
+    await expect(dialog.locator('[data-cash-log-kind="rent"]')).toContainText("망고 → 나");
+    await expect(dialog.locator('[data-cash-log-kind="rent"]')).toContainText("서울 통행료");
     await host.keyboard.press("Escape");
     await expect(button(host, "지갑 펼치기")).toBeFocused();
     if (guestFallback) {
