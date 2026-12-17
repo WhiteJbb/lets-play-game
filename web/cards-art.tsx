@@ -1,4 +1,10 @@
-import { cardName, ranks, suits } from "../shared/games.ts";
+import {
+  cardName,
+  ranks,
+  suits,
+  isJoker,
+  COLOR_JOKER,
+} from "../shared/games.ts";
 
 const suitPaths = [
   "M10 0a4.5 4.5 0 0 1 4.25 6A4.5 4.5 0 1 1 12 13Q12 17 15 19H5q3-2 3-6A4.5 4.5 0 1 1 5.75 6 4.5 4.5 0 0 1 10 0Z",
@@ -206,7 +212,86 @@ function Court({ rank, suit }: { rank: string; suit: number }) {
     </g>
   );
 }
+function Joker({ c }: { c: number }) {
+  const color = c === COLOR_JOKER;
+  const ink = color ? "#852b41" : "#242b30";
+  const edge = color ? "#d7ac64" : "#777977";
+  return (
+    <span
+      className={"card joker " + (color ? "colorJoker" : "monoJoker")}
+      role="img"
+      aria-label={cardName(c)}
+      data-rank="JOKER"
+      data-joker={color ? "color" : "mono"}
+    >
+      <svg className="cardFace" viewBox="0 0 72 100" aria-hidden="true">
+        <path
+          d="M4 25v-6h7M68 75v6h-7"
+          fill="none"
+          stroke={edge}
+          strokeWidth="1.2"
+        />
+        {[0, 180].map((angle) => (
+          <g key={angle} transform={`rotate(${angle} 36 50)`}>
+            <text
+              x="7"
+              y="14"
+              fill={ink}
+              fontSize="8.5"
+              fontFamily="Georgia,serif"
+              fontWeight="bold"
+            >
+              ★
+            </text>
+            <text
+              x="16"
+              y="14"
+              fill={ink}
+              fontSize="7.2"
+              fontFamily="Georgia,serif"
+              fontWeight="bold"
+              letterSpacing=".7"
+            >
+              JOKER
+            </text>
+          </g>
+        ))}
+        <path
+          d="M36 20 63 50 36 80 9 50Z"
+          fill={color ? "#f4dfaf" : "#e7e5df"}
+          stroke={edge}
+        />
+        <path
+          d="M36 24 58 50 36 76 14 50Z"
+          fill="none"
+          stroke={ink}
+          strokeWidth=".45"
+        />
+        <path d="m21 48-2-10 9 5 8-13 8 13 9-5-2 10-8 7H29Z" fill={ink} />
+        <path
+          d="m20 40 10 7 6-14 7 14 9-7-3 10H23Z"
+          fill={color ? "#2a6651" : "#626663"}
+        />
+        <path d="M22 54 32 58h8l10-4-5 12-9 5-9-5Z" fill={ink} />
+        <path
+          d="M30 53c1 1 3 1 4 0m4 0c1 1 3 1 4 0"
+          fill="none"
+          stroke={color ? "#f7e0a2" : "#f7f3e8"}
+          strokeWidth="1.2"
+        />
+        <path d="m34 64 2 2 2-2" fill="none" stroke={edge} strokeWidth="1.2" />
+        <g fill={edge}>
+          <circle cx="19" cy="37.5" r="1.7" />
+          <circle cx="53" cy="37.5" r="1.7" />
+          <circle cx="36" cy="30" r="1.7" />
+        </g>
+        <path d="m14 80 2 3-2 3-2-3Zm44-66 2 3-2 3-2-3Z" fill={edge} />
+      </svg>
+    </span>
+  );
+}
 export function Card({ c }: { c: number }) {
+  if (isJoker(c)) return <Joker c={c} />;
   if (!Number.isInteger(c) || c < 0 || c > 51)
     return (
       <span className="card back" role="img" aria-label="뒷면">

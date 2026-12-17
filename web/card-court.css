@@ -300,7 +300,7 @@
 .roomStage
   .play[data-card-table]
   .cardCourt
-  :is(.shedScene, .heartScene, .dealerScene, .maidStage, .studScene) {
+  :is(.shedScene, .heartScene, .blackjackScene, .maidStage, .studScene) {
   background: none;
   border-color: transparent;
   box-shadow: none;
@@ -409,19 +409,6 @@
 }
 .roomStage .play[data-card-table] .cardCourt .heartScene .wellCard .card {
   max-width: none;
-}
-.roomStage .play[data-card-table] .cardCourt .dealerArch {
-  inset: 27px 0 0;
-  border-width: 0 0 2px;
-  border-color: #cbbb8e8c;
-  box-shadow: inset 0 -6px #182d2468;
-  background: none;
-}
-.roomStage .play[data-card-table] .cardCourt .dealerPlaque {
-  border: 0;
-}
-.roomStage .play[data-card-table] .cardCourt .dealerScene .center .card {
-  width: clamp(57px, 16vw, 93px);
 }
 .roomStage .play[data-card-table] .cardCourt .studHalo {
   inset: 8% 14%;
@@ -629,7 +616,7 @@
   .roomStage
     .play[data-card-table]
     .cardCourt
-    :is(.studScene, .dealerScene)
+    :is(.studScene, .blackjackScene)
     > small {
     max-width: 94%;
     margin-inline: auto;

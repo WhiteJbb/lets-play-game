@@ -106,10 +106,7 @@ function Stats({ profile }: { profile: Profile }) {
             계정으로 입장해 끝까지 진행된 판만 기록해요. 게스트가 낀 판도
             로그인한 참여자만 기록돼요.
           </li>
-          <li>
-            공동 1위는 무승부, 그 외 순위는 패배예요. 블랙잭은 각자 딜러와
-            비교해요.
-          </li>
+          <li>공동 1위는 무승부, 그 외 순위는 패배예요.</li>
           <li>
             승 +{rewards.win}, 무 +{rewards.draw}, 패 +{rewards.loss} XP.{" "}
             {tiers.map((item) => item.name + " " + item.xp).join(" · ")} XP.

@@ -1,24 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Blackjack, Hearts, Shed, total } from "../server/cards.ts";
+import { Blackjack, Hearts, Shed } from "../server/cards.ts";
 import { Liar, Yacht } from "../server/dice.ts";
 
 test("staging fields describe only public actions, public cards, and the viewer's own outcome", () => {
   const blackjack = new Blackjack(["민트", "망고"]);
-  blackjack.dealer = [12, 3];
+  blackjack.hands = [
+    [7, 9],
+    [0, 5],
+  ];
+  blackjack.states = ["playing", "playing"];
   blackjack.result = undefined;
-  assert.deepEqual(blackjack.view(1).dealer, {
-    score: total([12]),
+  assert.deepEqual(blackjack.view(1).blackjack, {
+    score: 17,
+    states: ["playing", "playing"],
     revealed: false,
   });
-  assert.deepEqual(blackjack.view(0).center, [12, -1]);
+  assert.equal(blackjack.view(1).stats[0].cards, undefined);
   blackjack.conclude(["loss", "win"], "결과");
   assert.equal(blackjack.view(0).outcome, "loss");
   assert.equal(blackjack.view(1).outcome, "win");
-  assert.deepEqual(blackjack.view(1).dealer, {
-    score: total([12, 3]),
-    revealed: true,
-  });
+  assert.deepEqual(blackjack.view(1).stats[0].cards, [7, 9]);
+  assert.equal(blackjack.view(1).blackjack?.revealed, true);
 
   const liar = new Liar(["민트", "망고"]);
   assert.equal(liar.view(1).liarBid, undefined);

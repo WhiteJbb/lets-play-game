@@ -105,10 +105,12 @@ test("stud: straights, kickers, raises and hidden cards", () => {
   g.act(1, "fold") || g.act(0, "fold");
   assert.equal(g.view(0).stats[1].cards?.[0], -1);
 });
-test("blackjack ace and dealer hole card", () => {
+test("blackjack deals only to the players and values multiple aces correctly", () => {
   assert.equal(total([0, 13, 9]), 12);
+  assert.equal(total([0, 5, 8]), 16); // A changes to one after drawing a nine.
   const g = new Blackjack(players);
-  if (!g.result) assert.equal(g.view(0).center?.[1], -1);
+  assert.equal(g.stock.length, 6 * 52 - players.length * 2);
+  assert.equal(g.view(0).center, undefined);
 });
 test("One Card attack stacks and cannot be dodged using a seven", () => {
   const g = new Shed(players, true);
@@ -163,19 +165,76 @@ test("stud: two tied hands split pot and both draw, folded hand loses", () => {
   assert.deepEqual(game.outcomes, ["draw", "draw", "loss"]);
   assert.equal(sum(game.chips), 120);
 });
-test("blackjack outcomes compare to the dealer, not one another", () => {
-  const game = new Blackjack(["A", "B", "C", "D", "E"]);
-  game.dealer = [9, 19]; // 17
-  game.hands = [
-    [9, 19],
-    [0, 9],
-    [9, 22, 30],
-    [9, 5],
-    [9, 8],
-  ];
-  game.turn = game.n;
-  game.advance();
-  assert.deepEqual(game.outcomes, ["draw", "win", "loss", "loss", "win"]);
+const blackjackRound = (hands: number[][], stock: number[] = []) => {
+  const g = new Blackjack(hands.map((_, i) => "p" + i));
+  g.hands = hands.map((h) => [...h]);
+  g.stock = [...stock];
+  g.turn = 0;
+  g.states = hands.map(() => "playing");
+  g.result = undefined;
+  g.outcomes = undefined;
+  g.advance();
+  return g;
+};
+test("blackjack busts immediately, hides the bust hand and rewards the highest surviving score", () => {
+  const g = blackjackRound(
+    [
+      [9, 7],
+      [8, 19],
+      [9, 23],
+    ],
+    [5],
+  );
+  assert(g.act(0, "hit"));
+  assert.equal(g.turn, 1);
+  assert.equal(g.states[0], "bust");
+  assert.equal(g.view(0).moves.length, 0);
+  assert.equal(g.view(1).stats[0].cards, undefined);
+  assert.equal(g.view(1).stats[0].value, "3장 · 버스트");
+  assert(g.act(1, "stand"));
+  assert(g.act(2, "stand"));
+  assert.deepEqual(g.outcomes, ["loss", "loss", "win"]);
+  assert.deepEqual(g.view(2).stats[0].cards, [9, 7, 5]);
+});
+test("blackjack auto-stands at 21, and three-card and two-card 21 tie", () => {
+  const g = blackjackRound(
+    [
+      [0, 9],
+      [8, 19],
+      [8, 20],
+    ],
+    [4, 4],
+  );
+  assert.equal(g.turn, 1);
+  assert.equal(g.states[0], "held");
+  assert(g.act(1, "hit"));
+  assert.equal(g.turn, 2);
+  assert.equal(g.states[1], "held");
+  assert(g.act(2, "stand"));
+  assert.deepEqual(g.outcomes, ["draw", "draw", "loss"]);
+});
+test("blackjack all bust is a draw, but a soft ace may avoid a bust", () => {
+  const soft = blackjackRound(
+    [
+      [0, 5],
+      [7, 9],
+    ],
+    [8],
+  );
+  assert(soft.act(0, "hit"));
+  assert.equal(soft.turn, 0);
+  assert.equal(soft.view(0).blackjack?.score, 16);
+  const g = blackjackRound(
+    [
+      [9, 8],
+      [10, 7],
+    ],
+    [6, 8],
+  );
+  assert(g.act(0, "hit"));
+  assert(g.act(1, "hit"));
+  assert.deepEqual(g.states, ["bust", "bust"]);
+  assert.deepEqual(g.outcomes, ["draw", "draw"]);
 });
 test("gomoku draws on a filled board without five in a line", () => {
   const game = new Gomoku(players);

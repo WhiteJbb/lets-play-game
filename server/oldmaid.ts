@@ -1,10 +1,12 @@
 import { Game, action, deck, seq, shuffled } from "./core.ts";
 
-import { cardName } from "../shared/games.ts";
+import { cardName, MONO_JOKER, isJoker } from "../shared/games.ts";
 
 // Discard matching ranks immediately. Four of a kind disappears as two pairs.
 export function pair(hand: number[], card: number) {
-  const at = hand.findIndex((c) => c % 13 === card % 13);
+  const at = isJoker(card)
+    ? -1
+    : hand.findIndex((c) => !isJoker(c) && c % 13 === card % 13);
   if (at < 0) hand.push(card);
   else hand.splice(at, 1);
   return at >= 0;
@@ -18,9 +20,9 @@ export class OldMaid extends Game {
   constructor(names: string[]) {
     super(names);
     this.hands = names.map(() => []);
-    deck()
-      .filter((c) => c !== 37)
-      .forEach((c, i) => pair(this.hands[i % this.n], c)); // ♥Q removed
+    shuffled([...deck(), MONO_JOKER]).forEach((c, i) =>
+      pair(this.hands[i % this.n], c),
+    );
     this.advance(-1);
   }
   private advance(previous: number) {
@@ -32,7 +34,7 @@ export class OldMaid extends Game {
       this.order = [];
       this.conclude(
         this.names.map((_, i) => (i === this.turn ? "loss" : "win")),
-        this.names[this.turn] + " 님에게 Q가 남았어요 · 나머지 모두 승리!",
+        this.names[this.turn] + " 님에게 조커가 남았어요 · 나머지 모두 승리!",
       );
       return;
     }
@@ -61,6 +63,9 @@ export class OldMaid extends Game {
         ? "마지막 한 장"
         : this.names[this.target] + " 님의 패에서 한 장 뽑기",
       receipt: this.receipts[me],
+      maid: this.result
+        ? undefined
+        : { target: this.target, count: this.order.length },
       hand: [...this.hands[me]],
       stats: this.stats((i) => {
         const count = this.hands[i].length;

@@ -14,11 +14,13 @@ import "./handcrafted-tables.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 
+import { StudChips } from "./stud-chips.tsx";
+
 export const tableLabels: Record<Id, string> = {
   yacht: "굴림과 점수 기록",
   one: "무늬 맞추기 · 순서와 공격",
   stud: "공개 패와 모인 칩",
-  blackjack: "공용 딜러 · 목표 21",
+  blackjack: "목표 21",
   liar: "컵 아래 숨은 주사위",
   gomoku: "흑과 백, 다섯 돌 잇기",
   hearts: "트릭과 벌점",
@@ -393,44 +395,26 @@ export function ShedScene({
   );
 }
 
-export function DealerScene({ t, cue }: Props) {
-  const dealer = t.dealer!;
+export function BlackjackScene({ t, s }: Props) {
+  const round = t.blackjack!;
+  const mine = round.states[s.me];
   return (
-    <section className="tableCards dealerScene" aria-label="딜러 카드">
-      <div className="dealerArch" aria-hidden="true" />
-      <div className="dealerPlaque">
-        <div>
-          <span>공용 딜러</span>
-          <strong>
-            {dealer.revealed ? "최종 " : "공개 "}
-            {dealer.score}점
-          </strong>
-        </div>
-        <span className="target21" aria-label="목표 21">
-          21
-        </span>
+    <section
+      className="tableCards blackjackScene"
+      aria-label="블랙잭 점수"
+      data-bust={mine === "bust"}
+    >
+      <div className="blackjackSeal" aria-hidden="true">
+        <span>목표</span>
+        <strong>21</strong>
       </div>
-      <div className="center">
-        {t.center!.map((c, i) => (
-          <MotionCard
-            value={c}
-            kind={
-              cue?.reveal && i === 1
-                ? "reveal"
-                : cue?.reveal && i > 1
-                  ? "draw"
-                  : undefined
-            }
-            ordinal={i}
-            key={i + ":" + c}
-          />
-        ))}
-      </div>
-      <small className="dealerNote">
-        {dealer.revealed
-          ? "내 점수를 딜러와 비교해요."
-          : "딜러의 두 번째 카드는 라운드가 끝나면 공개돼요."}
-      </small>
+      <p className="blackjackScore">
+        <span>{round.revealed ? "내 최종 점수" : "내 점수"}</span>
+        <strong>
+          {round.score}
+          <small>점</small>
+        </strong>
+      </p>
     </section>
   );
 }
@@ -546,24 +530,13 @@ export function SevenScene({ t, cue }: Props) {
   );
 }
 
-export function StudScene({ t, cue }: Props) {
+export function StudScene({ t, s, cue }: Props) {
   const { street, pot } = t.stud!;
   return (
     <section className="studScene" aria-label="모인 칩과 진행 순서">
       <div className="studHalo" aria-hidden="true" />
-      <div className="studTray" key={motion(cue, "chip")}>
-        <div
-          className="tokenStack"
-          data-stack={Math.min(5, Math.max(1, Math.ceil(pot / 4)))}
-          aria-hidden="true"
-        >
-          {Array.from(
-            { length: Math.min(5, Math.max(1, Math.ceil(pot / 4))) },
-            (_, i) => (
-              <i key={i} />
-            ),
-          )}
-        </div>
+      <div className="studTray">
+        <StudChips pot={pot} cue={cue} finished={!!t.result} revision={s.rev} />
         <div className="studLedger">
           <span>{t.result ? "판정 마감" : "모인 게임 칩"}</span>
           {!t.result && (

@@ -72,6 +72,9 @@ export function between(
     reveal:
       (!!from && from.center?.includes(-1) && !to.center?.includes(-1)) ||
       to.cue.kind === "reveal" ||
+      (next.game === "blackjack" &&
+        !!to.blackjack?.revealed &&
+        !from?.blackjack?.revealed) ||
       (next.game === "stud" &&
         !!to.result &&
         !from?.result &&

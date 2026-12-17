@@ -1,10 +1,17 @@
 import { action, deck, Game, shuffled, sum, val } from "./core.ts";
-import type { Outcome } from "../shared/account.ts";
-import { suits, cardName } from "../shared/games.ts";
+import {
+  suits,
+  cardName,
+  isJoker,
+  MONO_JOKER,
+  COLOR_JOKER,
+  SPADE_ACE,
+} from "../shared/games.ts";
+import type { BlackjackState } from "../shared/games.ts";
 
 export class Shed extends Game {
   one: boolean;
-  stock = deck();
+  stock: number[];
   hands: number[][];
   discard: number[];
   suit: number;
@@ -15,11 +22,16 @@ export class Shed extends Game {
   constructor(names: string[], one: boolean) {
     super(names);
     this.one = one;
-    this.hands = names.map(() => this.stock.splice(0, one ? 7 : 5));
+    this.stock = one ? shuffled([...deck(), MONO_JOKER, COLOR_JOKER]) : deck();
     const ix = this.stock.findIndex((c) =>
-      one ? ![0, 1, 6, 10, 11, 12].includes(c % 13) : c % 13 !== 7,
+      one
+        ? !isJoker(c) && ![0, 1, 6, 10, 11, 12].includes(c % 13)
+        : c % 13 !== 7,
     );
+    // Reserve a normal starting card before dealing: a full six-player
+    // table can otherwise be left with only attack/wild cards in stock.
     this.discard = this.stock.splice(ix, 1);
+    this.hands = names.map(() => this.stock.splice(0, one ? 7 : 5));
     this.suit = Math.floor(this.top / 13);
   }
   get top() {
@@ -27,6 +39,31 @@ export class Shed extends Game {
   }
   next(steps = 1) {
     this.turn = (this.turn + steps * this.direction + this.n) % this.n;
+  }
+  private canCancel(c: number) {
+    return (
+      this.one &&
+      this.attack > 0 &&
+      !isJoker(this.top) &&
+      this.top % 13 === 1 &&
+      !isJoker(c) &&
+      c % 13 === 2 &&
+      Math.floor(c / 13) === Math.floor(this.top / 13)
+    );
+  }
+  private canRespond(c: number) {
+    if (!this.one || this.top === COLOR_JOKER) return false;
+    if (this.top === MONO_JOKER) return c === SPADE_ACE || c === COLOR_JOKER;
+    if (this.top === SPADE_ACE) return isJoker(c);
+    return isJoker(c) || c % 13 <= 1 || this.canCancel(c);
+  }
+  private attackCards(c: number) {
+    if (c === COLOR_JOKER) return 12;
+    if (c === MONO_JOKER) return 7;
+    if (c === SPADE_ACE) return 5;
+    if (c % 13 === 0) return 3;
+    if (c % 13 === 1) return 2;
+    return 0;
   }
   legal() {
     if (this.choosing)
@@ -43,18 +80,21 @@ export class Shed extends Game {
     const moves = hand
       .filter((c) =>
         this.attack
-          ? c % 13 <= 1
-          : c % 13 === wild ||
-            c % 13 === this.top % 13 ||
+          ? this.canRespond(c)
+          : (this.one && isJoker(c)) ||
+            c % 13 === wild ||
+            (!isJoker(this.top) && c % 13 === this.top % 13) ||
             Math.floor(c / 13) === this.suit,
       )
       .map((c) =>
         action("card:" + c, cardName(c), () => {
-          const r = c % 13;
+          const r = c % 13,
+            joker = this.one && isJoker(c),
+            cancel = this.canCancel(c);
           hand.splice(hand.indexOf(c), 1);
           this.passes = 0;
           this.discard.push(c);
-          this.suit = Math.floor(c / 13);
+          if (!joker) this.suit = Math.floor(c / 13);
           this.note =
             this.names[this.turn] +
             " · " +
@@ -64,12 +104,23 @@ export class Shed extends Game {
             this.winners([this.turn]);
             return;
           }
+          if (cancel) {
+            this.attack = 0;
+            this.note += " · 공격 취소";
+            this.next();
+            return;
+          }
+          if (joker) {
+            this.attack += this.attackCards(c);
+            this.next();
+            return;
+          }
           if (r === wild) {
             this.choosing = true;
             return;
           }
           if (this.one) {
-            if (r <= 1) this.attack += r === 1 ? 2 : 3;
+            this.attack += this.attackCards(c);
             if (r === 11) this.direction *= -1;
             if (r === 10) {
               this.note += " · 다음 차례 건너뜀";
@@ -123,7 +174,10 @@ export class Shed extends Game {
       headline: this.choosing
         ? "다음 무늬 선택"
         : this.attack
-          ? "공격 " + this.attack + "장 · 2나 A로 이어 받아요"
+          ? "공격 " +
+            this.attack +
+            "장" +
+            (this.top === COLOR_JOKER ? " · 막을 수 없어요" : "")
           : "현재 무늬 " +
             suits[this.suit] +
             (this.one
@@ -291,43 +345,36 @@ export function total(cards: number[]) {
   if (v <= 11 && cards.some((c) => c % 13 === 0)) v += 10;
   return v;
 }
-const natural = (cards: number[]) => total(cards) === 21 && cards.length === 2;
 export class Blackjack extends Game {
   stock = deck(6);
-  dealer = this.stock.splice(0, 2);
   hands = this.names.map(() => this.stock.splice(0, 2));
-  verdicts: string[] = [];
+  states: BlackjackState[] = this.names.map(() => "playing");
   constructor(names: string[]) {
     super(names);
     this.advance();
   }
   advance() {
-    if (!natural(this.dealer)) {
-      while (this.turn < this.n && total(this.hands[this.turn]) >= 21)
-        this.turn++;
-      if (this.turn < this.n) return;
+    // Always examine the actual hand, including the initial two cards.
+    // Exactly 21 ends the turn without busting and is not a bonus rank.
+    while (this.turn < this.n) {
+      const score = total(this.hands[this.turn]);
+      if (score < 21 && this.states[this.turn] === "playing") return;
+      this.states[this.turn] = score > 21 ? "bust" : "held";
+      this.turn++;
     }
-    while (total(this.dealer) < 17) this.dealer.push(this.stock.pop()!);
-    const d = total(this.dealer);
-    const outcomes = this.hands.map((h): Outcome => {
-      const score = total(h);
-      if (score > 21) return "loss";
-      if (natural(this.dealer)) return natural(h) ? "draw" : "loss";
-      if (natural(h) || d > 21 || score > d) return "win";
-      return score === d ? "draw" : "loss";
-    });
-    this.verdicts = outcomes.map((o, i) =>
-      o === "win"
-        ? natural(this.hands[i])
-          ? "블랙잭 승!"
-          : "승"
-        : o === "draw"
-          ? "무승부"
-          : total(this.hands[i]) > 21
-            ? "버스트"
-            : "패",
-    );
-    this.conclude(outcomes, "딜러 " + d + "점 · 승부 종료");
+    const scores = this.hands.map(total);
+    const survivors = scores
+      .map((score, i) => (score <= 21 ? i : -1))
+      .filter((i) => i >= 0);
+    if (!survivors.length) this.winners([], " · 모두 21점 초과");
+    else {
+      const best = Math.max(...survivors.map((i) => scores[i]));
+      this.winners(
+        survivors.filter((i) => scores[i] === best),
+        " · " + best + "점",
+      );
+    }
+    // Keep the finished snapshot's turn at a valid seat for the common HUD.
     this.turn = 0;
   }
   legal() {
@@ -337,27 +384,48 @@ export class Blackjack extends Game {
         this.advance();
       }),
       action("stand", "그만 받기", () => {
-        this.turn++;
+        this.states[this.turn] = "held";
         this.advance();
       }),
     ];
   }
   display(me: number) {
+    const finished = !!this.result;
+    const states = this.states;
     return {
-      headline: this.result ? "내 결과: " + this.verdicts[me] : "딜러 카드",
-      center: this.result ? this.dealer : [this.dealer[0], -1],
-      dealer: {
-        score: total(this.result ? this.dealer : this.dealer.slice(0, 1)),
-        revealed: !!this.result,
+      headline: finished
+        ? "모두의 카드 공개"
+        : states[me] === "bust"
+          ? "21점 초과"
+          : states[me] === "held"
+            ? "점수 확정"
+            : this.turn === me
+              ? "받을지, 멈출지 고르세요"
+              : "친구가 고르는 중",
+      blackjack: {
+        score: total(this.hands[me]),
+        states: [...states],
+        revealed: finished,
       },
-      hand: this.hands[me],
-      stats: this.stats((i) => ({
-        hidden: this.hands[i].length,
-        value:
-          i === me || this.result
-            ? total(this.hands[i]) + "점 " + (this.verdicts[i] ?? "")
-            : this.hands[i].length + "장",
-      })),
+      hand: [...this.hands[me]],
+      stats: this.stats((i) => {
+        const hand = this.hands[i];
+        const state = states[i];
+        const stateLabel =
+          state === "bust"
+            ? " · 버스트"
+            : state === "held" && !finished
+              ? " · 확정"
+              : "";
+        return finished
+          ? { cards: [...hand], value: total(hand) + "점" + stateLabel }
+          : {
+              hidden: hand.length,
+              value:
+                (me === i ? total(hand) + "점" : hand.length + "장") +
+                stateLabel,
+            };
+      }),
     };
   }
 }

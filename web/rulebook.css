@@ -139,3 +139,7 @@
     gap: 2px;
   }
 }
+
+.ruleFooter > .sheetAction:only-child {
+  margin-inline-start: auto;
+}

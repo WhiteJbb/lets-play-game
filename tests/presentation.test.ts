@@ -14,6 +14,9 @@ test("masked counts are safe fields, never extra opponents' cards or dice", () =
       (_, i) => "p" + i,
     );
     const board = start[game](players);
+    // Initial hands can legitimately end Blackjack immediately when every
+    // player has 21; this test is only about in-progress projections.
+    if (game === "blackjack" && board.result) continue;
     const view = board.view(0);
     for (let i = 1; i < players.length; i++) {
       const limited = view.stats[i];
@@ -46,22 +49,38 @@ test("masked counts are safe fields, never extra opponents' cards or dice", () =
   }
 });
 
-test("authorized reveals: dealer hole card and showdown; folded seat keeps private cards hidden", () => {
+test("authorized reveals: Blackjack hands at finish and Stud showdown; folded seat stays hidden", () => {
   const blackjack = new Blackjack(["a", "b"]);
   blackjack.result = undefined;
   blackjack.turn = 0;
-  blackjack.dealer = [9, 4];
+  blackjack.states = ["playing", "playing"];
   blackjack.hands = [
     [9, 6],
     [0, 7],
   ];
-  blackjack.stock = [6];
-  assert.deepEqual(blackjack.view(0).center, [9, -1]);
+  assert.equal(blackjack.view(0).stats[1].cards, undefined);
   assert(blackjack.act(0, "stand"));
-  assert.deepEqual(blackjack.view(1).center, [9, -1]);
-  assert(blackjack.act(1, "stand"));
-  assert.deepEqual(blackjack.view(1).center, [9, 4, 6]);
   assert.equal(blackjack.view(1).stats[0].cards, undefined);
+  const snapshot = {
+    code: "ABC234",
+    game: "blackjack",
+    boardVersion: 1,
+    rev: 3,
+    me: 1,
+    host: 0,
+    players: [
+      { name: "a", online: true },
+      { name: "b", online: true },
+    ],
+    table: blackjack.view(1),
+  } satisfies Snapshot;
+  assert(blackjack.act(1, "stand"));
+  const result = blackjack.view(1);
+  assert.deepEqual(result.stats[0].cards, [9, 6]);
+  assert.deepEqual(result.stats[1].cards, [0, 7]);
+  const cue = between(snapshot, { ...snapshot, rev: 4, table: result });
+  assert.equal(cue?.finish, true);
+  assert.equal(cue?.reveal, true);
 
   const stud = new Stud(["a", "b", "c"]);
   stud.hands = [

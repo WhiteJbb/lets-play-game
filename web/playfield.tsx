@@ -7,7 +7,7 @@ import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import {
   Cup,
-  DealerScene,
+  BlackjackScene,
   DominoScene,
   GomokuScene,
   HeartScene,
@@ -314,7 +314,9 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
                   <MotionCard
                     value={c}
                     kind={
-                      cue?.reveal && c >= 0 && (j < 2 || j === 6)
+                      cue?.reveal &&
+                      c >= 0 &&
+                      (s.game === "blackjack" || j < 2 || j === 6)
                         ? "reveal"
                         : cue?.kind === "deal" &&
                             (!cue.street || j === visible.length - 1)
@@ -484,7 +486,7 @@ export function Playfield({
             capture={(node) => motion.capture(node, s.rev, "draw")}
           />
         )}
-        {t.dealer && <DealerScene {...props} />}
+        {t.blackjack && <BlackjackScene {...props} />}
         {t.heartTrick && <HeartScene {...props} />}
         {t.lanes && <SevenScene {...props} />}
         {t.stud && <StudScene {...props} />}

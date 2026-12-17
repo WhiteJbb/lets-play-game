@@ -97,7 +97,7 @@ test("a mobile guest can read end-to-end while another player takes a turn", asy
     await button(a, "주사위 굴리기").click();
     await expect(guest.locator(".fieldTop")).toContainText("2회 남음");
     await expect(
-      dialog.getByText("팝업을 읽는 동안에도 게임은 계속돼요."),
+      dialog.getByText("읽는 동안에도 게임은 계속돼요."),
     ).toBeVisible();
     const rev = await guest.locator("main.room").getAttribute("data-revision");
     await guest.screenshot({ path: info.outputPath("mobile-rulebook.png") });
