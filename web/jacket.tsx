@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { catalog, type Id } from "../shared/games.ts";
 import { Cover } from "./art.tsx";
 import "./jacket.css";
-import journeyCover from "./media/journey/journey-start.webp";
 // Eager URL imports put names in the JS manifest; images themselves are
 // requested only after each specific jacket enters the visible rail or modal.
 const photoFiles = import.meta.glob<string>("./media/editions/cover-*.webp", {
@@ -30,6 +29,14 @@ const editions: Record<string, [string, string]> = {
   journey: ["MILEPOST", "CITY JOURNEY"],
 };
 
+const coverNames: Partial<Record<Id, string>> = {
+  one: "cards",
+  oldmaid: "old-maid",
+  domino: "dominoes",
+  "world-trip": "world-trip-night",
+  journey: "journey-afternoon",
+};
+
 export function Jacket({
   game,
   allowPhoto = false,
@@ -40,20 +47,9 @@ export function Jacket({
   const ref = useRef<HTMLDivElement>(null);
   const [visible, showPhoto] = useState(false);
   const [loaded, photoLoaded] = useState(false);
-  const photoName =
-    game === "one"
-      ? "cards"
-      : game === "oldmaid"
-        ? "old-maid"
-        : game === "domino"
-          ? "dominoes"
-          : game === "world-trip"
-            ? "market"
-            : game;
-  const photo =
-    game === "journey"
-      ? journeyCover
-      : photoFiles[`./media/editions/cover-${photoName}.webp`];
+  const photoName = coverNames[game] ?? game;
+  const photo = photoFiles[`./media/editions/cover-${photoName}.webp`];
+  const campaignArt = game === "world-trip" || game === "journey";
   useEffect(() => {
     const box = ref.current;
     if (!box || !photo || !allowPhoto || visible) return;
@@ -93,8 +89,8 @@ export function Jacket({
           <img
             className="jacketPhoto"
             src={photo}
-            width={448}
-            height={448}
+            width={campaignArt ? 640 : 448}
+            height={campaignArt ? 427 : 448}
             alt=""
             decoding="async"
             loading="lazy"

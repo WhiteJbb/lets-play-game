@@ -30,12 +30,6 @@ body:has(.titleFrame) {
   padding-block: 10px;
   border-bottom: 1px solid var(--felt-lines);
 }
-.titleFrame > header .clubMark {
-  color: #f2dfb3;
-  border-color: #d6ac77;
-  outline-color: #d6ac77;
-  background: #4b3b2c;
-}
 .titleFrame > header .clubBrand strong {
   color: var(--ivory);
 }

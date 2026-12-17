@@ -38,10 +38,11 @@ header {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid #92596a;
-  color: #732e3a;
-  background: #f5ecdb;
-  outline: 1px solid #92596a;
+  /* The enamel brand badge keeps the same backing on every table. */
+  border: 1px solid #d6ac77;
+  color: #f2dfb3;
+  background: #4b3b2c;
+  outline: 1px solid #d6ac77;
   outline-offset: -4px;
   font:
     800 16px/1 Georgia,

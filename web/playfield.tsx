@@ -99,6 +99,7 @@ function Cards({
   canTry = false,
   hintSwitch,
   cardError,
+  compactMeta,
 }: {
   hand: number[];
   moves: Move[];
@@ -111,6 +112,7 @@ function Cards({
   canTry?: boolean;
   hintSwitch?: ReactNode;
   cardError?: string;
+  compactMeta?: boolean;
 }) {
   const playable = blind
     ? canTry
@@ -122,14 +124,19 @@ function Cards({
       data-dense={hand.length > 8}
       data-hand-size={hand.length}
     >
-      <p className="handCaption">
-        <strong>내 손패</strong>
-        <span>
-          {hand.length}장{playable ? " · 낼 카드 고르기" : ""}
-          {blind && !hintSwitch && " · 힌트 꺼짐"}
-        </span>
-        {hintSwitch}
-      </p>
+      {(!compactMeta || playable || (blind && !hintSwitch) || hintSwitch) && (
+        <p className="handCaption">
+          <strong>내 손패</strong>
+          <span>
+            {!compactMeta && hand.length + "장"}
+            {playable && (!compactMeta ? " · " : "") + "낼 카드 고르기"}
+            {blind &&
+              !hintSwitch &&
+              (!compactMeta || playable ? " · " : "") + "힌트 꺼짐"}
+          </span>
+          {hintSwitch}
+        </p>
+      )}
       {cardError && (
         <p className="cardHintError" role="alert">
           {cardError}
@@ -394,7 +401,11 @@ export function Playfield({
           {cardMode ? [...s.players[s.me].name][0] : "나"}
         </span>
         <strong>
-          {s.players[s.me].name}
+          {s.game === "one" ? (
+            <span className="oneSelfName">{s.players[s.me].name}</span>
+          ) : (
+            s.players[s.me].name
+          )}
           {cardMode && <i className="mySeatLabel">나</i>}
         </strong>
         <small>{t.stats[s.me].value}</small>
@@ -407,6 +418,7 @@ export function Playfield({
       {t.hand && (
         <Cards
           hand={t.hand}
+          compactMeta={s.game === "one"}
           moves={t.moves}
           move={move}
           locked={locked}

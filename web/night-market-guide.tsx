@@ -4,7 +4,7 @@ export default function NightGuide() {
   return (
     <div className="nightGuide">
       <div className="ruleObjective">
-        <strong>이렇게 이겨요</strong>
+        <strong>목표 전체</strong>
         <p>
           2–5명이 시작 현금 {won(nightRules.setup.cash)}으로 도시를 모아 최종
           순자산을 겨뤄요. 모든 원화는 게임용이에요.
