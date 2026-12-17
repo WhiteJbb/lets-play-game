@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
-import { catalog, ids } from "../shared/games.ts";
+import { catalog } from "../shared/games.ts";
 import type { Id } from "../shared/games.ts";
 import { books } from "./rulebook-content.ts";
 import { seats } from "./rules.tsx";
@@ -82,12 +82,6 @@ export default function Reader({
       <div className="rulePaper">
         <header className="ruleTitle">
           <div>
-            <p>
-              게임 방법{" "}
-              <span aria-hidden="true">
-                · {String(ids.indexOf(game) + 1).padStart(2, "0")}
-              </span>
-            </p>
             <h2 id={headingId}>{g.name}</h2>
             <span className="ruleCategory">
               {g.kind} · {seats(game)}
@@ -156,11 +150,7 @@ export default function Reader({
           )}
         </article>
         <footer className="ruleFooter">
-          <span>
-            {inPlay
-              ? "팝업을 읽는 동안에도 게임은 계속돼요."
-              : "TABLE NO. 5의 현재 플레이 기준"}
-          </span>
+          {inPlay && <span>읽는 동안에도 게임은 계속돼요.</span>}
           <button type="button" className="sheetAction" onClick={close}>
             {inPlay ? "테이블로 돌아가기" : "닫기"}
           </button>

@@ -7,7 +7,7 @@ const panes = [
   ["eights", ".switchEight"],
   ["sevens", ".sevenScene"],
   ["hearts", ".heartScene"],
-  ["blackjack", ".dealerScene"],
+  ["blackjack", ".blackjackScene"],
   ["stud", ".studScene"],
   ["oldmaid", ".maidStage"],
 ] as const satisfies [Id, string][];
@@ -89,7 +89,9 @@ test("seven card games show real playable cards without covering the hand at 144
           ).toHaveCount(1);
         } else if (id === "blackjack") {
           if (!(await table.locator(".winner").count()))
-            await expect(scene.locator('[aria-label="뒷면"]')).toHaveCount(1);
+            await expect(
+              table.locator(".tableSeats .card.back"),
+            ).not.toHaveCount(0);
         } else if (id === "stud") {
           await expect(scene.locator(".studKey")).toContainText("비공개");
           await expect(

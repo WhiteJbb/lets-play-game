@@ -30,6 +30,7 @@ import "./room-fullscreen.css";
 import "./waiting-room.css";
 import "./studio-tables.css";
 import "./session-stage.css";
+import "./club-surfaces.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
@@ -385,11 +386,7 @@ export function Room({
                     ? "자리를 채워 주세요"
                     : "테이블이 준비됐어요"}
               </h2>
-              <p>
-                {more > 0 && !solo
-                  ? "위의 초대 링크를 보내 친구를 불러요."
-                  : g.tag}
-              </p>
+              {more > 0 && !solo && <p>초대 링크를 보내 친구를 불러요.</p>}
               {mine && !solo && (
                 <label>
                   게임 변경

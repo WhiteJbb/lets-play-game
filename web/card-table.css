@@ -435,32 +435,6 @@
 }
 /* Blackjack and Stud get different focal points: the open hand/score or pot
    and street. Minimise the housing around the state they expose. */
-.roomStage .play[data-card-table] .dealerScene {
-  width: min(100%, 570px);
-  padding: 7px 7px 9px;
-}
-.roomStage .play[data-card-table] .dealerArch {
-  background: #1c362e;
-  inset: 2px 0 0;
-  border-width: 1px;
-  box-shadow:
-    inset 0 -4px #142f25,
-    inset 0 -5px #b29d767d;
-}
-.roomStage .play[data-card-table] .dealerPlaque {
-  min-height: 37px;
-  gap: 6px 12px;
-}
-.roomStage .play[data-card-table] .dealerScene .center {
-  gap: 7px;
-}
-.roomStage .play[data-card-table] .dealerScene .center .card {
-  width: clamp(51px, 14.5vw, 76px);
-}
-.roomStage .play[data-card-table] .dealerScene .dealerNote {
-  font-size: 11px;
-  color: var(--card-dim);
-}
 .roomStage .play[data-card-table] .studScene {
   width: min(100%, 575px);
   gap: 4px;

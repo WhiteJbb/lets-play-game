@@ -9,7 +9,7 @@ const games = {
   yacht: ".yachtStation",
   one: ".oneCircle",
   stud: ".studScene",
-  blackjack: ".dealerScene",
+  blackjack: ".blackjackScene",
   liar: ".liarScene",
   gomoku: ".gomokuScene",
   hearts: ".heartScene",
@@ -93,9 +93,11 @@ test("ten deliberately different scenes at desktop and portrait size, with real 
       } else if (id === "blackjack") {
         if ((await page.locator(".winner").count()) === 0) {
           await expect(
-            scene.locator(".center [aria-label='뒷면']"),
-          ).toHaveCount(1);
-          await expect(scene.locator(".dealerPlaque")).toContainText("공개");
+            page.locator(".tableSeats [aria-label='뒷면']").first(),
+          ).toBeVisible();
+          await expect(scene.locator(".blackjackScore")).toContainText(
+            "내 점수",
+          );
         }
       } else {
         await expect(

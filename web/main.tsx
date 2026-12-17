@@ -182,7 +182,6 @@ function Home({
           />
         </div>
         <div className="coverCopy">
-          <p className="titleKicker">친구랑 즐기는 테이블 게임</p>
           <h1 id="lobbyTitle" className="editionMark">
             <span>TABLE</span>
             <span className="editionNumber">
@@ -435,9 +434,7 @@ function App() {
           accountOpen={accountOpen}
         />
       )}
-      <footer>
-        TABLE NO. 5 <span>✦</span> 게임 칩과 점수는 판마다 새로 시작해요.
-      </footer>
+      <footer>칩과 점수는 판마다 초기화돼요.</footer>
     </div>
   );
 }

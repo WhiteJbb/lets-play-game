@@ -678,71 +678,68 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
 }
 function MaidBoard({ s, t, move, locked, cue, capture }: Props) {
   const draw = t.moves.length > 0;
-  const empty = t.stats.filter((seat) => seat.hidden === 0).length;
+  const target = t.maid && s.players[t.maid.target];
+  const count = t.maid?.count ?? 0;
   return (
     <section
       className="maidStage"
       aria-label="도둑잡기 뽑기대"
       data-open={draw}
     >
-      <header className="maidMarquee">
-        <span className="maidCrest" aria-hidden="true">
-          Q
-        </span>
-        <div>
-          <small>OLD MAID</small>
-          <strong>
-            {t.result
-              ? "마지막 한 장"
-              : draw
-                ? "한 장을 고르세요"
-                : s.players[t.turn].name + " 님이 고를 차례"}
-          </strong>
-        </div>
-        <span className="maidEscaped">
-          카드를 다 낸 사람 {empty}/{s.players.length}
-        </span>
-      </header>
-      <div className="maidPickBay" data-motion-anchor="deck">
-        {!draw && (
-          <div className="maidCurtain">
-            <span className="maidCardCase" aria-hidden="true">
-              {cue?.kind === "draw" ? (
-                <MotionCard value={-1} kind="draw" />
-              ) : (
-                <Card c={-1} />
-              )}
-              <Card c={-1} />
+      {!target ? (
+        <p className="maidEnd">마지막 한 장 · 조커</p>
+      ) : (
+        <>
+          <header className="maidMarquee">
+            <span className="maidCrest" aria-hidden="true">
+              {[...target.name][0]}
             </span>
-            <p>
-              {t.result ? "판이 끝났어요" : "뽑은 카드는 나만 볼 수 있어요."}
-            </p>
+            <div>
+              <strong>{target.name}의 손패</strong>
+              <small>{count}장</small>
+            </div>
+          </header>
+          <div className="maidPickBay" data-motion-anchor="deck">
+            <div
+              className="maidFan"
+              role="group"
+              aria-label={draw ? "뒷면 한 장 고르기" : "상대 손패 뒷면"}
+            >
+              {Array.from({ length: count }, (_, i) => {
+                const m = draw ? t.moves[i] : undefined;
+                const style = {
+                  "--ordinal": i,
+                  "--maid-tilt": ((i % 5) - 2) * 2.6 + "deg",
+                } as CSSProperties;
+                return m ? (
+                  <button
+                    disabled={locked}
+                    key={m.key}
+                    aria-label={m.label}
+                    onClick={(event) => {
+                      capture(event.currentTarget);
+                      move(m.key);
+                    }}
+                  >
+                    <span className="drawBack" style={style}>
+                      <Card c={-1} />
+                    </span>
+                    <small>{String(i + 1).padStart(2, "0")}</small>
+                  </button>
+                ) : (
+                  <span className="maidWatching" key={i} style={style}>
+                    {cue?.kind === "draw" && i === count - 1 ? (
+                      <MotionCard value={-1} kind="draw" />
+                    ) : (
+                      <Card c={-1} />
+                    )}
+                  </span>
+                );
+              })}
+            </div>
           </div>
-        )}
-        {draw && (
-          <div className="maidFan" role="group" aria-label="뒷면 한 장 고르기">
-            {t.moves.map((m, i) => (
-              <button
-                disabled={locked}
-                key={m.key}
-                aria-label={m.label}
-                onClick={(event) => {
-                  capture(event.currentTarget);
-                  move(m.key);
-                }}
-              >
-                <span
-                  className="drawBack"
-                  style={{ "--ordinal": i } as CSSProperties}
-                >
-                  <Card c={-1} />
-                </span>
-                <small>{String(i + 1).padStart(2, "0")}</small>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+        </>
+      )}
     </section>
   );
 }
