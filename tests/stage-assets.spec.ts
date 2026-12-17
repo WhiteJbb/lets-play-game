@@ -40,7 +40,9 @@ for (const width of [1440, 390]) {
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();
-      const game = page.locator(`.play[data-game="${id}"]`);
+      const game = page.locator(
+        id === "journey" ? ".journeyCityTable" : `.play[data-game="${id}"]`,
+      );
       await expect(game).toBeVisible();
       const painted = async () =>
         game.evaluate((node) => {
@@ -60,7 +62,7 @@ for (const width of [1440, 390]) {
         });
       if (untouched.has(id)) {
         await expect(
-          game.locator(id === "market" ? ".marketGame" : ".journeyBoard"),
+          game.locator(id === "market" ? ".marketGame" : ".journeyMapViewport"),
         ).toBeVisible();
         expect((await painted())?.source).toBe("");
         expect([...paths]).toEqual([...last]);

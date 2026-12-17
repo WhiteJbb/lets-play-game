@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Journey } from "../server/journey.ts";
-import { playerCounts } from "../shared/games.ts";
 import {
   JOURNEY_LAST,
   JOURNEY_YEARS,
@@ -22,7 +21,7 @@ const chooseFirst = (g: Journey) => {
 
 test("journey: branching, legal actions, private control and real delayed salaries", () => {
   const g = game(1, 2, 3, 4, 1, 2);
-  assert.deepEqual(playerCounts("journey"), [2, 3, 4, 5]);
+  assert.throws(() => new Journey(["가", "나", "다", "라", "마", "바"]));
   assert(!g.act(1, "origin:study"));
   assert(!g.act(0, "roll"));
   run(g, "origin:study");

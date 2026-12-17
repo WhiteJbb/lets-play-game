@@ -15,11 +15,13 @@ export function Rules({
   game,
   compact = false,
   inPlay = false,
+  legacyJourney = false,
   children,
 }: {
   game: Id;
   compact?: boolean;
   inPlay?: boolean;
+  legacyJourney?: boolean;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -58,7 +60,12 @@ export function Rules({
             </span>
           }
         >
-          <Reader game={game} inPlay={inPlay} close={close} />
+          <Reader
+            game={game}
+            inPlay={inPlay}
+            close={close}
+            legacyJourney={legacyJourney}
+          />
         </Suspense>
       )}
     </>

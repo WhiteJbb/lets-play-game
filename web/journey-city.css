@@ -1,0 +1,204 @@
+/* Journey-only real canvas; overlay pins use the same projected world points. */
+.journeyCity {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: clamp(275px, 42vh, 490px);
+  overflow: hidden;
+  background: #253c2f;
+}
+.journeyCity > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  border: 0;
+  background: #253c2f;
+  touch-action: pan-y;
+}
+.journeyCity .cityOverlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.journeyCity .cityOverlay > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: calc(var(--pin-x) - 50%) calc(var(--pin-y) - 50%);
+}
+.journeyCity .cityOverlay > [data-visible="false"] {
+  visibility: hidden;
+}
+.journeyCity :is(.cityRouteSign, .cityCarPin) {
+  pointer-events: auto;
+  white-space: nowrap;
+}
+.journeyCity .cityRouteSign {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  min-height: 42px;
+  padding: 4px 9px;
+  border-radius: 3px;
+  color: #503219;
+  background: #f3deb4;
+  border: 1px solid #7b5634;
+  border-bottom: 3px solid #986f4a;
+  box-shadow: 0 3px 4px #2c210c70;
+  line-height: 1.1;
+  z-index: 3;
+}
+.journeyCity .cityRouteSign[data-branch="B"] {
+  border-color: #567055;
+  background: #e2ecd3;
+  color: #273e2d;
+}
+.journeyCity .cityRouteSign strong {
+  font-size: 12px;
+  font-weight: 820;
+}
+.journeyCity .cityRouteSign small {
+  color: inherit;
+  font-size: 10px;
+  font-weight: 620;
+}
+.journeyCity
+  .cityRouteSign:not(:disabled):is(
+    :hover,
+    :focus-visible,
+    [data-highlight="true"]
+  ) {
+  outline: 2px solid #fff4ca;
+  outline-offset: 2px;
+  filter: brightness(1.05);
+}
+.journeyCity .cityRouteSign:disabled {
+  opacity: 0.71;
+}
+.journeyCity .cityCarPin {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 23px;
+  max-width: min(115px, 30cqw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  color: #f6edda;
+  background: #344339;
+  border: 1px solid #ece1bc93;
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 1.1;
+  box-shadow: 0 2px 2px #111d1880;
+  z-index: 4;
+}
+.journeyCity .cityCarPin:disabled {
+  opacity: 1;
+}
+.journeyCity .cityCarPin[data-active="true"] {
+  background: #4c3828;
+  border-color: #f2cc8a;
+}
+.journeyCity .cityCarPin[data-mine="true"] {
+  font-weight: 780;
+}
+.journeyCity .cityCarPin > i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+.journeyCity .cityCarPin:focus-visible {
+  outline: 2px solid #fff0b8;
+}
+.journeyCity :is(.cityStopLabel, .cityMapLabel) {
+  color: #f7efd8;
+  background: #33483aeb;
+  padding: 3px 7px;
+  border: 1px solid #e9d6ae80;
+  border-radius: 2px;
+  white-space: nowrap;
+  font-size: 10px;
+}
+.journeyCity .cityStopLabel {
+  background: #694c36;
+  font-size: 11px;
+}
+.journeyCity .cityPay {
+  padding: 3px 6px;
+  color: #513619;
+  background: #fff0c5;
+  border: 1px solid #ac854c;
+  border-radius: 3px;
+  font-weight: 820;
+  font-size: 13px;
+  z-index: 5;
+  white-space: nowrap;
+}
+.journeyCity :is(.cityLoading, .cityFallback) {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  min-width: 190px;
+  text-align: center;
+  color: #f2e4c5;
+  padding: 9px;
+}
+@media (max-width: 700px) {
+  .journeyCity {
+    min-height: clamp(225px, 37vh, 350px);
+  }
+  .journeyCity .cityRouteSign {
+    min-height: 37px;
+    padding-inline: 6px;
+  }
+  .journeyCity .cityRouteSign strong {
+    font-size: 11px;
+  }
+  .journeyCity .cityMapLabel {
+    font-size: 9px;
+    padding: 2px 3px;
+  }
+}
+
+.journeyCity .cityRouteSign[data-highlight="true"] {
+  z-index: 6;
+}
+.journeyCity .cityRouteTip {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 5px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(230px, 47cqw);
+  padding: 5px 8px;
+  background: #23362a;
+  color: #f4ead2;
+  border: 1px solid #aab28a;
+  border-radius: 3px;
+  box-shadow: 0 3px 8px #0e20193d;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+}
+.journeyCity .cityWorkshop {
+  z-index: 2;
+  max-width: 100px;
+  overflow: hidden;
+  padding: 2px 6px;
+  border: 1px solid #d4b987;
+  border-radius: 2px;
+  color: #fff1d4;
+  background: #53442fe8;
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

@@ -294,6 +294,7 @@ export function Room({
     <div
       ref={screen.ref}
       data-fullscreen={screen.mode}
+      data-journey-city={t?.journeyCity ? true : undefined}
       data-phase={t ? (t.result ? "result" : "playing") : "waiting"}
       className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
@@ -331,7 +332,13 @@ export function Room({
           </div>
         )}
         <div className="roomTools" role="group" aria-label="테이블 도구">
-          {t && <Rules game={game} inPlay={!!active} />}
+          {t && (
+            <Rules
+              game={game}
+              inPlay={!!active}
+              legacyJourney={!!t.journey && !t.journeyCity}
+            />
+          )}
           {mine && active && (
             <button
               type="button"
@@ -424,8 +431,18 @@ export function Room({
             board={board}
             hintSwitch={!t.result ? hintSwitch : undefined}
             cardError={cardError}
+            journeyFinish={
+              t.journeyCity && t.result
+                ? {
+                    next: mine ? start : undefined,
+                    nextDisabled: more > 0 || missing || locked,
+                    back: mine && !solo ? cancel : undefined,
+                  }
+                : undefined
+            }
             result={
-              t.result && (
+              t.result &&
+              !t.journeyCity && (
                 <MatchFinish
                   key={s.boardVersion}
                   s={s}

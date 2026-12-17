@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { MARKET_ROUNDS } from "../shared/market.ts";
 
 for (const width of [1440, 320]) {
-  test(`both campaign boards reach the same final-record UI at ${width}px`, async ({
+  test(`market board reaches the final-record UI at ${width}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: width === 320 ? 740 : 900 });
@@ -14,13 +14,6 @@ for (const width of [1440, 320]) {
         round: `${MARKET_ROUNDS} / ${MARKET_ROUNDS}`,
         finalLabel: "최종 자산",
         unit: /\d+칩/,
-      },
-      {
-        id: "journey",
-        board: ".journeyBoard",
-        round: "10년차, 총 10년",
-        finalLabel: "열 해의 최종 기록",
-        unit: /\d+점/,
       },
     ]) {
       await page.getByLabel("미리볼 게임").selectOption(game.id);
@@ -65,14 +58,6 @@ for (const width of [1440, 320]) {
               .allTextContents()
           ).sort(),
         ).toEqual(scores);
-      } else {
-        await expect(board.locator(".mileYear")).toHaveAttribute(
-          "aria-label",
-          game.round,
-        );
-        expect(scores).toContain(
-          await board.locator(".milePassport summary strong").innerText(),
-        );
       }
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),

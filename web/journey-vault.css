@@ -1,0 +1,203 @@
+.journeyVault {
+  width: min(770px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  overflow: auto;
+  padding: clamp(14px, 3vw, 28px);
+  color: #f4efe6;
+  background: #172823;
+  border: 1px solid #586b60;
+  border-radius: 10px;
+  font: 400 0.94rem/1.55 var(--type-utility, system-ui);
+  box-shadow: 0 16px 70px #0009;
+}
+.journeyVault::backdrop {
+  background: #081410ce;
+}
+.journeyVault > header,
+.journeyVault nav,
+.journeyVaultActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.journeyVault > header {
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.journeyVault :is(h2, h3) {
+  margin: 0 0 8px;
+  font-family: var(--type-print, serif);
+}
+.journeyVault nav {
+  margin-bottom: 14px;
+}
+.journeyVault button {
+  min-height: 42px;
+  color: #f4efe6;
+  background: #283d34;
+  border: 1px solid #697b6a;
+  padding: 7px 12px;
+  border-radius: 5px;
+  font: inherit;
+  cursor: pointer;
+}
+.journeyVault button[aria-pressed="true"] {
+  border-color: #f0d397;
+  background: #344b3d;
+  box-shadow: inset 0 -2px #f0d397;
+}
+.journeyVault button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.journeyVault button:focus-visible {
+  outline: 2px solid #f0d397;
+  outline-offset: 3px;
+}
+.journeyVaultLayout {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.82fr) minmax(240px, 1.15fr);
+  gap: 16px;
+  align-items: start;
+}
+.journeyVaultDeck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(114px, 1fr));
+  gap: 8px;
+  max-height: 340px;
+  overflow: auto;
+  padding: 4px;
+}
+.journeyVaultDeck button {
+  min-height: 105px;
+  display: grid;
+  text-align: left;
+  align-content: space-between;
+}
+.journeyVault small,
+.journeyVaultDeck span,
+.journeyVault dt {
+  color: #d2c7ae;
+}
+.journeyVaultFace {
+  padding: clamp(14px, 3vw, 23px);
+  border: 1px solid #7b8c76;
+  background: #23372d;
+  border-radius: 6px;
+}
+.journeyVault dl {
+  font-variant-numeric: tabular-nums;
+}
+.journeyVault dl div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  border-bottom: 1px solid #526856;
+  padding: 6px 0;
+}
+.journeyVault dd {
+  margin: 0;
+  text-align: right;
+}
+.journeyVaultSeats {
+  margin: 12px 0;
+  padding: 8px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(68px, 100px));
+  gap: 8px;
+  border-left: 3px solid #988d73;
+}
+.journeyVaultSeats li {
+  padding: 6px;
+  min-height: 46px;
+  display: grid;
+  justify-items: center;
+  background: #273d34;
+  border-radius: 5px;
+  font-size: 0.8rem;
+}
+.journeyVaultSeats i {
+  width: 0.9rem;
+  height: 0.95rem;
+  display: block;
+  border-radius: 55% 55% 35% 35%;
+  background: #dfc39c;
+}
+.journeyVaultSeats li[data-role="child"] i {
+  background: #cbe0bb;
+  transform: scale(0.75);
+}
+.journeyVaultSeats li[data-role="empty"] i {
+  background: transparent;
+  border: 1px dashed #aab7a1;
+}
+.journeyVaultPortrait {
+  max-width: 100%;
+  height: auto;
+}
+.journeyVaultLog {
+  padding-inline-start: 22px;
+}
+.journeyVaultEmpty {
+  color: #d2c7ae;
+  padding-block: 12px;
+}
+@media (max-width: 560px) {
+  .journeyVaultLayout {
+    grid-template-columns: 1fr;
+  }
+  .journeyVaultDeck {
+    max-height: 192px;
+  }
+}
+
+.journeySettlementCard {
+  margin-block: 6px;
+  border: 1px solid #697c68;
+  border-left: 3px solid #c7af75;
+  border-radius: 3px;
+  background: #2e4739;
+  overflow: hidden;
+}
+.journeySettlementCard > summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  color: #f3e0b2;
+}
+.journeySettlementCard > summary:focus-visible {
+  outline: 2px solid #f3d58d;
+  outline-offset: -2px;
+}
+.journeySettlementCard > div {
+  display: grid;
+  gap: 5px;
+  padding: 2px 10px 9px;
+}
+.journeySettlementCard[open] > div {
+  animation: journeyLedgerReveal 160ms ease-out both;
+}
+.journeySettlementCard p,
+.journeySettlementHand {
+  margin: 0;
+  font-size: 12px;
+}
+.journeySettlementCard p > b {
+  margin-left: 3px;
+}
+.journeySettlementHand {
+  color: #d2c7ae;
+  padding-block: 4px;
+}
+@keyframes journeyLedgerReveal {
+  from {
+    opacity: 0.55;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journeySettlementCard[open] > div {
+    animation: none;
+  }
+}

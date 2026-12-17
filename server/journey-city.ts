@@ -1,0 +1,871 @@
+import { Game, action, uniformInt } from "./core.ts";
+import type { Table } from "../shared/games.ts";
+import {
+  JOURNEY_CELLS,
+  JOURNEY_COSTS as cost,
+  JOURNEY_FORKS,
+  JOURNEY_START,
+  type JourneyCell,
+  type JourneyCityCard,
+  type JourneyCityPlayer,
+  type JourneyCityView,
+  type JourneyLane,
+  type JourneyMovement,
+  type JourneyPassenger,
+  type JourneyPending,
+} from "../shared/journey-city.ts";
+import {
+  JOURNEY_EVENTS,
+  JOURNEY_JOBS,
+  JOURNEY_HOMES,
+  JOURNEY_TEST_JOBS,
+  JOURNEY_TEST_HOMES,
+  JOURNEY_TEST_EVENTS,
+  type JourneyCondition,
+  type JourneyEffect,
+  type JourneyEvent,
+  type JourneyHome,
+  type JourneyJob,
+} from "../shared/journey-content.ts";
+
+type PrivateCard = Omit<JourneyCityCard, "useKey"> & {
+  ability?: "repair" | "career";
+  recommendedJobs?: string[];
+};
+type Place = { data: JourneyHome; card: PrivateCard };
+type Work = { data: JourneyJob; card: PrivateCard };
+type Investment = { type: "business" | "deposit" | "fund"; card: PrivateCard };
+type Player = JourneyCityPlayer & {
+  debt: number;
+  cards: PrivateCard[];
+  maidenSalary: boolean;
+  lived: Set<string>;
+  work?: Work;
+  place?: Place;
+  track?: "work" | "college";
+  raise: number;
+  nextRaise: number;
+  investment?: Investment;
+  bonus: number;
+  lastEvent?: string;
+};
+type Option = JourneyPending["options"][number] & { run: () => void };
+type Pending = Omit<JourneyPending, "options"> & { options: Option[] };
+type Controls = {
+  random?: (min: number, max: number) => number;
+  events?: readonly JourneyEvent[];
+  starter?: boolean;
+};
+const format = new Intl.NumberFormat("ko-KR");
+const n = (value: number) => format.format(value);
+
+export class JourneyCity extends Game {
+  readonly players: Player[];
+  private turnId = 1;
+  private serial = 0;
+  private pending?: Pending;
+  private movement?: JourneyMovement;
+  private shop?: { owner: number; cell: string };
+  private readonly rnd: NonNullable<Controls["random"]>;
+  private readonly events: readonly JourneyEvent[];
+  private deck: JourneyEvent[] = [];
+  private readonly starter: boolean;
+
+  constructor(names: string[], controls: Controls = {}) {
+    super(names);
+    if (names.length < 2 || names.length > 6)
+      throw new RangeError("Journey supports 2–6 seats");
+    this.rnd = controls.random ?? uniformInt;
+    this.starter = !!controls.starter;
+    this.events =
+      controls.events ?? (this.starter ? JOURNEY_TEST_EVENTS : JOURNEY_EVENTS);
+    this.deck = [...this.events];
+    this.players = names.map((_, seat) => ({
+      seat,
+      position: JOURNEY_START,
+      cash: cost.start,
+      salary: 0,
+      skill: 0,
+      memory: 0,
+      passengers: [
+        { id: `J-P${seat}-D`, role: "driver", seat: 0, eventId: JOURNEY_START },
+      ],
+      carSeats: 4,
+      retired: false,
+      handCount: 0,
+      branchHistory: [],
+      debt: 0,
+      cards: [],
+      maidenSalary: true,
+      lived: new Set(),
+      raise: 0,
+      nextRaise: 0,
+      bonus: 0,
+    }));
+    this.showFork(this.players[0], 1);
+  }
+
+  private rand(min: number, max: number) {
+    const value = this.rnd(min, max);
+    if (!Number.isInteger(value) || value < min || value >= max)
+      throw new RangeError("Journey server RNG returned out-of-range value");
+    return value;
+  }
+  private id(kind: string) {
+    return `J-${kind}-${++this.serial}`;
+  }
+  private active() {
+    return this.players[this.turn];
+  }
+  private loan(p: Player, amount: number) {
+    const loan = Math.max(
+      0,
+      Math.ceil((amount - p.cash) / cost.loanUnit) * cost.loanUnit,
+    );
+    return loan ? { loan, repay: (loan / cost.loanUnit) * cost.loanRepay } : {};
+  }
+  private money(p: Player, amount: number) {
+    const borrowed = this.loan(p, -amount).loan ?? 0;
+    p.debt += borrowed;
+    p.cash += borrowed + amount;
+  }
+  private record(
+    p: Player,
+    title: string,
+    description: string,
+    kind: JourneyCityCard["kind"],
+    opts: Partial<
+      Pick<
+        PrivateCard,
+        "zone" | "status" | "choice" | "amount" | "ability" | "definitionId"
+      >
+    > = {},
+  ) {
+    const card: PrivateCard = {
+      id: this.id("C"),
+      owner: p.seat,
+      definitionId: `keepsake:${title}`,
+      title,
+      description,
+      kind,
+      acquiredTurn: this.turnId,
+      cell: p.position,
+      zone: "album",
+      status: "applied",
+      ...opts,
+    };
+    p.cards.push(card);
+    return card;
+  }
+  private endTurn() {
+    if (this.players.every((p) => p.retired)) {
+      const best = Math.max(...this.players.map((p) => p.settlement!.net));
+      const winners = this.players.filter((p) => p.settlement!.net === best);
+      const names = winners.map((p) => this.names[p.seat]).join(" · ");
+      this.conclude(
+        this.players.map((p) => (p.settlement!.net === best ? "win" : "loss")),
+        names + (winners.length > 1 ? " 공동 우승!" : " 우승!"),
+      );
+      return;
+    }
+    this.pending = undefined;
+    for (let delta = 1; delta <= this.n; delta++) {
+      const seat = (this.turn + delta) % this.n;
+      if (this.players[seat].retired) continue;
+      this.turn = seat;
+      this.turnId++;
+      const p = this.active();
+      if (p.position === JOURNEY_START && !p.branchHistory.length)
+        this.showFork(p, 1);
+      return;
+    }
+  }
+  private choice(
+    p: Player,
+    kind: JourneyPending["kind"],
+    title: string,
+    options: Option[],
+    detail?: string,
+  ) {
+    this.pending = {
+      kind,
+      cell: p.position,
+      actor: p.seat,
+      title,
+      detail,
+      options,
+    };
+  }
+  private pick(
+    id: string,
+    label: string,
+    run: () => void,
+    extras: Partial<Omit<Option, "id" | "label" | "run" | "key">> = {},
+  ): Option {
+    return { id, key: "journeyPick:" + id, label, run, ...extras };
+  }
+  private showFork(p: Player, segment: number) {
+    const fork = JOURNEY_FORKS[segment - 1];
+    this.choice(
+      p,
+      "path",
+      JOURNEY_CELLS[p.position].label,
+      (["A", "B"] as const).map((lane) => {
+        const road = fork[lane];
+        const noInvestment = segment === 6 && p.cash < cost.invest;
+        const amount = noInvestment && lane === "A" ? 0 : road.cash;
+        return {
+          id: lane,
+          key: "journeyPath:" + lane,
+          label: road.label,
+          detail: noInvestment
+            ? lane === "A"
+              ? "예치할 현금이 부족해 거래 없이 통과해요."
+              : "투자하려면 현금 500만 원이 필요해요."
+            : road.description,
+          cash: amount,
+          skill:
+            segment === 2 && lane === "B"
+              ? 2
+              : segment === 4 && lane === "A"
+                ? 1
+                : undefined,
+          blocked: noInvestment && lane === "B",
+          ...(!noInvestment && segment !== 6 ? this.loan(p, -amount) : {}),
+          run: () => this.chooseFork(p, segment, lane, amount),
+        };
+      }),
+    );
+  }
+  private chooseFork(p: Player, j: number, lane: JourneyLane, amount: number) {
+    this.money(p, amount);
+    p.branchHistory.push({ segment: j, lane });
+    if (j === 1) {
+      p.track = lane === "A" ? "work" : "college";
+      p.salary = lane === "A" ? cost.workSalary : 0;
+      this.pending = undefined;
+      return;
+    }
+    if (j === 2 && lane === "B") {
+      p.skill += 2;
+      p.nextRaise = cost.raise;
+    }
+    if (j === 4 && lane === "A") {
+      p.skill++;
+      if (!this.shop) {
+        this.shop = { owner: p.seat, cell: "J4-C02" };
+        this.record(
+          p,
+          "동네 작업실",
+          "공통길에 내 가게를 열었어요.",
+          "keepsake",
+        );
+      } else {
+        this.money(p, cost.studioBonus);
+        this.record(p, "작업실 외주", "일감을 소개받았어요.", "keepsake", {
+          amount: cost.studioBonus,
+        });
+      }
+    }
+    if ((j === 5 && lane === "B") || (j === 6 && amount < 0)) {
+      const type = j === 5 ? "business" : lane === "A" ? "deposit" : "fund";
+      const title =
+        type === "business"
+          ? "창업 투자"
+          : type === "deposit"
+            ? "정기 예금"
+            : "지역 펀드";
+      p.investment = {
+        type,
+        card: this.record(
+          p,
+          title,
+          JOURNEY_FORKS[j - 1][lane].description,
+          "investment",
+          { definitionId: type, zone: "table", status: "active", amount },
+        ),
+      };
+    }
+    if (j === 7 && lane === "A") p.bonus = cost.stroll;
+    this.endTurn();
+  }
+  private allowed(
+    p: Player,
+    cond?: JourneyCondition,
+    segment = JOURNEY_CELLS[p.position].segment,
+  ) {
+    return (
+      !cond ||
+      ((!cond.segments || cond.segments.includes(segment)) &&
+        (!cond.jobTags ||
+          cond.jobTags.some((tag) => p.work?.data.tags.includes(tag))) &&
+        (cond.spouse === undefined ||
+          cond.spouse === p.passengers.some((r) => r.role === "spouse")) &&
+        (cond.children === undefined ||
+          p.passengers.filter((r) => r.role === "child").length >=
+            cond.children) &&
+        (cond.home === undefined || cond.home === !!p.place) &&
+        p.skill >= (cond.skill ?? 0) &&
+        p.memory >= (cond.memory ?? 0))
+    );
+  }
+  private eligibleJob(p: Player, job: JourneyJob) {
+    return (
+      job.track === p.track &&
+      p.skill >= (job.requires?.skill ?? 0) &&
+      p.memory >= (job.requires?.memory ?? 0) &&
+      JOURNEY_CELLS[p.position].segment >= (job.requires?.segment ?? 0)
+    );
+  }
+  private jobOptions(p: Player, recommendation?: PrivateCard) {
+    const eligible = (
+      this.starter && !recommendation ? JOURNEY_TEST_JOBS : JOURNEY_JOBS
+    ).filter((job) => this.eligibleJob(p, job) && job.id !== p.work?.data.id);
+    const jobs = recommendation?.recommendedJobs
+      ? recommendation.recommendedJobs.flatMap(
+          (id) => eligible.find((job) => job.id === id) ?? [],
+        )
+      : eligible.length > 2
+        ? [
+            eligible.splice(this.rand(0, eligible.length), 1)[0],
+            eligible[this.rand(0, eligible.length)],
+          ]
+        : eligible;
+    if (recommendation && !recommendation.recommendedJobs)
+      recommendation.recommendedJobs = jobs.map((job) => job.id);
+    const options = jobs.map((job) =>
+      this.pick(
+        job.id,
+        job.title,
+        () => {
+          if (p.work)
+            Object.assign(p.work.card, {
+              zone: "album",
+              status: "closed",
+              choice: "이전 직장",
+            });
+          p.salary = job.salary + p.raise;
+          p.job = { id: job.id, title: job.title };
+          p.work = {
+            data: job,
+            card: this.record(p, job.title, job.description, "job", {
+              definitionId: job.id,
+              zone: "table",
+              status: "active",
+              amount: p.salary,
+            }),
+          };
+          if (recommendation) {
+            Object.assign(recommendation, {
+              zone: "album",
+              status: "used",
+              choice: job.title,
+            });
+            this.pending = undefined;
+          } else this.showFork(p, 2);
+        },
+        {
+          detail: `${job.description} 다음 급여 ${n(job.salary + p.raise)}만 원.`,
+        },
+      ),
+    );
+    if (recommendation)
+      options.push(
+        this.pick("later", "추천서 보관", () => {
+          this.pending = undefined;
+        }),
+      );
+    this.choice(
+      p,
+      "job",
+      recommendation ? "이직 추천서" : "직업 선택",
+      options,
+    );
+  }
+  private housing(p: Player) {
+    const deck = [...(this.starter ? JOURNEY_TEST_HOMES : JOURNEY_HOMES)];
+    const a = deck.splice(this.rand(0, deck.length), 1)[0],
+      b = deck[this.rand(0, deck.length)];
+    const buy = (home: JourneyHome) =>
+      this.pick(
+        home.id,
+        home.title,
+        () => {
+          this.money(p, -home.price);
+          p.home = { id: home.id, title: home.title, sale: home.sale };
+          p.place = {
+            data: home,
+            card: this.record(
+              p,
+              home.title,
+              `은퇴 매각가 ${n(home.sale[0])} / ${n(home.sale[1])}만 원`,
+              "home",
+              {
+                definitionId: home.id,
+                zone: "table",
+                status: "active",
+                amount: -home.price,
+              },
+            ),
+          };
+          this.showFork(p, 4);
+        },
+        {
+          cash: -home.price,
+          detail: `가격 ${n(home.price)}만 원 · 매각가 ${n(home.sale[0])} 또는 ${n(home.sale[1])}만 원 (각 50%)`,
+          ...this.loan(p, home.price),
+        },
+      );
+    this.choice(p, "home", "주택 박람회", [
+      buy(a),
+      buy(b),
+      this.pick("skip", "집을 사지 않기", () => this.showFork(p, 4)),
+    ]);
+  }
+  private closeInvestment(p: Player) {
+    if (!p.investment) return;
+    const { type, card } = p.investment;
+    const amount =
+      type === "business"
+        ? this.rand(0, 10) < (p.skill >= 2 ? 6 : 5)
+          ? cost.businessReturn
+          : 0
+        : type === "deposit"
+          ? cost.depositReturn
+          : this.rand(0, 2)
+            ? cost.fundHigh
+            : cost.fundLow;
+    this.money(p, amount);
+    Object.assign(card, {
+      amount,
+      choice: "이미 현금 반영",
+      status: "closed",
+      zone: "album",
+    });
+    this.note = `${this.names[p.seat]} · ${card.title} 회수 ${n(amount)}만 원`;
+    delete p.investment;
+  }
+  private addCue(
+    cell: string,
+    kind: JourneyMovement["cues"][number]["kind"],
+    data: { amount?: number; passenger?: JourneyPassenger } = {},
+  ) {
+    this.movement?.cues.push({
+      id: this.id("FX"),
+      cell,
+      step: this.movement.path.length,
+      kind,
+      ...data,
+    });
+  }
+  private board(p: Player, role: "spouse" | "child", eventId: string) {
+    const rider: JourneyPassenger = {
+      id: this.id("P"),
+      role,
+      eventId,
+      seat:
+        role === "spouse"
+          ? 1
+          : 2 + p.passengers.filter((r) => r.role === "child").length,
+    };
+    p.passengers.push(rider);
+    p.carSeats = rider.seat >= 4 ? 6 : p.carSeats;
+    this.addCue(p.position, "board", { passenger: rider });
+  }
+  private pass(p: Player, cell: JourneyCell) {
+    if (p.lived.has(cell.id)) return;
+    p.lived.add(cell.id);
+    if (cell.effects.includes("salary") && p.salary) {
+      this.money(p, p.salary);
+      this.addCue(cell.id, "salary", { amount: p.salary });
+      this.note = `${this.names[p.seat]} · 급여 ${n(p.salary)}만 원`;
+      if (p.maidenSalary) {
+        p.maidenSalary = false;
+        this.record(p, "첫 월급", "처음으로 급여를 받았어요.", "keepsake", {
+          amount: p.salary,
+        });
+      }
+    }
+    if (cell.effects.includes("spouse")) {
+      const card = this.record(
+        p,
+        "결혼",
+        "예식장부터 두 사람이 함께 달려요.",
+        "keepsake",
+      );
+      this.board(p, "spouse", card.id);
+    }
+    if (cell.effects.includes("baby")) {
+      p.memory += 2;
+      const card = this.record(
+        p,
+        "아기가 태어났어요",
+        "빈 뒷좌석에 아이가 탔어요. 추억 +2.",
+        "keepsake",
+      );
+      this.board(p, "child", card.id);
+    }
+  }
+  private roll(p: Player) {
+    const roll = this.rand(1, 11),
+      from = p.position;
+    this.movement = {
+      id: ++this.serial,
+      actor: p.seat,
+      roll,
+      from,
+      path: [],
+      cues: [],
+    };
+    this.note = `${this.names[p.seat]} · ${roll}칸`;
+    for (let step = 1; step <= roll; step++) {
+      const current = JOURNEY_CELLS[p.position];
+      const selected = p.branchHistory.at(-1)?.lane;
+      const next =
+        current.next.length === 2
+          ? current.next[selected === "B" ? 1 : 0]
+          : current.next[0];
+      if (!next) throw new Error("Missing Journey road from " + current.id);
+      const cell = JOURNEY_CELLS[next];
+      p.position = next;
+      this.movement.path.push(next);
+      this.pass(p, cell);
+      if (cell.effects.includes("retire")) {
+        this.addCue(cell.id, "retire");
+        this.retire(p);
+        return;
+      }
+      if (cell.effects.includes("stop")) {
+        this.addCue(cell.id, "stop");
+        if (p.nextRaise) {
+          p.raise += p.nextRaise;
+          p.salary += p.nextRaise;
+          p.nextRaise = 0;
+          if (p.work) p.work.card.amount = p.salary;
+        }
+        if (cell.segment === 1) {
+          if (p.track === "college") {
+            p.salary = cost.collegeSalary;
+            this.record(
+              p,
+              "졸업",
+              "첫 출근 광장에서 전문직을 골라요.",
+              "keepsake",
+            );
+          }
+          this.jobOptions(p);
+        } else if (cell.segment === 3) this.housing(p);
+        else {
+          if (cell.segment === 5 || cell.segment === 6) this.closeInvestment(p);
+          this.showFork(p, cell.segment + 1);
+        }
+        return;
+      }
+    }
+    this.arrive(p, JOURNEY_CELLS[p.position]);
+  }
+  private arrive(p: Player, cell: JourneyCell) {
+    if (cell.effects.includes("twins")) {
+      this.choice(p, "twins", "쌍둥이 소식", [
+        this.pick(
+          "welcome",
+          "두 아이 맞이하기",
+          () => {
+            this.money(p, -cost.twins);
+            const card = this.record(
+              p,
+              "쌍둥이",
+              "두 아이가 차례로 뒷좌석에 탔어요.",
+              "keepsake",
+              { amount: -cost.twins },
+            );
+            this.board(p, "child", card.id);
+            this.board(p, "child", card.id);
+            this.endTurn();
+          },
+          { detail: "200만 원", ...this.loan(p, cost.twins) },
+        ),
+        this.pick("stay", "지금 그대로", () => this.endTurn()),
+      ]);
+      return;
+    }
+    const shop = this.shop;
+    if (cell.effects.includes("shop") && shop && shop.owner !== p.seat) {
+      const owner = this.players[shop.owner],
+        free = owner.retired;
+      this.choice(p, "shop", `${this.names[shop.owner]} 님의 사진관`, [
+        this.pick(
+          "photo",
+          free
+            ? "무료 기념 촬영 · 추억 1"
+            : "단체 사진 찍기 · 100만 원 · 추억 2",
+          () => {
+            if (!free) {
+              this.money(p, -cost.visit);
+              this.money(owner, cost.visit);
+            }
+            p.memory += free ? 1 : 2;
+            this.record(
+              p,
+              "동네 사진관",
+              "친구의 사진관에서 기념사진을 남겼어요.",
+              "keepsake",
+              { amount: free ? 0 : -cost.visit },
+            );
+            this.endTurn();
+          },
+          free ? {} : this.loan(p, cost.visit),
+        ),
+        this.pick("pass", "그냥 지나가기", () => this.endTurn()),
+      ]);
+      return;
+    }
+    if (cell.effects.includes("event") && this.events.length) {
+      const event =
+        cell.id === "J7-B09"
+          ? this.events.find((item) => item.id === "repair-bill")
+          : this.drawEvent(p);
+      if (event) {
+        this.applyEvent(p, event);
+        return;
+      }
+    }
+    this.endTurn();
+  }
+  private drawEvent(p: Player) {
+    const eligible = (event: JourneyEvent) =>
+      event.id !== p.lastEvent && this.allowed(p, event.condition);
+    // This playthrough's eligible cards circulate; cards already earned by
+    // players remain separate owned instances even if a definition is redrawn.
+    if (!this.deck.some(eligible)) {
+      this.deck = [...this.events];
+    }
+    const choices = this.deck.filter(eligible);
+    if (!choices.length) return;
+    const event = choices[this.rand(0, choices.length)];
+    this.deck.splice(this.deck.indexOf(event), 1);
+    return event;
+  }
+  private effects(p: Player, effect: JourneyEffect) {
+    this.money(p, effect.cash ?? 0);
+    p.skill += effect.skill ?? 0;
+    p.memory += effect.memory ?? 0;
+  }
+  private applyEvent(p: Player, event: JourneyEvent) {
+    p.lastEvent = event.id;
+    if (event.mode === "held") {
+      this.record(p, event.title, event.description, "event", {
+        zone: "hand",
+        status: "stored",
+        ability: event.ability,
+        definitionId: event.id,
+      });
+      this.endTurn();
+      return;
+    }
+    const card = this.record(p, event.title, event.description, "event", {
+      definitionId: event.id,
+      zone: "album",
+      status: "active",
+    });
+    const finish = (effect: JourneyEffect, choice?: string) => {
+      this.effects(p, effect);
+      Object.assign(card, {
+        status: "applied",
+        amount: effect.cash ?? 0,
+        choice,
+      });
+      this.endTurn();
+    };
+    if (event.mode === "immediate" && event.effect.repair) {
+      const repair = p.cards.find(
+        (c) => c.zone === "hand" && c.ability === "repair",
+      );
+      if (repair) {
+        this.choice(
+          p,
+          "repair",
+          event.title,
+          [
+            this.pick("use", "보장권 사용 · 지출 0", () => {
+              Object.assign(repair, {
+                zone: "album",
+                status: "used",
+                choice: event.title,
+              });
+              finish({}, "보장권 사용");
+            }),
+            this.pick(
+              "pay",
+              "300 내고 카드 보관",
+              () => finish({ cash: -cost.repair }, "보장권 보관"),
+              this.loan(p, cost.repair),
+            ),
+          ],
+          event.description,
+        );
+        return;
+      }
+      finish({ cash: -cost.repair });
+      return;
+    }
+    if (event.mode === "immediate") {
+      finish(event.effect);
+      return;
+    }
+    const options = event.options.map((opt) =>
+      this.pick(opt.id, opt.label, () => finish(opt.effect, opt.label), {
+        blocked: !this.allowed(p, opt.require),
+        cash: opt.effect.cash,
+        skill: opt.effect.skill,
+        memory: opt.effect.memory,
+        ...this.loan(p, -(opt.effect.cash ?? 0)),
+      }),
+    );
+    if (!options.some((opt) => !opt.blocked)) {
+      finish({}, "가능한 선택 없음");
+      return;
+    }
+    this.choice(p, "event", event.title, options, event.description);
+  }
+  private retire(p: Player) {
+    if (p.retired) return;
+    const cash = p.cash,
+      homeSale = p.place ? p.place.data.sale[this.rand(0, 2)] : 0;
+    const debt = (p.debt / cost.loanUnit) * cost.loanRepay;
+    const bonus = p.bonus;
+    p.retired = true;
+    p.settlement = {
+      cash,
+      homeSale,
+      bonus,
+      debt,
+      net: cash + homeSale + bonus - debt,
+    };
+    if (p.place)
+      Object.assign(p.place.card, {
+        status: "closed",
+        zone: "album",
+        choice: "은퇴 매각",
+        amount: homeSale,
+      });
+    if (bonus)
+      this.record(p, "은퇴 산책", "산책로 완주 보상", "keepsake", {
+        amount: bonus,
+      });
+    p.representative = p.cards
+      .filter(
+        (c) =>
+          c.kind === "keepsake" || (c.kind === "event" && c.zone === "album"),
+      )
+      .slice(-3)
+      .map(({ title, cell }) => ({ title, cell }));
+    this.endTurn();
+  }
+  legal() {
+    if (this.result) return [];
+    const p = this.active();
+    if (this.pending)
+      return this.pending.options
+        .filter((opt) => !opt.blocked)
+        .map((opt) => action(opt.key, opt.label, opt.run));
+    return [
+      action("journeyRoll", "회전판 돌리기", () => this.roll(p)),
+      ...p.cards
+        .filter((c) => c.zone === "hand" && c.ability === "career" && p.work)
+        .map((c) =>
+          action("journeyUse:" + c.id, c.title + " 사용", () =>
+            this.jobOptions(p, c),
+          ),
+        ),
+    ];
+  }
+  display(me: number): Omit<Table, "moves" | "turn" | "cue"> {
+    const own = this.players[me],
+      pending = this.pending;
+    const acting = this.turn === me && !this.result;
+    const view: JourneyCityView = {
+      version: 2,
+      shop: this.shop ? { ...this.shop } : undefined,
+      debt: own?.debt,
+      players: this.players.map((p) => {
+        const {
+          seat,
+          position,
+          cash,
+          salary,
+          skill,
+          memory,
+          job,
+          home,
+          passengers,
+          carSeats,
+          retired,
+          branchHistory,
+        } = p;
+        return {
+          seat,
+          position,
+          cash,
+          salary,
+          skill,
+          memory,
+          job,
+          home,
+          passengers: passengers.map((r) => ({ ...r })),
+          carSeats,
+          retired,
+          branchHistory: branchHistory.map((b) => ({ ...b })),
+          handCount: p.cards.filter((c) => c.zone === "hand").length,
+          settlement:
+            p.settlement && (this.result || seat === me)
+              ? { ...p.settlement }
+              : undefined,
+          representative: this.result ? p.representative : undefined,
+        };
+      }),
+      cards:
+        own?.cards.map(
+          ({ ability, recommendedJobs: _recommendedJobs, ...c }) => ({
+            ...c,
+            useKey:
+              acting &&
+              !pending &&
+              c.zone === "hand" &&
+              ability === "career" &&
+              own.work
+                ? "journeyUse:" + c.id
+                : undefined,
+          }),
+        ) ?? [],
+      movement: this.movement ? structuredClone(this.movement) : undefined,
+      pending: pending
+        ? {
+            kind: pending.kind,
+            actor: pending.actor,
+            cell: pending.cell,
+            title:
+              pending.actor === me || pending.kind === "path"
+                ? pending.title
+                : "선택 중",
+            detail: pending.actor === me ? pending.detail : undefined,
+            options:
+              pending.actor === me
+                ? pending.options.map(({ run, ...opt }) => ({ ...opt }))
+                : [],
+          }
+        : undefined,
+    };
+    return {
+      journeyCity: view,
+      headline: this.result
+        ? "등대 마을 정산"
+        : this.pending?.kind === "path"
+          ? JOURNEY_CELLS[this.active().position].label
+          : "인생 여정",
+      stats: this.stats((i) => ({
+        value: `${n((this.result || i === me ? this.players[i].settlement?.net : undefined) ?? this.players[i].cash)}만 원`,
+      })),
+    };
+  }
+}

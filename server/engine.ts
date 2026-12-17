@@ -8,10 +8,10 @@ import { ChessTable } from "./chess.ts";
 import { Janggi } from "./janggi.ts";
 import { Yut } from "./yut.ts";
 import { OldMaid } from "./oldmaid.ts";
-import { Journey } from "./journey.ts";
+import { JourneyCity } from "./journey-city.ts";
 import { Market } from "./market.ts";
 export const start: Record<Id, (names: string[]) => Game> = {
-  journey: (n) => new Journey(n),
+  journey: (n) => new JourneyCity(n),
   yut: (n) => new Yut(n),
   market: (n) => new Market(n),
   oldmaid: (n) => new OldMaid(n),
