@@ -6,8 +6,9 @@ import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { start } from "../server/engine.ts";
 import type { Game } from "../server/core.ts";
 import { total } from "../server/cards.ts";
-import { Pips } from "./art.tsx";
-import type { RoomViewProps } from "./main.tsx";
+import { Brand } from "./brand.tsx";
+import { Card } from "./cards-art.tsx";
+import type { RoomViewProps } from "./room.tsx";
 import "./debug.css";
 
 const names = ["민트", "망고", "누리", "모카", "여울", "유자"];
@@ -29,7 +30,13 @@ function sampleMove(game: Id, board: Game) {
   return table.moves[0];
 }
 
-type Model = { game: Id; count: number; board?: Game; rev: number };
+type Model = {
+  game: Id;
+  count: number;
+  board?: Game;
+  rev: number;
+  boardVersion?: number;
+};
 export function Debug({
   RoomView,
 }: {
@@ -54,6 +61,7 @@ export function Debug({
     host: 0,
     players: roster.map((name) => ({ name, online: true })),
     table: board?.view(me),
+    boardVersion: model.boardVersion,
   };
 
   useEffect(() => {
@@ -83,7 +91,12 @@ export function Debug({
   }
   function newGame() {
     message("");
-    setModel({ ...model, board: start[game](roster), rev: rev + 1 });
+    setModel({
+      ...model,
+      board: start[game](roster),
+      rev: rev + 1,
+      boardVersion: rev + 1,
+    });
   }
   function back() {
     message("");
@@ -113,12 +126,7 @@ export function Debug({
   return (
     <div className="frame soloFrame">
       <header>
-        <div className="brand">
-          <i>
-            <Pips num={3} />
-          </i>
-          한판
-        </div>
+        <Brand />
         <span className="soloBadge">
           <FlaskConical size={16} />
           개발용
@@ -222,6 +230,14 @@ export function Debug({
         </div>
       </section>
       <RoomView s={snapshot} send={send} locked={false} solo />
+      <details className="panel cardCatalogue">
+        <summary>테스트용 카드 52장 보기</summary>
+        <div>
+          {Array.from({ length: 52 }, (_, c) => (
+            <Card key={c} c={c} />
+          ))}
+        </div>
+      </details>
       <footer>
         개발 전용 <span>✦</span> 이 탭을 새로고침하면 미리보기가 초기화돼요.
       </footer>

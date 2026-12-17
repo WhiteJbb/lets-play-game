@@ -23,6 +23,7 @@ interface Room {
   host: Player;
   players: Player[];
   board?: Game;
+  boardVersion?: number;
   notice?: string;
   match?: { id: string; users: (number | undefined)[]; saved: boolean };
 }
@@ -78,7 +79,7 @@ export function rooms(
     if (!completed.players.length) return;
     match.saved = persist(completed);
     if (!match.saved) {
-      console.error("한판: 전적 저장 실패, 재시도 예정");
+      console.error("TABLE NO. 5: 전적 저장 실패, 재시도 예정");
       pending.set(match.id, { record: completed, room: r });
     }
   };
@@ -98,6 +99,7 @@ export function rooms(
           host: r.players.indexOf(r.host),
           players,
           table: r.board?.view(me),
+          boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
           record:
             r.match?.users[me] !== undefined && outcome
@@ -319,6 +321,7 @@ export function rooms(
                 "로그인이 만료된 친구가 있어요. 다시 접속하면 시작해 주세요.",
               );
             r.board = start[r.game](r.players.map((p) => p.name));
+            r.boardVersion = r.rev + 1;
             r.match = { id: randomUUID(), users, saved: false };
             break;
           }
@@ -362,7 +365,7 @@ export function rooms(
       try {
         reply = handle(m);
       } catch {
-        console.error("한판: 방 요청 처리 실패");
+        console.error("TABLE NO. 5: 방 요청 처리 실패");
         reply = fail("서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
       }
       ack(reply);

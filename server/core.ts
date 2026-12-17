@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { Outcome } from "../shared/account.ts";
-import type { Table, Stat } from "../shared/games.ts";
+import type { Table, Stat, TableCue, CueKind } from "../shared/games.ts";
 
 export type Action = { key: string; label: string; run: () => void };
 export const action = (
@@ -22,7 +22,23 @@ export const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 export const val = (c: number) => (c % 13 || 13) + 1;
 // Legal moves and the public representation of those moves come from one list.
 // Internal game state, callbacks and opponent hands are never serialized.
+const moveCue: Record<string, CueKind> = {
+  card: "play",
+  draw: "draw",
+  hit: "draw",
+  roll: "roll",
+  again: "roll",
+  keep: "keep",
+  score: "score",
+  put: "place",
+  tile: "place",
+  doubt: "reveal",
+  raise: "chip",
+  call: "chip",
+  fold: "turn",
+};
 export abstract class Game {
+  cue: TableCue = { index: 0, kind: "deal" };
   names: string[];
   turn = 0;
   result?: string;
@@ -65,7 +81,7 @@ export abstract class Game {
     return this.names.map((name, i) => ({ name, ...f(i) }));
   }
   abstract legal(): Action[];
-  abstract display(me: number): Omit<Table, "moves" | "turn">;
+  abstract display(me: number): Omit<Table, "moves" | "turn" | "cue">;
   view(me: number): Table {
     const moves =
       this.turn === me && !this.result
@@ -74,6 +90,7 @@ export abstract class Game {
     return {
       ...this.display(me),
       note: this.note,
+      cue: this.cue,
       turn: this.turn,
       result: this.result,
       moves,
@@ -84,6 +101,15 @@ export abstract class Game {
     const a = this.legal().find((a) => a.key === key);
     if (!a) return false;
     a.run();
+    const kind = moveCue[key.split(":", 1)[0]] ?? "turn";
+    this.cue = {
+      index: this.cue.index + 1,
+      actor: me,
+      kind,
+      ...(key.startsWith("tile:") && {
+        side: key.endsWith(":left") ? "left" : "right",
+      }),
+    };
     return true;
   }
 }

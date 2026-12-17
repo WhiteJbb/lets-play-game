@@ -1,4 +1,4 @@
-# 한판 · lets-play-game
+# TABLE NO. 5 · lets-play-game
 
 친구에게 링크를 보내고 같은 방에서 즐기는 한국어 웹 테이블 게임. 계정만 방을 만들 수 있고, 게스트는 **닉네임과 방 코드**로 참여해 플레이할 수 있습니다. 계정으로 입장하면 전적과 활동 티어가 저장됩니다. PC와 스마트폰 세로 화면에서 동작하며, 모든 그림은 CSS와 SVG로 그립니다.
 
@@ -68,6 +68,13 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 - HTTPS를 종료하는 프록시를 두면 `TRUST_PROXY`에 **실제 프록시의 IP 또는 전용 서브넷**(같은 호스트의 루프백 연결이면 `loopback`)만 지정하세요. 프록시가 `Host`를 원래 값으로 전달하고, 클라이언트가 보낸 `X-Forwarded-For` 및 `X-Forwarded-Proto`를 덮어써서 실제 클라이언트 IP와 `https`를 전달해야 합니다. WebSocket 업그레이드와 `/socket.io/` 폴링도 같은 원본에 전달하세요. 앱의 직접 접속 포트는 방화벽이나 Docker 내부 네트워크로 막고, 공개 프록시를 우회할 수 없게 설정하세요.
 - Node 기본 DB는 `./data/hanpan.sqlite`이며 `DB_PATH`로 바꿀 수 있습니다. Compose는 `hanpan-data`라는 이름의 볼륨에 저장합니다. 최초 실행에서 DB 스키마가 자동 적용되며, 일반 재시작이나 `docker compose down` 후에도 계정·전적은 유지됩니다. **`docker compose down -v`는 데이터를 지웁니다.** 백업은 SQLite 온라인 백업을 사용하거나 서버를 내리고 DB가 들어 있는 디렉터리 전체(DB와 WAL 포함)를 복사하세요.
 - 비밀번호는 계정별 솔트를 적용한 scrypt로 해시하고, 세션은 14일 만료이며 HTTPS에서는 Secure·HttpOnly·SameSite 쿠키를 사용합니다. 로그인할 때 현재 브라우저의 이전 세션은 교체되고, 로그아웃하면 서버에서 해당 세션을 제거합니다. 로그인 시도는 서버에서 제한합니다.
+
+## 테이블 UI와 효과음
+
+- 플레이어의 실제 공개 정보만 그림으로 보여요. 상대의 비공개 카드는 장수만큼 뒷면으로 표시하며, 세븐 카드 스터드의 공개 패와 블랙잭 딜러의 공개 패는 별도로 드러납니다.
+- 52장 표준 카드의 무늬·인덱스·그림패를 자체 SVG로 그렸습니다. 디자인 참고: [Nintendo 51 Worldwide Games](https://www.nintendo.com/ph/switch/as7t/index.html), [Board Game Arena Hearts](https://w.boardgamearena.com/gamepanel?game=hearts), [PokerStars 테이블 표시 옵션](https://www.pokerstars.com/help/articles/table-appearance-feature/232149/). 다른 게임의 에셋을 사용하지 않습니다.
+- 테이블의 스피커 아이콘으로 효과음을 켜거나 끄세요. 새 탭에서는 소리가 먼저 재생되지 않으며 켜 둔 경우에도 게임 화면에 직접 입력한 뒤에만 재생됩니다. 시스템의 동작 줄이기 설정도 따릅니다.
+- 배포 버전은 로비의 첫 화면을 HTML로 먼저 띄우고 방 테이블·계정 창은 필요할 때 불러옵니다. 효과음도 요청 시에만 생성하며 외부 음원이나 폰트를 내려받지 않습니다.
 
 ## 게임과 하우스 룰
 

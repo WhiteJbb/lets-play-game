@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
-import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import type { Request, Snapshot, Reply, Up, Down } from "../shared/games.ts";
 
-const socket: Socket<Down, Up> = io({ autoConnect: false });
+export type LiveSnapshot = Snapshot & { silent?: boolean };
+let socket: Socket<Down, Up> | undefined;
+let pending: Promise<Socket<Down, Up>> | undefined;
+const getSocket = () =>
+  (pending ??= import("socket.io-client")
+    .then(({ io }) => (socket = io({ autoConnect: false })))
+    .catch((error) => {
+      pending = undefined;
+      throw error;
+    }));
+
 const cache = "hanpan.seat";
+const updateTitle = (text: string) => {
+  document.title = text;
+};
 export const invite = () =>
   new URLSearchParams(location.search).get("room")?.toUpperCase();
-export const renewRoomSession = () => socket.disconnect().connect();
-const title = () => document.querySelector("title")!;
+export const renewRoomSession = () => socket?.disconnect().connect();
 export function useSession() {
-  const [state, setState] = useState<Snapshot>();
+  const [state, setState] = useState<LiveSnapshot>();
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -19,10 +30,10 @@ export function useSession() {
     setState(undefined);
     setError(reason);
     history.replaceState(null, "", location.pathname);
-    title().textContent = "한판 · 친구들과 즐기는 테이블 게임";
+    updateTitle("TABLE NO. 5 · 친구들과 즐기는 테이블 게임");
   }
   function request(msg: Request) {
-    if (!socket.connected || busy) return;
+    if (!socket?.connected || busy) return;
     setError("");
     setBusy(true);
     const rev = state?.rev;
@@ -32,7 +43,7 @@ export function useSession() {
         setBusy(false);
         if (err) {
           setError("연결이 지연돼요. 상태를 다시 맞추는 중입니다.");
-          socket.disconnect().connect();
+          socket?.disconnect().connect();
           return;
         }
         if (reply.error) {
@@ -57,36 +68,61 @@ export function useSession() {
     setError(reason);
   }
   useEffect(() => {
-    socket.on("state", (s) => {
-      setState(s);
-      setError("");
-      title().textContent =
-        (s.table?.turn === s.me && !s.table.result ? "내 차례! · " : "") +
-        "한판 " +
-        s.code;
+    let cancelled = false;
+    let first = true;
+    let current: typeof socket;
+    // The lobby paints before downloading the realtime client, but invitation
+    // links and sign-in use the same connection once it is available.
+    const paint = window.requestAnimationFrame(() => {
+      void getSocket()
+        .then((live) => {
+          if (cancelled) return;
+          current = live;
+          live.on("state", (s) => {
+            setState({ ...s, silent: first });
+            first = false;
+            setError("");
+            updateTitle(
+              (s.table?.turn === s.me && !s.table.result ? "내 차례! · " : "") +
+                "TABLE NO. 5 · " +
+                s.code,
+            );
+          });
+          live.on("gone", (reason) => clear(reason));
+          live.on("reauth", reauth);
+          live.on("connect", () => {
+            first = true;
+            setOnline(true);
+            setBusy(false);
+            const code = invite();
+            try {
+              const saved = JSON.parse(sessionStorage.getItem(cache) ?? "null");
+              if (saved && (!code || code === saved.code))
+                request({
+                  kind: "resume",
+                  code: saved.code,
+                  token: saved.token,
+                });
+            } catch {
+              sessionStorage.removeItem(cache);
+            }
+          });
+          live.on("disconnect", () => {
+            first = true;
+            setOnline(false);
+            setBusy(false);
+          });
+          live.connect();
+        })
+        .catch(() => {
+          if (!cancelled)
+            setError("연결을 시작하지 못했어요. 페이지를 새로고침해 주세요.");
+        });
     });
-    socket.on("gone", (reason) => clear(reason));
-    socket.on("reauth", reauth);
-    socket.on("connect", () => {
-      setOnline(true);
-      setBusy(false);
-      const code = invite();
-      try {
-        const saved = JSON.parse(sessionStorage.getItem(cache) ?? "null");
-        if (saved && (!code || code === saved.code))
-          request({ kind: "resume", code: saved.code, token: saved.token });
-      } catch {
-        sessionStorage.removeItem(cache);
-      }
-    });
-    socket.on("disconnect", () => {
-      setOnline(false);
-      setBusy(false);
-    });
-    socket.connect();
     return () => {
-      socket.off();
-      socket.close();
+      cancelled = true;
+      window.cancelAnimationFrame(paint);
+      current?.off().close();
     };
   }, []);
   return { state, online, busy, error, request };

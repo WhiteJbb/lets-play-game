@@ -101,3 +101,21 @@
   padding: 0;
   flex: none;
 }
+
+.cardCatalogue {
+  margin-top: 16px;
+}
+.cardCatalogue summary {
+  font-size: 13px;
+  font-weight: 800;
+}
+.cardCatalogue > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(47px, 1fr));
+  gap: 8px 5px;
+  margin-top: 12px;
+}
+.cardCatalogue .card {
+  width: 100%;
+  max-width: 63px;
+}

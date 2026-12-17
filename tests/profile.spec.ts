@@ -91,7 +91,7 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await button(user, "내 전적").click();
     await button(user, "로그아웃").click();
     await expect(
-      profile.getByRole("heading", { name: "한판 계정" }),
+      profile.getByRole("heading", { name: "TABLE NO. 5 계정" }),
     ).toBeVisible();
     await profile.getByLabel("아이디").fill(username);
     await profile.getByLabel("비밀번호").fill(password);

@@ -145,9 +145,28 @@ export type Stat = {
   name: string;
   value: string;
   cards?: number[];
+  hidden?: number;
   dice?: number[];
 };
+export type CueKind =
+  | "deal"
+  | "play"
+  | "draw"
+  | "roll"
+  | "keep"
+  | "score"
+  | "place"
+  | "reveal"
+  | "chip"
+  | "turn";
+export type TableCue = {
+  index: number;
+  kind: CueKind;
+  actor?: number;
+  side?: "left" | "right";
+};
 export type Table = {
+  cue: TableCue;
   turn: number;
   result?: string;
   headline: string;
@@ -174,6 +193,7 @@ export type Snapshot = {
   host: number;
   players: { name: string; online: boolean }[];
   table?: Table;
+  boardVersion?: number;
   notice?: string;
   record?: { outcome: Outcome; saved: boolean };
 };

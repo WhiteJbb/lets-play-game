@@ -1,6 +1,10 @@
 import express from "express";
 import { createApp, listen } from "./app.ts";
 const { app, server, stop } = createApp();
+app.use(
+  "/assets",
+  express.static("dist/assets", { maxAge: "1y", immutable: true }),
+);
 app.use(express.static("dist"));
 listen(server);
 
@@ -9,7 +13,7 @@ const shutdown = () => {
   if (stopping) return;
   stopping = true;
   void stop().catch(() => {
-    console.error("한판: 서버를 정상 종료하지 못했어요.");
+    console.error("TABLE NO. 5: 서버를 정상 종료하지 못했어요.");
     process.exitCode = 1;
   });
 };

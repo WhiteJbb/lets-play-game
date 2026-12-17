@@ -1,0 +1,292 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  CircleCheck,
+  Copy,
+  Crown,
+  Link,
+  LogOut,
+  Users,
+  Play,
+  RotateCcw,
+  Trophy,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { outcomeLabels, rewards } from "../shared/account.ts";
+import { catalog, ids } from "../shared/games.ts";
+import type { Id, Request, Snapshot } from "../shared/games.ts";
+import { Cover } from "./art.tsx";
+import { Playfield } from "./playfield.tsx";
+import { between } from "./cues.ts";
+import type { ActiveCue } from "./cues.ts";
+import type { LiveSnapshot } from "./session.ts";
+import { useTableSound } from "./use-table-sound.ts";
+import { Rules, seats } from "./rules.tsx";
+import "./legacy-table.css";
+import "./table.css";
+type Send = (m: Request) => void;
+function Share({ code }: { code: string }) {
+  const [notice, show] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => show(""), 2200);
+    return () => clearTimeout(t);
+  }, [notice]);
+  async function copy(link: boolean) {
+    const value = link
+      ? location.origin + location.pathname + "?room=" + code
+      : code;
+    try {
+      await navigator.clipboard.writeText(value);
+      show(link ? "링크 복사 완료" : "코드 복사 완료");
+    } catch {
+      window.prompt("아래를 복사해 친구에게 보내세요.", value);
+    }
+  }
+  return (
+    <div className="share">
+      <button className="copy" onClick={() => copy(false)} title="방 코드 복사">
+        <span>방 코드</span>
+        <b>{code}</b>
+        <Copy size={16} />
+      </button>
+      <button className="invite" onClick={() => copy(true)}>
+        {notice ? (
+          <>
+            <CircleCheck size={17} />
+            {notice}
+          </>
+        ) : (
+          <>
+            <Link size={17} />
+            초대 링크 복사
+          </>
+        )}
+      </button>
+    </div>
+  );
+}
+const colors = [
+  "#ffe09a",
+  "#abd8c7",
+  "#fac6b0",
+  "#c2ccef",
+  "#dbc1e9",
+  "#d7e2a5",
+];
+function Roster({ s, send }: { s: Snapshot; send: Send }) {
+  return (
+    <div className="roster">
+      {s.players.map((p, i) => (
+        <div
+          key={p.name}
+          className={
+            "seat " +
+            (s.table && !s.table.result && s.table.turn === i ? "active" : "")
+          }
+        >
+          <div
+            className={"avatar " + (!p.online ? "away" : "")}
+            style={{ backgroundColor: colors[i] }}
+          >
+            {[...p.name][0]}
+          </div>
+          <div>
+            <strong>
+              {p.name} {s.me === i && <small>나</small>}{" "}
+              {i === s.host && <Crown aria-label="방장" size={15} />}
+            </strong>
+            <span>
+              {!p.online
+                ? "복귀 대기 중"
+                : (s.table?.stats[i].value ??
+                  (s.host === i ? "방장" : "참여자"))}
+            </span>
+          </div>
+          {!p.online && !s.table && s.me === s.host && (
+            <button
+              className="ghost"
+              onClick={() => send({ kind: "remove", seat: i })}
+            >
+              비우기
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+export type RoomViewProps = {
+  s: LiveSnapshot;
+  send: Send;
+  locked: boolean;
+  solo?: boolean;
+};
+export function Room({ s, send, locked, solo = false }: RoomViewProps) {
+  const { table: t, me, players, game } = s;
+  const sound = useTableSound();
+  const previous = useRef<Snapshot | undefined>(undefined);
+  const [event, setEvent] = useState<ActiveCue>();
+  useEffect(() => {
+    const cue = between(previous.current, s);
+    previous.current = s;
+    if (cue) {
+      setEvent(cue);
+      sound.play(cue.finish ? "finish" : cue.reveal ? "reveal" : cue.kind);
+    }
+  }, [s]);
+  const activeCue = event?.id === s.rev ? event : undefined;
+  const mine = s.host === me,
+    g = catalog[game];
+  const more = g.min - players.length;
+  const missing = players.some((p) => !p.online);
+  const active = t && !t.result;
+  const cancel = () => {
+    if (!active || confirm("지금 판을 끝내고 모두 대기실로 돌아갈까요?"))
+      send({ kind: "cancel" });
+  };
+  const start = () => send({ kind: "start" });
+  const leave = () => {
+    if (!active || confirm("나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
+      send({ kind: "leave" });
+  };
+  const next = mine ? (
+    <button
+      className="primary"
+      disabled={more > 0 || missing || locked}
+      onClick={start}
+    >
+      {t ? <RotateCcw size={17} /> : <Play size={17} />}
+      {t
+        ? "한 판 더"
+        : more > 0
+          ? more + "명 더 필요해요"
+          : missing
+            ? "복귀 대기 중"
+            : "게임 시작"}
+    </button>
+  ) : (
+    <p>
+      {players[s.host]?.online
+        ? "방장이 시작할 때까지 기다려 주세요."
+        : "방장이 돌아오면 시작할 수 있어요."}
+    </p>
+  );
+  return (
+    <div
+      className="roomStage"
+      onPointerDownCapture={sound.unlock}
+      onKeyDownCapture={sound.unlock}
+    >
+      <div className="roomTitle">
+        <div className="roomName">
+          <small>{solo ? "PRACTICE TABLE" : "LIVE TABLE / " + s.code}</small>
+          <h1>{g.name}</h1>
+        </div>
+        {!solo && <Share code={s.code} />}
+        <button
+          className="soundToggle"
+          type="button"
+          onClick={sound.toggle}
+          aria-pressed={sound.on}
+          aria-label={sound.on ? "효과음 끄기" : "효과음 켜기"}
+        >
+          {sound.on ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          <span>효과음</span>
+        </button>
+        <button className="ghost" onClick={leave} disabled={locked}>
+          <LogOut size={17} />
+          나가기
+        </button>
+      </div>
+      {missing && (
+        <div className="warn">
+          연결이 끊긴 친구의 자리는 2분간 유지돼요. 복귀하지 않으면 진행 중인
+          판은 끝나요. 방을 운영할 계정이 남지 않으면 방이 닫혀요.
+        </div>
+      )}
+      {s.notice && <div className="warn">{s.notice}</div>}
+      {t?.result && (
+        <div className="winner">
+          <Trophy size={25} />
+          <div>
+            <small>TABLE RESULT</small>
+            <strong>{t.result}</strong>
+          </div>
+          {s.record && (
+            <span className="matchRecord" role="status">
+              {s.record.saved
+                ? `전적 저장 · ${outcomeLabels[s.record.outcome]} · +${rewards[s.record.outcome]} XP`
+                : "전적 저장을 재시도하고 있어요."}
+            </span>
+          )}
+          {next}
+          {mine && (
+            <button className="light" disabled={locked} onClick={cancel}>
+              대기실
+            </button>
+          )}
+        </div>
+      )}
+      <main data-revision={s.rev} className={"room " + (!t ? "waiting" : "")}>
+        {t ? (
+          <Playfield
+            s={s}
+            t={t}
+            locked={locked}
+            cue={activeCue}
+            move={(key) => send({ kind: "move", key })}
+          />
+        ) : (
+          <section className="lounge">
+            <div className="preview">
+              <Cover id={game} />
+            </div>
+            <h2>{more > 0 ? "친구를 초대해 보세요" : "한 판 시작할까요?"}</h2>
+            <p>
+              {g.tag} · {seats(game)}
+            </p>
+            {mine && !solo && (
+              <label>
+                게임 변경
+                <select
+                  value={game}
+                  disabled={locked}
+                  onChange={(e) =>
+                    send({ kind: "choose", game: e.target.value as Id })
+                  }
+                >
+                  {ids.map((id) => (
+                    <option
+                      key={id}
+                      value={id}
+                      disabled={catalog[id].max < players.length}
+                    >
+                      {catalog[id].name} · {seats(id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {next}
+          </section>
+        )}
+        <aside className="panel rosterPanel">
+          <h3>
+            <Users size={17} />
+            {t ? "테이블 정보" : "참여자"}{" "}
+            <span>
+              {players.length} / {g.max}
+            </span>
+          </h3>
+          {!t && <Roster s={s} send={send} />}
+          <Rules game={game} />
+          {mine && active && (
+            <button className="ghost wide" disabled={locked} onClick={cancel}>
+              현재 판 중단하기
+            </button>
+          )}
+        </aside>
+      </main>
+    </div>
+  );
+}

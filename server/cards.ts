@@ -130,7 +130,10 @@ export class Shed extends Game {
       center: [this.top],
       count: this.stock.length,
       hand: this.hands[me],
-      stats: this.stats((i) => ({ value: this.hands[i].length + "장" })),
+      stats: this.stats((i) => ({
+        value: this.hands[i].length + "장",
+        hidden: this.hands[i].length,
+      })),
     };
   }
 }
@@ -178,7 +181,10 @@ export class Sevens extends Game {
       headline: this.start ? "♦7로 시작" : "숫자 줄 이어 붙이기",
       lanes: this.lanes,
       hand: this.hands[me],
-      stats: this.stats((i) => ({ value: this.hands[i].length + "장" })),
+      stats: this.stats((i) => ({
+        value: this.hands[i].length + "장",
+        hidden: this.hands[i].length,
+      })),
     };
   }
 }
@@ -256,6 +262,7 @@ export class Hearts extends Game {
       hand: this.hands[me],
       stats: this.stats((i) => ({
         value: "벌점 " + this.points[i] + " · " + this.hands[i].length + "장",
+        hidden: this.hands[i].length,
       })),
     };
   }
@@ -324,6 +331,7 @@ export class Blackjack extends Game {
       center: this.result ? this.dealer : [this.dealer[0], -1],
       hand: this.hands[me],
       stats: this.stats((i) => ({
+        hidden: this.hands[i].length,
         value:
           i === me || this.result
             ? total(this.hands[i]) + "점 " + (this.verdicts[i] ?? "")

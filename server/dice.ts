@@ -159,6 +159,7 @@ export class Liar extends Game {
       stats: this.stats((i) => ({
         value: this.cups[i].length ? this.cups[i].length + "개" : "탈락",
         dice: this.reveal?.[i],
+        hidden: this.cups[i].length,
       })),
       dice: this.reveal?.[me] ?? this.cups[me],
       count: this.count,

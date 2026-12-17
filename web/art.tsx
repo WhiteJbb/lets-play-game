@@ -1,4 +1,3 @@
-import { suits, ranks } from "../shared/games.ts";
 import type { Id, Tile } from "../shared/games.ts";
 
 const pipMap = [
@@ -30,16 +29,6 @@ export function Bone({ tile }: { tile: Tile }) {
     <span className="bone" aria-label={tile.join("·")}>
       <Pips num={tile[0]} />
       <Pips num={tile[1]} />
-    </span>
-  );
-}
-export function Card({ c }: { c: number }) {
-  if (c < 0) return <span className="card back" aria-label="뒷면" />;
-  const s = Math.floor(c / 13);
-  return (
-    <span className={"card " + (s === 1 || s === 2 ? "red" : "")}>
-      <b>{ranks[c % 13]}</b>
-      <span>{suits[s]}</span>
     </span>
   );
 }

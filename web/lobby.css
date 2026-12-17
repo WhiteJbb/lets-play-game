@@ -1,0 +1,244 @@
+:root {
+  --ink: #202e26;
+  --muted: #626a5d;
+  --paper: #fffaf1;
+  --green: #214738;
+  --line: #ded8c9;
+  --gold: #f5bd73;
+  --round: 19px;
+  background: #f3eee3;
+}
+body {
+  background-image: radial-gradient(
+    ellipse at 14% 0,
+    #fffaf0 0%,
+    #f3eee3 51%,
+    #ede6d6 100%
+  );
+  background-size: auto;
+}
+.frame {
+  width: min(1232px, 94%);
+}
+header {
+  padding-block: 21px 19px;
+  gap: 15px;
+}
+.clubBrand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  white-space: nowrap;
+}
+.clubMark {
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  border-radius: 9px;
+  background: #1f3e32;
+  color: #ffd098;
+  box-shadow: 0 2px #102d20;
+  transform: rotate(-6deg);
+  font:
+    800 17px/1 Georgia,
+    serif;
+}
+.clubMark > span {
+  border: 1px solid #e7ba796b;
+  padding: 4px 2px;
+  border-radius: 50%;
+}
+.clubBrand strong {
+  font:
+    800 20px/1 Georgia,
+    serif;
+  letter-spacing: 0.035em;
+}
+.clubBrand strong span {
+  font-size: 0.74em;
+  font-style: italic;
+}
+.accountButton {
+  background: #213e33;
+  border-radius: 8px;
+  color: #fff3dc;
+}
+.hero {
+  min-height: 308px;
+  padding: 33px 5.5%;
+  margin-bottom: 29px;
+  border: 1px solid #385849;
+  border-radius: 22px;
+  background: radial-gradient(
+    ellipse at 76% 48%,
+    #315d4b 0%,
+    #1a3a30 38%,
+    #152e27 78%
+  );
+  box-shadow:
+    0 5px 0 #122d23,
+    0 18px 36px #18322436;
+  color: #f8f1df;
+}
+.hero::before {
+  border: 1px solid #deba7548;
+  inset: 11px;
+  border-radius: 14px;
+}
+.hero > div {
+  z-index: 1;
+}
+.hero small,
+.sectionTitle small {
+  color: #efbd84;
+  font-weight: 850;
+  letter-spacing: 0.19em;
+  font-size: 10px;
+}
+.hero h1 {
+  font-size: clamp(42px, 5.8vw, 78px);
+  line-height: 0.99;
+  letter-spacing: -0.095em;
+  margin: 11px 0 14px;
+}
+.hero h1 em {
+  color: #f8c385;
+}
+.hero p {
+  color: #e7e9d8;
+  font-size: 14px;
+  max-width: 31ch;
+}
+.heroArt {
+  width: 53%;
+  height: min(400px, 130%);
+  right: 2%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.heroCta {
+  background: #f3bd7c;
+  min-height: 38px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 21px;
+  padding: 8px 11px;
+  color: #3c291b;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 850;
+}
+.heroCta:hover {
+  background: #ffcb90;
+}
+.sectionTitle {
+  margin-bottom: 13px;
+  gap: 5px;
+}
+.sectionTitle small {
+  color: #8a5638;
+  display: block;
+  margin-bottom: 3px;
+}
+.sectionTitle h2 {
+  font-size: clamp(21px, 3vw, 29px);
+}
+.tile {
+  background: #fffaf0;
+  padding: 6px;
+  border: 1px solid #ded1bd;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #dad0bd;
+}
+.tile[aria-pressed="true"] {
+  border-color: #3c6949;
+  box-shadow: 0 4px #8b9d75;
+}
+.tile .art {
+  border-radius: 8px;
+}
+.caption {
+  padding-inline: 4px;
+}
+.entry {
+  border: 1px solid #d8c9ae;
+  box-shadow: 0 4px 0 #d6c7ac92;
+}
+.entry .primary {
+  background: #1f4838;
+  color: #fff7e9;
+}
+.entry .primary:disabled {
+  opacity: 0.58;
+}
+.loading {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+#games {
+  scroll-margin-block-start: 12px;
+}
+@media (max-width: 700px) {
+  header {
+    padding-block: 15px;
+    gap: 8px;
+  }
+  .clubBrand {
+    gap: 6px;
+  }
+  .clubBrand strong {
+    font-size: 16px;
+  }
+  .clubMark {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .clubMark > span {
+    padding: 3px 2px;
+  }
+  .hero {
+    min-height: 239px;
+    padding: 22px 17px;
+    margin-bottom: 19px;
+    overflow: hidden;
+  }
+  .hero h1 {
+    font-size: clamp(35px, 8vw, 50px);
+  }
+  .hero::before {
+    inset: 7px;
+  }
+  .heroArt {
+    width: 51%;
+    right: -10%;
+    opacity: 0.9;
+  }
+  .hero p {
+    font-size: 12px;
+    max-width: 23ch;
+    line-height: 1.45;
+  }
+  .heroCta {
+    margin-top: 13px;
+  }
+  .hero small {
+    font-size: 8px;
+  }
+  .connection {
+    font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .clubBrand strong {
+    font-size: 13px;
+  }
+  .accountButton {
+    padding-inline: 8px;
+  }
+}

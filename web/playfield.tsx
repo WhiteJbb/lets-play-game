@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import { useState } from "react";
 import { LockKeyhole, ChevronDown, Dices } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName, ranks, suits } from "../shared/games.ts";
-import { Bone, Card, Pips } from "./art.tsx";
+import { Card } from "./cards-art.tsx";
+import type { ActiveCue } from "./cues.ts";
+import { Bone, Pips } from "./art.tsx";
 
 type Play = (key: string) => void;
 function Bid({ moves, move }: { moves: Move[]; move: Play }) {
@@ -133,11 +136,13 @@ function Cards({
   moves,
   move,
   locked,
+  cue,
 }: {
   hand: number[];
   moves: Move[];
   move: Play;
   locked: boolean;
+  cue?: ActiveCue;
 }) {
   const playable = moves.some((m) => m.key.startsWith("card:"));
   return (
@@ -157,7 +162,26 @@ function Cards({
               onClick={() => move(key)}
               aria-label={cardName(c)}
             >
-              <Card c={c} />
+              <span
+                className={
+                  "handCardMotion " +
+                  (cue?.kind === "deal" &&
+                  (!cue.street || i === hand.length - 1)
+                    ? "dealt"
+                    : cue?.kind === "draw" && i === hand.length - 1
+                      ? "arrived"
+                      : "")
+                }
+                style={{ "--card-order": i } as CSSProperties}
+                key={
+                  cue?.kind === "deal" ||
+                  (cue?.kind === "draw" && i === hand.length - 1)
+                    ? cue.id
+                    : "steady"
+                }
+              >
+                <Card c={c} />
+              </span>
             </button>
           );
         })}
@@ -210,16 +234,123 @@ function Tiles({ t, move, locked }: { t: Table; move: Play; locked: boolean }) {
     </>
   );
 }
+function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
+  const order = Array.from(
+    { length: s.players.length - 1 },
+    (_, i) => (s.me + i + 1) % s.players.length,
+  );
+  return (
+    <div
+      className={"tableSeats " + (s.game === "stud" ? "stud" : "")}
+      aria-label="상대 자리"
+    >
+      {order.map((i) => {
+        const player = s.players[i],
+          stat = t.stats[i];
+        const cardCount = stat.cards?.length ?? stat.hidden ?? 0;
+        const active = !t.result && t.turn === i;
+        const visible = stat.cards;
+        return (
+          <div
+            className={
+              "tableSeat " +
+              (active ? "seatTurn " : "") +
+              (!player.online ? "seatOffline" : "")
+            }
+            key={i}
+          >
+            <div className="seatTop">
+              <span className="seatNumber">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <div>
+                <strong>{player.name}</strong>
+                <small>{player.online ? stat.value : "복귀 대기 중"}</small>
+              </div>
+              {active && <b className="seatSignal" aria-label="현재 차례" />}
+            </div>
+            {visible && (
+              <div
+                className={
+                  "seatHand publicHand " + (cue?.reveal ? "showing" : "")
+                }
+                aria-label="상대 공개 카드"
+              >
+                {visible.map((c, j) => (
+                  <span
+                    className={
+                      cue?.reveal && c >= 0 && (j < 2 || j === 6)
+                        ? "revealCard"
+                        : cue?.street && j === visible.length - 1
+                          ? "arrived"
+                          : ""
+                    }
+                    key={j + ":" + c}
+                  >
+                    <Card c={c} />
+                  </span>
+                ))}
+              </div>
+            )}
+            {!visible &&
+              stat.hidden !== undefined &&
+              (s.game === "liar" ? (
+                <span
+                  className="diceCup"
+                  aria-label={stat.hidden + "개 비공개 주사위"}
+                >
+                  •••
+                </span>
+              ) : s.game === "domino" ? (
+                <div
+                  className="seatHand"
+                  aria-label={stat.hidden + "개 비공개 패"}
+                >
+                  {Array.from({ length: Math.min(stat.hidden, 6) }, (_, j) => (
+                    <span className="tileBack" key={j} />
+                  ))}
+                </div>
+              ) : (
+                <div
+                  className={
+                    "seatHand hiddenHand " +
+                    (cue?.kind === "deal" ||
+                    (cue?.kind === "draw" && cue?.actor === i)
+                      ? "dealingHand"
+                      : "")
+                  }
+                  key={
+                    cue?.kind === "deal" ||
+                    (cue?.kind === "draw" && cue?.actor === i)
+                      ? cue.id
+                      : "hands"
+                  }
+                  aria-label={cardCount + "장 비공개 카드"}
+                >
+                  {Array.from({ length: Math.min(8, cardCount) }, (_, j) => (
+                    <Card key={j} c={-1} />
+                  ))}
+                  {cardCount > 8 && <small>+{cardCount - 8}</small>}
+                </div>
+              ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 export function Playfield({
   s,
   t,
   locked,
   move,
+  cue,
 }: {
   s: Snapshot;
   t: Table;
   locked: boolean;
   move: Play;
+  cue?: ActiveCue;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
@@ -233,13 +364,28 @@ export function Playfield({
   const inactive = !!t.result;
   return (
     <section className={"play " + (t.sheet ? "yacht" : "")}>
-      <div className="felt">
+      <div
+        className="felt"
+        data-cue={cue?.kind}
+        data-side={cue?.side}
+        data-game={s.game}
+      >
         <div className="fieldTop">
           <span className={"turn " + (mine ? "your" : "")}>{hint}</span>
           <strong aria-live="polite">{t.headline}</strong>
         </div>
-        {t.note && <div className="note">{t.note}</div>}
+        <Opponents s={s} t={t} cue={cue} />
+        {t.note && (
+          <div className="note" aria-live="polite">
+            {t.note}
+          </div>
+        )}
         <div className="tableBody">
+          <span className="feltStamp" aria-hidden="true">
+            TABLE
+            <br />
+            N° 05
+          </span>
           {t.grid && (
             <div className="grid">
               {t.grid.map((n, i) => (
@@ -291,7 +437,12 @@ export function Playfield({
                         className={
                           (kept ? "saved " : "") + (n ? "die" : "die empty")
                         }
-                        key={n + ":" + t.headline}
+                        key={
+                          n +
+                          ":" +
+                          t.headline +
+                          (!kept && cue?.kind === "roll" ? ":" + cue.id : "")
+                        }
                       >
                         {n ? <Pips num={n} /> : "?"}
                       </span>
@@ -338,17 +489,37 @@ export function Playfield({
             </>
           )}
           {t.center && (
-            <div className="center">
-              {t.count !== undefined && (
-                <div className="deck">
-                  <Card c={-1} />
-                  <small>더미 {t.count}</small>
-                </div>
-              )}
-              {t.center.map((c, i) => (
-                <Card c={c} key={i} />
-              ))}
-              {t.center.length === 0 && <span>첫 카드를 기다리는 중</span>}
+            <div className="tableCards">
+              <div className="zoneName">
+                {s.game === "blackjack"
+                  ? "딜러 카드"
+                  : s.game === "hearts"
+                    ? "이번 트릭"
+                    : "공개 카드"}
+              </div>
+              <div className="center">
+                {t.count !== undefined && (
+                  <div className="deck">
+                    <Card c={-1} />
+                    <small>더미 {t.count}</small>
+                  </div>
+                )}
+                {t.center.map((c, i) => (
+                  <span
+                    key={i + ":" + c}
+                    className={
+                      cue?.reveal && s.game === "blackjack" && i > 0
+                        ? "revealCard"
+                        : cue?.kind === "play" && i === t.center!.length - 1
+                          ? "playedCard"
+                          : ""
+                    }
+                  >
+                    <Card c={c} />
+                  </span>
+                ))}
+                {t.center.length === 0 && <span>첫 카드를 기다리는 중</span>}
+              </div>
             </div>
           )}
           {t.lanes && (
@@ -360,8 +531,9 @@ export function Playfield({
                     <span
                       key={j}
                       className={lane.includes(i * 13 + j) ? "laid" : ""}
+                      aria-label={suits[i] + r}
                     >
-                      {r}
+                      {lane.includes(i * 13 + j) ? <Card c={i * 13 + j} /> : r}
                     </span>
                   ))}
                 </div>
@@ -369,34 +541,28 @@ export function Playfield({
             </div>
           )}
           {s.game === "stud" && (
-            <>
-              <div className="stud">
-                {t.stats.map(
-                  (p, i) =>
-                    i !== s.me && (
-                      <div key={p.name}>
-                        <strong>
-                          {p.name} <small>{p.value}</small>
-                        </strong>
-                        <div>
-                          {p.cards?.map((c, j) => (
-                            <Card c={c} key={j} />
-                          ))}
-                        </div>
-                      </div>
-                    ),
-                )}
-              </div>
-              <p>
-                {t.result
-                  ? "폴드한 사람의 숨은 패는 공개하지 않아요."
-                  : "내 첫 2장과 7번째 카드는 쇼다운 전까지 비공개예요."}
-              </p>
-            </>
+            <p className="publicHint">
+              공개 패는 테이블 위에, 비공개 패는 뒷면으로 표시돼요.
+            </p>
           )}
-          {t.hand && (
-            <Cards hand={t.hand} moves={t.moves} move={move} locked={locked} />
-          )}
+          <div className={"selfSeat " + (mine ? "selfActive" : "")}>
+            <div className="selfTag">
+              <span>YOU / {String(s.me + 1).padStart(2, "0")}</span>
+              <strong>{s.players[s.me].name}</strong>
+              <small>{t.stats[s.me].value}</small>
+            </div>
+            {t.hand && (
+              <Cards
+                hand={t.hand}
+                moves={t.moves}
+                move={move}
+                locked={locked}
+                cue={
+                  cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined
+                }
+              />
+            )}
+          </div>
         </div>
         {!inactive && (
           <div className="dock">

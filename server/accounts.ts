@@ -269,7 +269,7 @@ export function accounts(
       return;
     }
     // Don't log request bodies, cookies, database values, or parser error objects.
-    console.error("한판: 계정 요청 처리 실패");
+    console.error("TABLE NO. 5: 계정 요청 처리 실패");
     res.status(500).json({
       error: "계정 서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
     });

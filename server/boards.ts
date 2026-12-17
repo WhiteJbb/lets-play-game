@@ -127,6 +127,7 @@ export class Domino extends Game {
       tiles: this.hands[me],
       count: this.stock.length,
       stats: this.stats((i) => ({
+        hidden: this.hands[i].length,
         value: this.result
           ? "잔여 " + sum(this.hands[i].flat()) + "점"
           : this.hands[i].length + "개",

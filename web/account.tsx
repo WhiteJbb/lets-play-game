@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { BadgeCheck, LogOut, UserRound, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BadgeCheck, LogOut, X } from "lucide-react";
 import {
   outcomeLabels,
   outcomes,
@@ -7,77 +7,10 @@ import {
   tiers,
   xpTotal,
 } from "../shared/account.ts";
-import type { AccountResponse, Counts, Profile } from "../shared/account.ts";
+import type { Counts, Profile } from "../shared/account.ts";
 import { catalog, ids } from "../shared/games.ts";
-import { renewRoomSession } from "./session.ts";
-
-export function useAccount() {
-  const [data, setData] = useState<AccountResponse>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const revision = useRef(0);
-
-  const refresh = useCallback(async () => {
-    const id = ++revision.current;
-    try {
-      const res = await fetch("/api/account", { cache: "no-store" });
-      if (!res.ok) throw new Error();
-      const data = (await res.json()) as AccountResponse;
-      if (id === revision.current) {
-        setData(data);
-        setError("");
-      }
-    } catch {
-      if (id === revision.current) setError("계정 정보를 불러오지 못했어요.");
-    }
-  }, []);
-  useEffect(() => {
-    void refresh();
-    const refreshVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    document.addEventListener("visibilitychange", refreshVisible);
-    return () =>
-      document.removeEventListener("visibilitychange", refreshVisible);
-  }, [refresh]);
-
-  async function update(
-    kind: "login" | "register" | "logout",
-    values?: { username: string; password: string; inviteCode?: string },
-  ) {
-    if (busy) return;
-    setBusy(true);
-    setError("");
-    revision.current++;
-    try {
-      const res = await fetch("/api/" + kind, {
-        method: "POST",
-        ...(values
-          ? {
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(values),
-            }
-          : {}),
-      });
-      const response = (await res.json()) as AccountResponse & {
-        error?: string;
-      };
-      if (!res.ok) {
-        setError(response.error ?? "계정 요청을 처리하지 못했어요.");
-        return;
-      }
-      revision.current++;
-      setData(response);
-      renewRoomSession();
-    } catch {
-      setError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
-    } finally {
-      setBusy(false);
-    }
-  }
-  return { data, error, busy, refresh, update, clearError: () => setError("") };
-}
-type Account = ReturnType<typeof useAccount>;
+import type { Account } from "./account-model.ts";
+import "./account.css";
 
 const total = ({ win, draw, loss }: Counts) => win + draw + loss;
 const record = ({ win, draw, loss }: Counts) =>
@@ -220,8 +153,10 @@ export function AccountDialog({
     >
       <div className="accountHead">
         <div>
-          <small>HANPAN GAME CLUB</small>
-          <h2 id="accountHeading">{profile ? "내 전적" : "한판 계정"}</h2>
+          <small>TABLE NO. 5</small>
+          <h2 id="accountHeading">
+            {profile ? "내 전적" : "TABLE NO. 5 계정"}
+          </h2>
           {profile && (
             <p>
               @{profile.username}
@@ -374,19 +309,5 @@ export function AccountDialog({
         </div>
       )}
     </dialog>
-  );
-}
-export function AccountButton({
-  active,
-  open,
-}: {
-  active: boolean;
-  open: () => void;
-}) {
-  return (
-    <button className="accountButton" onClick={open}>
-      <UserRound size={17} />
-      {active ? "내 전적" : "로그인"}
-    </button>
   );
 }

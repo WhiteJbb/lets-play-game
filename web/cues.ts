@@ -1,0 +1,63 @@
+import type { CueKind, Snapshot } from "../shared/games.ts";
+import type { LiveSnapshot } from "./session.ts";
+
+export type ActiveCue = {
+  id: number;
+  kind: CueKind;
+  actor?: number;
+  side?: "left" | "right";
+  street?: boolean;
+  reveal: boolean;
+  finish: boolean;
+};
+export function between(
+  previous: Snapshot | undefined,
+  next: LiveSnapshot,
+): ActiveCue | undefined {
+  const from = previous?.table,
+    to = next.table;
+  if (
+    !previous ||
+    next.silent ||
+    !to ||
+    previous.code !== next.code ||
+    next.rev !== previous.rev + 1 ||
+    previous.me !== next.me ||
+    previous.game !== next.game
+  )
+    return;
+  const newRound = previous.boardVersion !== next.boardVersion;
+  if (
+    !newRound &&
+    from &&
+    from.cue.index === to.cue.index &&
+    !(from.result && !to.result)
+  )
+    return;
+  const street =
+    next.game === "stud" &&
+    !newRound &&
+    !!from &&
+    to.stats.some(
+      (inSeat, i) =>
+        (inSeat.cards?.length ?? 0) > (from.stats[i].cards?.length ?? 0),
+    );
+  return {
+    id: next.rev,
+    kind: street ? "deal" : to.cue.kind,
+    actor: to.cue.actor,
+    side: to.cue.side,
+    street,
+    reveal:
+      (!!from && from.center?.includes(-1) && !to.center?.includes(-1)) ||
+      to.cue.kind === "reveal" ||
+      (next.game === "stud" &&
+        !!to.result &&
+        !from?.result &&
+        to.stats.some(
+          (p, i) => i !== next.me && p.cards?.every((c) => c >= 0),
+        )) ||
+      false,
+    finish: !!to.result && (newRound || to.result !== from?.result),
+  };
+}

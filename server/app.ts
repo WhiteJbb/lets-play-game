@@ -37,7 +37,7 @@ export function createApp(
     try {
       auth.sweep();
     } catch {
-      console.error("한판: 세션 정리 실패");
+      console.error("TABLE NO. 5: 세션 정리 실패");
     }
   }, 60_000).unref();
   return {
@@ -53,6 +53,6 @@ export function createApp(
 export function listen(server: ReturnType<typeof createApp>["server"]) {
   const port = Number(process.env.PORT || 3000);
   server.listen(port, process.env.HOST || "0.0.0.0", () =>
-    console.log("한판 · http://localhost:" + port),
+    console.log("TABLE NO. 5 · http://localhost:" + port),
   );
 }
