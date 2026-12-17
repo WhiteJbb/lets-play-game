@@ -15,6 +15,7 @@ import { Card } from "./cards-art.tsx";
 import type { ActiveCue } from "./cues.ts";
 import { MotionCard, MovingPiece } from "./table-motion.tsx";
 import "./classic-boards.css";
+import "./physical-boards.css";
 
 type Props = {
   s: Snapshot;
@@ -122,14 +123,24 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
     !t.result && check !== undefined ? (chess ? "체크" : "장군") : undefined;
   return (
     <div className={"duelFrame " + (chess ? "chessFrame" : "janggiFrame")}>
-      <div className="duelPlate">
-        <DuelSeal chess={chess} dark={s.me === 0} />
-        <div>
-          <small>{chess ? "CHESS" : "JANGGI"}</small>
-          <strong>{chess ? "기물 대국" : "궁성 대국"}</strong>
+      {danger && (
+        <div className="duelPlate">
+          <DuelSeal chess={chess} dark={t.turn === 1} />
+          <div>
+            <small>
+              {chess
+                ? t.turn
+                  ? "흑 킹"
+                  : "백 킹"
+                : t.turn
+                  ? "한의 궁"
+                  : "초의 궁"}
+            </small>
+            <strong>{s.players[t.turn].name}</strong>
+          </div>
+          <span className="duelWarning">{danger}</span>
         </div>
-        {danger && <span className="duelWarning">{danger}</span>}
-      </div>
+      )}
       <div className="woodRim">
         {chess && (
           <div aria-hidden="true" className="chessBorder">
@@ -201,6 +212,7 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
                   >
                     <span
                       aria-hidden="true"
+                      data-piece={p.toLowerCase()}
                       className={
                         "man " +
                         (p === p.toUpperCase() ? "lightArmy" : "darkArmy") +
@@ -257,7 +269,10 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
           <p className="positionHelp">
             {picked === undefined
               ? "내 기물을 선택하세요"
-              : title(pieces[picked]) + " · 목적지 선택"}
+              : title(pieces[picked]) +
+                " · " +
+                new Set(current.map(dest)).size +
+                "곳 이동 가능"}
           </p>
         )}
       </div>
@@ -297,7 +312,10 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
         ? "말 이동"
         : "상대 차례";
   return (
-    <div className="yutArea">
+    <div
+      className="yutArea"
+      data-phase={roll ? "cast" : moves.length ? "walk" : "wait"}
+    >
       <div className="yutCourseHead">
         <div>
           <span>윷</span>
@@ -306,7 +324,13 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
             <strong>네 말의 길</strong>
           </div>
         </div>
-        <p>{status}</p>
+        <p>
+          {moves.length
+            ? origin === undefined
+              ? "말을 선택하세요"
+              : "표시된 칸으로 이동"
+            : status}
+        </p>
       </div>
       <div className="yutBoard" role="group" aria-label="윷판">
         <svg viewBox="0 0 100 100" aria-hidden="true">
@@ -419,8 +443,8 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
           </div>
           <strong>
             {sticks.length
-              ? "방금 " + yutLabels[score] + " · " + score + "칸"
-              : "윷가락 네 개"}
+              ? yutLabels[score] + " · " + score + "칸"
+              : "첫 투척"}
           </strong>
         </div>
         <div className="earned" role="group" aria-label="사용할 결과">
@@ -435,7 +459,7 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
                   pick(undefined);
                 }}
               >
-                {yutLabels[v]}
+                {yutLabels[v]} {v}칸
                 {bank.filter((s) => s === v).length > 1
                   ? " ×" + bank.filter((s) => s === v).length
                   : ""}

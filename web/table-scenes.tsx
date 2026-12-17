@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   ArrowDown,
-  ArrowDownRight,
   ArrowLeftRight,
   Compass,
   RotateCcw,
@@ -15,7 +14,8 @@ import { DiceCourt, DiceFace } from "./dice-court.tsx";
 import { YachtTray } from "./yacht-tray.tsx";
 import { MovingPiece, MotionCard } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
-import { useState, type KeyboardEvent } from "react";
+import "./physical-boards.css";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 
 export const tableLabels: Record<Id, string> = {
@@ -152,8 +152,13 @@ export function Cup({
 export function LiarScene({ t, s, cue }: Props) {
   const bid = t.liarBid;
   const revealed = t.stats.some((p) => p.dice);
+  const tally = t.liarReveal;
   return (
-    <section className="liarScene" aria-label="선언과 내 주사위">
+    <section
+      className="liarScene"
+      aria-label="선언과 내 주사위"
+      data-reveal={revealed}
+    >
       <div
         className="bidSlate"
         key={revealed ? motion(cue, "reveal") : bid ? cue?.id : "none"}
@@ -176,26 +181,62 @@ export function LiarScene({ t, s, cue }: Props) {
             </strong>
           )}
         </div>
-        <small>전체 {t.count}개 남음</small>
+        {!tally && <small>전체 {t.count}개 남음</small>}
       </div>
       {revealed ? (
-        <div className="reveals">
-          {t.stats.map((p, i) => (
-            <div key={i}>
-              <strong>
-                {p.name}
-                {i === s.me && " (나)"}
-              </strong>
-              <span>
-                {p.dice?.map((n, j) => (
-                  <span key={j} role="img" aria-label={n + " 눈"}>
-                    <Pips num={n} />
-                  </span>
-                ))}
-                {!p.dice?.length && <small>남은 눈 없음</small>}
+        <div className="liarEvidence">
+          {tally && (
+            <div
+              className="liarTally"
+              aria-label={`${tally.face} 눈, 선언 ${tally.qty}개, 실제 ${tally.actual}개`}
+            >
+              <span className="liarCalledFace">
+                <Pips num={tally.face} />
               </span>
+              <span>
+                <small>선언</small>
+                <strong>{tally.qty}개</strong>
+              </span>
+              <span aria-hidden="true">↔</span>
+              <span>
+                <small>실제</small>
+                <strong>{tally.actual}개</strong>
+              </span>
+              <b>
+                {tally.actual >= tally.qty
+                  ? "선언이 맞았어요"
+                  : "허세를 잡았어요"}
+              </b>
             </div>
-          ))}
+          )}
+          <div className="reveals">
+            {t.stats.map((p, i) => (
+              <div
+                key={i}
+                className="liarEvidenceRow"
+                data-lost={tally?.loser === i}
+              >
+                <strong>
+                  {p.name}
+                  {i === s.me && " (나)"}
+                  {tally?.loser === i && <small>주사위 −1</small>}
+                </strong>
+                <span>
+                  {p.dice?.map((n, j) => (
+                    <span
+                      key={j}
+                      role="img"
+                      data-matches={n === tally?.face}
+                      aria-label={n + " 눈"}
+                    >
+                      <Pips num={n} />
+                    </span>
+                  ))}
+                  {!p.dice?.length && <small>남은 눈 없음</small>}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="liarMyCup">
@@ -517,6 +558,7 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const grid = t.grid!;
   const moves = grid.filter(Boolean).length;
   const mine = t.turn === s.me && !t.result;
+  const run = t.winningLine;
   const [cursor, focusAt] = useState(112);
   const tabIndex =
     mine && !locked ? (grid[cursor] === 0 ? cursor : grid.indexOf(0)) : -1;
@@ -552,6 +594,8 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
       </div>
       <div
         className="grid woodGrid"
+        data-stone={mine ? (t.turn === 0 ? "black" : "white") : undefined}
+        data-line={!!run || undefined}
         role="group"
         aria-label="돌을 둘 위치 · 방향키로 이동"
       >
@@ -568,6 +612,15 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
             }).join(" ")}
             vectorEffect="non-scaling-stroke"
           />
+          {run && (
+            <polyline
+              className="winningRail"
+              points={run
+                .map((i) => `${(i % 15) + 0.5},${Math.floor(i / 15) + 0.5}`)
+                .join(" ")}
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
         {grid.map((n, i) => {
           const column = i % 15;
@@ -584,6 +637,7 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
                 ((column === 3 || column === 11) && (row === 3 || row === 11))
               }
               data-hit={t.last === i}
+              data-winning={run?.includes(i) || undefined}
               data-point={i}
               tabIndex={i === tabIndex ? 0 : -1}
               onFocus={() => focusAt(i)}
@@ -620,24 +674,62 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
   const choices = (i?: number) =>
     possible.filter((m) => m.key.startsWith("tile:" + i + ":"));
   const pickEnd = choices(selected);
+  const track = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const rail = track.current;
+    if (rail && cue?.kind === "place")
+      rail.scrollLeft = cue.side === "left" ? 0 : rail.scrollWidth;
+  }, [cue]);
+  function end(side: "left" | "right", value: number | undefined) {
+    const m = pickEnd.find((x) => x.key.endsWith(":" + side));
+    const name = side === "left" ? "왼쪽" : "오른쪽";
+    const face = (
+      <>
+        <Pips num={value ?? 0} />
+        <b>{value ?? "–"}</b>
+      </>
+    );
+    return m ? (
+      <button
+        type="button"
+        className="dominoConnect"
+        aria-label={m.label}
+        disabled={locked}
+        onClick={() => move(m.key)}
+      >
+        <span>{name}에 놓기</span>
+        {face}
+      </button>
+    ) : (
+      <div>
+        <small>{name}</small>
+        {face}
+      </div>
+    );
+  }
   return (
     <section className="dominoScene" aria-label="도미노 연결대">
-      <div className="dominoEnds">
-        <div>
-          <small>왼쪽</small>
-          <Pips num={chain[0]?.[0] ?? 0} />
-          <b>{chain[0]?.[0] ?? "–"}</b>
-        </div>
+      <div
+        className={"dominoEnds" + (pickEnd.length ? " endChoices" : "")}
+        aria-label="양쪽 끝"
+      >
+        {end("left", chain[0]?.[0])}
         <strong>
-          {chain.length ? chain.length + "개 연결됨" : "첫 패를 놓으세요"}
+          {pickEnd.length
+            ? "이어 놓을 끝 선택"
+            : chain.length
+              ? chain.length + "개 연결됨"
+              : "첫 패를 놓으세요"}
         </strong>
-        <div>
-          <small>오른쪽</small>
-          <Pips num={chain.at(-1)?.[1] ?? 0} />
-          <b>{chain.at(-1)?.[1] ?? "–"}</b>
-        </div>
+        {end("right", chain.at(-1)?.[1])}
       </div>
-      <div className="chain" key={motion(cue, "place")}>
+      <div
+        className="chain dominoTrack"
+        ref={track}
+        key={motion(cue, "place")}
+        tabIndex={chain.length >= 5 ? 0 : undefined}
+        aria-label="이어 놓은 패 · 가로로 볼 수 있어요"
+      >
         {chain.length ? (
           chain.map((tile, i) => (
             <div
@@ -683,28 +775,17 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
                 aria-pressed={selected === i}
                 disabled={locked || !m.length}
                 className={selected === i ? "picked" : ""}
-                onClick={() => (m.length === 1 ? move(m[0].key) : select(i))}
+                onClick={() =>
+                  m.length === 1
+                    ? move(m[0].key)
+                    : select(selected === i ? undefined : i)
+                }
               >
                 <Bone tile={tile} />
               </button>
             );
           })}
         </div>
-        {!!pickEnd.length && (
-          <div className="buttons endChoices">
-            {pickEnd.map((m) => (
-              <button
-                key={m.key}
-                disabled={locked}
-                className="light"
-                onClick={() => move(m.key)}
-              >
-                <ArrowDownRight size={15} aria-hidden="true" />
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
     </section>
   );

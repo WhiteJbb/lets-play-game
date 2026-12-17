@@ -1,0 +1,275 @@
+/* Physical games: one table and one action surface, not a second dashboard. */
+.felt[data-game="chess"] .duelFrame .woodRim {
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(6deg, #2f170e33 0 1px, transparent 1px 6px),
+    linear-gradient(152deg, #774731, #43241a 53%, #372018);
+  box-shadow:
+    inset 0 0 0 3px #503424,
+    inset 0 0 0 4px #bf9561,
+    inset 0 0 0 6px #593425,
+    0 4px 0 #291812,
+    0 9px 16px #1720179c;
+}
+.felt[data-game="chess"] .duelFrame .duelGrid {
+  background: #e7d3b0;
+}
+.felt[data-game="chess"] .duelFrame .cedar {
+  background:
+    repeating-linear-gradient(7deg, #341b0e10 0 1px, transparent 1px 6px),
+    linear-gradient(120deg, #87634c, #72503e);
+}
+.felt[data-game="chess"] .duelFrame .maple {
+  background:
+    repeating-linear-gradient(7deg, #674a260c 0 1px, transparent 1px 6px),
+    linear-gradient(137deg, #f2e4c8, #dbbf99);
+}
+:is(.chessFrame, .janggiFrame) .duelPlate {
+  border-bottom: 1px solid #c7a97866;
+  min-height: 34px;
+  padding-bottom: 3px;
+}
+:is(.chessFrame, .janggiFrame) .duelPlate > div small {
+  color: #f2d4a5;
+  letter-spacing: 0.04em;
+}
+:is(.chessFrame, .janggiFrame) .duelCell:focus-visible {
+  box-shadow: inset 0 0 0 2px #522134;
+  outline: 2px solid #fff4d3;
+  outline-offset: -4px;
+}
+:is(.chessFrame, .janggiFrame) .duelCell.target:not(.occupied)::after {
+  background: #28543c;
+  box-shadow: 0 0 0 2px #ffefd1;
+}
+:is(.chessFrame, .janggiFrame) .duelCell.target.occupied::after {
+  border: 3px double #922c26;
+  box-shadow: 0 0 0 1px #fff6d8;
+  background: none;
+  border-radius: 4px;
+}
+.felt[data-game="janggi"] .janggiFrame .janggiLines {
+  stroke: #5b3b28;
+  stroke-width: 0.42;
+}
+.felt[data-game="janggi"] .janggiFrame .janggiLines .palaceWash {
+  fill: #915a3840;
+}
+.felt[data-game="janggi"] .janggiFrame .janggiLines .boardFold {
+  opacity: 0.46;
+}
+.felt[data-game="janggi"] .janggiFrame .man[data-piece="k"] {
+  width: 91%;
+}
+.felt[data-game="janggi"] .janggiFrame .man[data-piece="s"],
+.felt[data-game="janggi"] .janggiFrame .man[data-piece="a"] {
+  width: 73%;
+}
+.felt[data-game="janggi"]
+  .janggiFrame
+  .man:is([data-piece="s"], [data-piece="a"])
+  b {
+  font-size: 5.4cqw;
+}
+
+.felt[data-game="yut"] .yutCourseHead {
+  border-bottom: 1px solid #c8a66b4a;
+  padding-bottom: 5px;
+}
+.felt[data-game="yut"] .yutCourseHead p {
+  font-size: 13px;
+  color: #fff0cd;
+}
+.felt[data-game="yut"] .yutNode.aim i {
+  width: 66%;
+  outline: 2px solid #fff9dc;
+  background: #326149;
+  box-shadow: 0 0 0 4px #383922;
+}
+.felt[data-game="yut"] .yutNode.aim b {
+  outline: 3px double #fff1ba;
+}
+.felt[data-game="yut"] .throwPanel .earned button {
+  min-width: 46px;
+  min-height: 41px;
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.felt[data-game="yut"] .throwPanel .earned button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #90583c;
+}
+@media (max-width: 660px) {
+  .felt[data-game="yut"] .yutArea[data-phase="cast"] .throwPanel,
+  .felt[data-game="yut"] .yutArea[data-phase="walk"] .throwPanel {
+    grid-row: 2;
+    min-height: 54px;
+  }
+  .felt[data-game="yut"] .yutArea[data-phase="walk"] .throwPanel p {
+    display: none;
+  }
+  /* A selected piece still renders all server-approved routes on the board. */
+  .felt[data-game="yut"] .yutChoices {
+    justify-content: flex-start;
+  }
+}
+
+.felt[data-game="gomoku"]
+  .woodGrid
+  button[data-winning="true"]
+  :is(.dark, .white) {
+  outline: 2px solid #ffedb1;
+  outline-offset: -2px;
+}
+.felt[data-game="gomoku"] .woodLines .winningRail {
+  fill: none;
+  stroke: #8a2526;
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
+@media (hover: hover) {
+  .felt[data-game="gomoku"]
+    .woodGrid[data-stone]
+    button:hover:not(:disabled)::after {
+    content: "";
+    position: absolute;
+    width: 66%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    border-radius: 50%;
+    opacity: 0.63;
+    border: 1px solid #754735;
+    background: #141f1e;
+  }
+  .felt[data-game="gomoku"]
+    .woodGrid[data-stone="white"]
+    button:hover:not(:disabled)::after {
+    background: #fff4d3;
+  }
+}
+
+.roomStage .felt[data-game="domino"] .dominoTrack {
+  display: flex;
+  width: 100%;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: 2px;
+  padding: 13px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #d5b67d #263534;
+  border-radius: 5px;
+  box-shadow: inset 0 1px 8px #101d1dba;
+}
+.felt[data-game="domino"] .dominoJoint {
+  flex: none;
+  padding: 0;
+  background: none;
+}
+.felt[data-game="domino"] .dominoTrack:focus-visible {
+  outline: 2px solid #f5d292;
+  outline-offset: 2px;
+}
+.felt[data-game="domino"] .dominoEnds.endChoices {
+  grid-template-columns: 1fr 1fr;
+}
+.felt[data-game="domino"] .dominoEnds.endChoices strong {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.felt[data-game="domino"] .dominoConnect {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  background: #e9cd99;
+  color: #3b2a1e;
+  border: 2px solid #a27341;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 #8a6748;
+  white-space: nowrap;
+}
+.felt[data-game="domino"] .dominoConnect svg {
+  background: #fff2c7;
+}
+.felt[data-game="domino"] .dominoConnect:focus-visible {
+  outline: 3px solid #ffdf97;
+  outline-offset: 2px;
+}
+.felt[data-game="domino"] .dominoConnect:hover:not(:disabled) {
+  background: #fff0c2;
+}
+
+.felt[data-game="liar"] .liarEvidence {
+  width: 100%;
+  display: grid;
+  gap: 7px;
+}
+.felt[data-game="liar"] .liarTally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 7px 10px;
+  background: #231d17;
+  color: #f9ead1;
+  border: 1px solid #c89b6a;
+  border-radius: 5px;
+}
+.liarTally > span {
+  display: grid;
+  text-align: center;
+}
+.liarTally > span small {
+  color: #efd0a4;
+  font-size: 11px;
+}
+.liarTally > span strong {
+  font-size: 18px;
+}
+.liarTally > b {
+  font-size: 12px;
+  color: #ffe1aa;
+}
+.liarCalledFace {
+  width: 33px;
+  height: 33px;
+  border-radius: 5px;
+  padding: 4px;
+  background: #f1d0a1;
+  color: #413223;
+}
+.liarCalledFace svg {
+  width: 100%;
+  height: 100%;
+}
+.felt[data-game="liar"] .liarEvidenceRow {
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.felt[data-game="liar"] .liarEvidenceRow strong small {
+  display: block;
+  color: #ffdb9c;
+  font-size: 10px;
+}
+.felt[data-game="liar"] .liarEvidenceRow[data-lost="true"] {
+  box-shadow: inset 3px 0 #d19d63;
+}
+.felt[data-game="liar"] .liarEvidenceRow [data-matches="true"] {
+  background: #fff1b9;
+  color: #42271d;
+  outline: 1px solid #ffdc83;
+  outline-offset: 1px;
+}
+.felt[data-game="liar"] .liarScene[data-reveal="true"] .bidSlate {
+  background: none;
+  border: 0;
+  padding: 3px 2px;
+  min-height: 0;
+}
+.felt[data-game="liar"] .liarScene[data-reveal="true"] .bidSlate > div > span {
+  display: none;
+}

@@ -129,11 +129,21 @@ test("liar dice: no revealed cups until challenge; first bidder loses if wrong",
   const g = new Liar(players);
   g.cups = [[1, 1], [3]];
   assert.equal(g.view(0).stats[1].dice, undefined);
+  assert.equal(g.view(0).liarReveal, undefined);
   g.act(0, "bid:3:3");
   assert(!g.act(1, "bid:3:2"));
   g.act(1, "doubt");
   assert.equal(g.cups[0].length, 1);
   assert.deepEqual(g.view(1).stats[0].dice, [1, 1]);
+  assert.deepEqual(g.view(0).liarReveal, {
+    face: 3,
+    qty: 3,
+    actual: 1,
+    loser: 0,
+  });
+  assert.deepEqual(g.view(1).liarReveal, g.view(0).liarReveal);
+  assert(g.act(0, "again"));
+  assert.equal(g.view(1).liarReveal, undefined);
 });
 
 test("standings record only joint leaders as draws", () => {
@@ -176,4 +186,17 @@ test("gomoku draws on a filled board without five in a line", () => {
   game.grid[112] = 0;
   assert(game.act(game.turn, "put:112"));
   assert.deepEqual(game.outcomes, ["draw", "draw"]);
+});
+
+test("gomoku: only the completed public winning line is exposed", () => {
+  const g = new Gomoku(players);
+  for (let i = 0; i < 4; i++) {
+    assert(g.act(0, "put:" + (105 + i)));
+    assert(g.act(1, "put:" + i));
+  }
+  assert.equal(g.view(1).winningLine, undefined);
+  assert(g.act(0, "put:109"));
+  assert.deepEqual(g.view(0).winningLine, [105, 106, 107, 108, 109]);
+  assert.deepEqual(g.view(1).winningLine, g.view(0).winningLine);
+  assert.deepEqual(g.outcomes, ["win", "loss"]);
 });
