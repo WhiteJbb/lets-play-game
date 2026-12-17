@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { Dices, NotebookPen } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName } from "../shared/games.ts";
@@ -316,7 +316,6 @@ export function Playfield({
   const name = s.players[t.turn].name;
   const [scoreOpen, setScoreOpen] = useState(true);
   const scoreHead = useRef<HTMLButtonElement>(null);
-  const rollButton = useRef<HTMLButtonElement>(null);
   const canScore = t.moves.some((m) => m.key.startsWith("score:"));
   function openScore() {
     setScoreOpen(true);
@@ -326,7 +325,6 @@ export function Playfield({
     });
   }
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
-  const yacht = s.game === "yacht";
   const classic = t.duel || t.yut || t.market || s.game === "oldmaid";
   const suitMoves = t.moves.filter((m) => m.key.startsWith("suit:"));
   const stockAction = t.shedding
@@ -340,34 +338,6 @@ export function Playfield({
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;
-  const ownOpeningRoll = yacht && mine && simple.some((m) => m.key === "roll");
-  useEffect(() => {
-    if (!ownOpeningRoll || !window.matchMedia("(min-width: 781px)").matches)
-      return;
-    const request = window.requestAnimationFrame(() => {
-      const button = rollButton.current;
-      const focus = document.activeElement;
-      if (
-        !button ||
-        !button.isConnected ||
-        document.visibilityState !== "visible" ||
-        button.closest(".roomStage.immersive") ||
-        document.querySelector("dialog[open]") ||
-        (focus !== document.body &&
-          focus !== button &&
-          !focus?.closest(".yachtScorebook"))
-      )
-        return;
-      const bounds = button.getBoundingClientRect();
-      if (bounds.top < 12 || bounds.bottom > window.innerHeight - 12)
-        button.scrollIntoView({
-          block: "nearest",
-          inline: "nearest",
-          behavior: "instant",
-        });
-    });
-    return () => window.cancelAnimationFrame(request);
-  }, [ownOpeningRoll, s.boardVersion]);
   const boardTable = !!(t.grid || t.duel || t.yut || t.market || t.journey);
   const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
@@ -467,55 +437,6 @@ export function Playfield({
       </div>
     </>
   );
-  const actionDock = !inactive &&
-    !t.journey &&
-    mine &&
-    (cardMode ? simple.length > 0 : !classic || simple.length > 0) && (
-      <div className={yacht ? "dock yachtActionDock" : "dock"}>
-        <fieldset className="buttons" disabled={locked}>
-          {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
-          {simple.map((m) => (
-            <button
-              key={m.key}
-              data-action={m.key.split(":")[0]}
-              ref={yacht && m.key === "roll" ? rollButton : undefined}
-              type="button"
-              className={
-                ["fold", "stand", "doubt", "draw"].includes(m.key)
-                  ? "light"
-                  : "gold"
-              }
-              onClick={() => move(m.key)}
-            >
-              {m.key === "roll" && <Dices size={20} />}
-              {m.label}
-            </button>
-          ))}
-          {canScore && (
-            <button
-              className="light scoreJump"
-              type="button"
-              onClick={openScore}
-            >
-              <NotebookPen size={17} aria-hidden="true" /> 점수 기록
-            </button>
-          )}
-          {mine &&
-            !canScore &&
-            !simple.length &&
-            !bids.length &&
-            !suitMoves.length && (
-              <span className="dockHint">
-                {t.grid
-                  ? "돌을 놓을 자리를 골라요."
-                  : t.chain
-                    ? "놓을 패를 골라요."
-                    : "낼 카드를 골라요."}
-              </span>
-            )}
-        </fieldset>
-      </div>
-    );
   return (
     <section
       className={"play " + (t.sheet ? "yacht" : "")}
@@ -550,7 +471,6 @@ export function Playfield({
             </div>
           </div>
         )}
-        {yacht && actionDock}
         {cardMode ? (
           <div className="cardCourt">
             {stage}
@@ -559,7 +479,53 @@ export function Playfield({
         ) : (
           stage
         )}
-        {!yacht && actionDock}
+        {!inactive &&
+          !t.journey &&
+          mine &&
+          (cardMode ? simple.length > 0 : !classic || simple.length > 0) && (
+            <div className="dock">
+              <fieldset className="buttons" disabled={locked}>
+                {!!bids.length && <Bid key={s.rev} moves={bids} move={move} />}
+                {simple.map((m) => (
+                  <button
+                    key={m.key}
+                    data-action={m.key.split(":")[0]}
+                    className={
+                      ["fold", "stand", "doubt", "draw"].includes(m.key)
+                        ? "light"
+                        : "gold"
+                    }
+                    onClick={() => move(m.key)}
+                  >
+                    {m.key === "roll" && <Dices size={20} />}
+                    {m.label}
+                  </button>
+                ))}
+                {canScore && (
+                  <button
+                    className="light scoreJump"
+                    type="button"
+                    onClick={openScore}
+                  >
+                    <NotebookPen size={17} aria-hidden="true" /> 점수 기록
+                  </button>
+                )}
+                {mine &&
+                  !canScore &&
+                  !simple.length &&
+                  !bids.length &&
+                  !suitMoves.length && (
+                    <span className="dockHint">
+                      {t.grid
+                        ? "돌을 놓을 자리를 골라요."
+                        : t.chain
+                          ? "놓을 패를 골라요."
+                          : "낼 카드를 골라요."}
+                    </span>
+                  )}
+              </fieldset>
+            </div>
+          )}
       </div>
       {t.sheet && (
         <YachtScorebook

@@ -1,33 +1,11 @@
-/* On a normal PC window, the primary turn control belongs with the turn cue;
-   its position must not depend on the depth of the physical rolling tray. */
-@media (min-width: 781px) {
-  .roomStage:not(.immersive) .play[data-game="yacht"] .felt > .yachtActionDock {
-    align-self: stretch;
-    padding: 0;
-    border: 0;
-    margin: 0;
-    scroll-margin-block: 18px;
-  }
-  .roomStage:not(.immersive)
-    .play[data-game="yacht"]
-    .felt
-    > .yachtActionDock
-    .buttons {
-    width: 100%;
-    justify-content: flex-start;
-  }
-}
-/* Fullscreen has its own measured table layout, and narrow portrait already
-   has a reachable action dock. Preserve their familiar after-tray placement. */
-.roomStage.immersive .play[data-game="yacht"] .felt > .yachtActionDock {
-  order: 2;
-}
+/* Keep the waiting identity on the same rail as the desk. */
 @media (min-width: 900px) {
   .roomStage[data-phase="waiting"]:not(.immersive) {
     max-width: 1120px;
     margin-inline: auto;
   }
-  .roomStage[data-phase] > .roomTitle {
+  .roomStage[data-phase="waiting"] > .roomTitle,
+  .roomStage:has(.play:not(.yacht)) > .roomTitle {
     box-sizing: border-box;
     padding-inline: clamp(16px, 1.7vw, 24px);
   }
