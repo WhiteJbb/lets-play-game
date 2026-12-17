@@ -211,7 +211,7 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     while (
       (await p.locator(".fieldTop strong").textContent())?.includes("던지세요")
     )
-      await button(p, "윷 던지기").click();
+      await button(p, "윷 던지기").press("Enter");
     await button(p, /^새 말 꺼내기/).click();
     await measure();
     await p.locator(".yutChoices button").first().click();

@@ -60,3 +60,18 @@ test("Yut captures a whole team stack, stacks own pieces, then scores every four
   assert(!yut.act(0, "put:18:5:30"));
   assert.equal(yut.cue.index, 2);
 });
+
+test("second blue teammate controls the same physical stack in four-seat Yut", () => {
+  const yut = new Yut(["솔", "달", "빛", "밤"]);
+  yut.turn = 2;
+  yut.rolling = false;
+  yut.bank = [1];
+  yut.positions = [
+    [17, 17, 18, 0],
+    [20, 20, 0, 0],
+  ];
+  assert.equal(yut.view(0).moves.length, 0);
+  assert(yut.act(2, "put:17:1:18"));
+  for (let seat = 0; seat < 4; seat++)
+    assert.deepEqual(yut.view(seat).yut?.positions[0], [18, 18, 18, 0]);
+});

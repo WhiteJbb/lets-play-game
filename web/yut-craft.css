@@ -273,22 +273,63 @@
   > .motionPiece:last-of-type {
   left: 32%;
 }
-.felt[data-game="yut"] .yutNode .yutStackCount {
-  position: absolute;
-  z-index: 2;
-  inset: auto -31% -21% auto;
-  display: grid;
-  place-items: center;
-  width: clamp(17px, 2vw, 22px);
+.felt[data-game="yut"] .yutToken {
+  --rim-depth: clamp(2px, 0.52cqw, 4px);
+  --disc-rim: #90aa7a;
+  --disc-wall: #233e2b;
+  --disc-lip: #567651;
+  position: relative;
+  display: block;
+  width: 77%;
   aspect-ratio: 1;
-  border: 1px solid #55371e;
-  border-radius: 4px;
-  background: #fff0c7;
-  color: #332719;
+  isolation: isolate;
+  pointer-events: none;
+}
+.felt[data-game="yut"] .yutToken[data-side="1"] {
+  --disc-rim: #cd997d;
+  --disc-wall: #542822;
+  --disc-lip: #9e5944;
+}
+.felt[data-game="yut"] .yutToken[data-layers="2"] {
+  translate: 0 calc(-0.5 * var(--rim-depth));
+}
+.felt[data-game="yut"] .yutToken[data-layers="3"] {
+  translate: 0 calc(-1 * var(--rim-depth));
+}
+.felt[data-game="yut"] .yutToken[data-layers="4"] {
+  translate: 0 calc(-1.5 * var(--rim-depth));
+}
+.felt[data-game="yut"] .yutStackLayer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid var(--disc-rim);
+  background: linear-gradient(var(--disc-wall) 55%, var(--disc-lip));
+  translate: 0 calc(var(--layer) * var(--rim-depth));
+  box-shadow: 0 1px 2px #25170d99;
+}
+.felt[data-game="yut"] .yutToken > b {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: max(1px, 0.24cqw);
+  padding: 0;
+  letter-spacing: 0;
+  font-size: clamp(13px, 3.9cqw, 29px);
+}
+.felt[data-game="yut"]
+  .yutToken[data-layers]:not([data-layers="1"])
+  .yutTeamMark {
+  font-size: 0.76em;
+}
+.felt[data-game="yut"] .yutStackCount {
+  color: #ffe6ab;
   font:
-    900 clamp(11px, 1.2vw, 14px) / 1 system-ui,
-    sans-serif;
-  text-shadow: none;
+    850 0.83em/1 ui-monospace,
+    monospace;
   font-variant-numeric: tabular-nums;
 }
 .felt[data-game="yut"] .yutNode.ready:not(:disabled) b {
@@ -449,5 +490,100 @@
     width: 100%;
     min-height: 46px;
     font-size: 15px;
+  }
+}
+
+.felt[data-game="yut"] .yutGrabTarget {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: 100%;
+  margin: 0;
+  padding: 0 3px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.felt[data-game="yut"] .yutGrabTarget[aria-disabled="true"] {
+  cursor: wait;
+  touch-action: auto;
+}
+.felt[data-game="yut"] .yutGrabTarget:focus-visible {
+  outline: 3px solid #ffe2a0;
+  outline-offset: -5px;
+}
+.felt[data-game="yut"] .yutGrabTarget > span {
+  color: #fff0c7;
+  font-size: clamp(10px, 1.45dvh, 15px);
+  font-weight: 770;
+  line-height: 1.1;
+  text-shadow:
+    0 1px 2px #08130d,
+    0 0 6px #08201a;
+  pointer-events: none;
+}
+.felt[data-game="yut"]
+  .yutThrow[data-grab]
+  :is(.yutThrowStill, .yutThrowCanvas) {
+  transform: translate(var(--grab-x, 0px), var(--grab-y, 0px))
+    rotate(var(--grab-tilt, 0deg));
+}
+.felt[data-game="yut"]
+  .yutThrow[data-grab="launch"]
+  :is(.yutThrowStill, .yutThrowCanvas) {
+  transition: transform 135ms ease-out;
+}
+.felt[data-game="yut"]
+  .yutThrow:is([data-grab="held"], [data-grab="armed"])
+  .yutGrabTarget {
+  cursor: grabbing;
+}
+.felt[data-game="yut"] .yutThrow[data-grab="armed"] .yutGrabTarget {
+  box-shadow: inset 0 3px #ffdda0;
+}
+.felt[data-game="yut"] .yutGrabHelp {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  width: 100%;
+  font-size: clamp(10px, 1.35dvh, 13px);
+}
+.felt[data-game="yut"] .yutGrabHelp small {
+  font-size: inherit;
+  color: #eeebd6;
+}
+.felt[data-game="yut"] .yutAlternateThrow {
+  color: #ffdfa4;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  min-height: 27px;
+  padding: 2px 1px;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.felt[data-game="yut"] .yutAlternateThrow:focus-visible {
+  outline: 2px solid #ffe2a0;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .felt[data-game="yut"]
+    .yutThrow[data-grab]
+    :is(.yutThrowStill, .yutThrowCanvas) {
+    transform: none;
+    transition: none;
   }
 }

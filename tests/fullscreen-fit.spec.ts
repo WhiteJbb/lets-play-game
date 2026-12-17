@@ -254,7 +254,7 @@ test("a tall fullscreen Yut board grows while its separate finish gate stays vis
     const beforeMove = await stage(page)
       .locator("main")
       .getAttribute("data-revision");
-    await button(page, "윷 던지기").click();
+    await button(page, "윷 던지기").press("Enter");
     await expect(stage(page).locator("main")).not.toHaveAttribute(
       "data-revision",
       beforeMove!,

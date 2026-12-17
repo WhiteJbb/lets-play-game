@@ -88,9 +88,8 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
       expect(now.tray.width).toBeGreaterThanOrEqual(width >= 1920 ? 420 : 295);
       expect(now.tray.width).toBeGreaterThan(before.tray.width * 1.45);
       expect(now.stick.height).toBeGreaterThan(before.stick.height * 1.4);
-      expect(now.roll.width).toBeGreaterThan(
-        Math.max(before.roll.width * 2, now.tray.width * 0.9),
-      );
+      expect(now.roll.width).toBeGreaterThan(before.roll.width * 1.4);
+      expect(now.roll.width).toBeGreaterThan(now.tray.width * 0.9);
       expect(now.roll.height).toBeGreaterThanOrEqual(54);
       expect(Math.abs(now.board.width - now.board.height)).toBeLessThan(2);
       expect(now.board.x + now.board.width).toBeLessThan(now.tray.x);
@@ -126,14 +125,51 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
         .getByRole("button", { name: "전체 화면 종료", exact: true })
         .click();
     }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.getByRole("button", { name: "전체 화면", exact: true }).click();
     const turn = page.locator(".roomStage main");
     const revision = await turn.getAttribute("data-revision");
-    await roll.focus();
-    await roll.press("Enter");
+    const bounds = await box(roll);
+    const center = {
+      x: bounds.x + bounds.width * 0.45,
+      y: bounds.y + bounds.height * 0.65,
+    };
+    await page.mouse.click(center.x, center.y);
+    await expect(turn).toHaveAttribute("data-revision", revision!);
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.down();
+    await page.mouse.move(center.x + 40, center.y + 10, { steps: 6 });
+    await page.mouse.up();
+    await expect(turn).toHaveAttribute("data-revision", revision!);
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.down();
+    await page.mouse.move(center.x, center.y - 90, { steps: 6 });
+    await expect(tray).toHaveAttribute("data-grab", "armed");
+    await page.keyboard.press("Escape");
+    await expect(tray).not.toHaveAttribute("data-grab", "armed");
+    await page.mouse.up();
+    await expect(turn).toHaveAttribute("data-revision", revision!);
+    await page.mouse.move(center.x, center.y);
+    await page.mouse.down();
+    await page.mouse.move(center.x + 12, center.y - 95, { steps: 9 });
+    await expect(tray).toHaveAttribute("data-grab", "armed");
+    await expect(turn).toHaveAttribute("data-revision", revision!);
+    if (process.env.YUT_PLAY_COMBINED_CAPTURE)
+      await page.screenshot({
+        path: info.outputPath("yut-swipe-armed-1440.png"),
+      });
+    await page.mouse.up();
     await expect(turn).not.toHaveAttribute("data-revision", revision!);
+    expect(Number(await turn.getAttribute("data-revision"))).toBe(
+      Number(revision) + 1,
+    );
     await expect(tray.locator(".yutThrowStill > i")).toHaveCount(4);
     await expect(tray).toBeInViewport({ ratio: 0.99 });
+    await start(page);
+    const keyboardRev = await turn.getAttribute("data-revision");
+    await roll.press("Space");
+    await expect(turn).not.toHaveAttribute("data-revision", keyboardRev!);
   } finally {
     await page.close();
   }

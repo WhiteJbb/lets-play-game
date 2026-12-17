@@ -533,20 +533,34 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
                       }
                       to={"yut" + n}
                     >
-                      <b
-                        className={owner ? "redPawn" : "bluePawn"}
-                        data-owner={owner}
-                        data-stack={count > 1}
+                      <span
+                        className="yutToken"
+                        data-side={owner}
+                        data-layers={count}
+                        aria-hidden="true"
                       >
-                        <span className="yutTeamMark" aria-hidden="true">
-                          {owner ? "홍" : "청"}
-                        </span>
-                        {count > 1 && (
-                          <span className="yutStackCount" aria-hidden="true">
-                            {count}
+                        {Array.from({ length: count - 1 }, (_, index) => (
+                          <span
+                            className="yutStackLayer"
+                            key={index}
+                            style={
+                              { "--layer": count - 1 - index } as CSSProperties
+                            }
+                          />
+                        ))}
+                        <b
+                          className={owner ? "redPawn" : "bluePawn"}
+                          data-owner={owner}
+                          data-stack={count > 1}
+                        >
+                          <span className="yutTeamMark">
+                            {owner ? "홍" : "청"}
                           </span>
-                        )}
-                      </b>
+                          {count > 1 && (
+                            <span className="yutStackCount">{count}</span>
+                          )}
+                        </b>
+                      </span>
                     </MovingPiece>
                   ))
                 ) : (
@@ -594,65 +608,58 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
               </button>
             ))}
         </div>
-        {roll ? (
-          <button
-            className="gold"
-            disabled={locked}
-            onClick={() => move(roll.key)}
-          >
-            {roll.label}
-          </button>
-        ) : (
-          !!moves.length && (
-            <>
-              {!!reserve && (
-                <button
-                  className="light"
-                  aria-pressed={origin === 0}
-                  disabled={locked}
-                  onClick={(event) =>
-                    pick(origin === 0 ? undefined : 0, event.detail === 0)
-                  }
-                >
-                  새 말 꺼내기 · {reserve}개
-                </button>
-              )}
-              {origin === undefined ? (
-                <p>
-                  {reserve
-                    ? "새 말이나 테두리 표시가 있는 말을 고르세요."
-                    : "테두리 표시가 있는 말을 고르세요."}
-                </p>
-              ) : (
-                <div className="yutChoices">
-                  {selected
-                    .filter((m) => Number(m.key.split(":")[3]) !== YUT_DONE)
-                    .map((m) => (
-                      <button
-                        key={m.key}
-                        className="gold"
-                        disabled={locked}
-                        onClick={() => move(m.key)}
-                      >
-                        {yutLabels[value]} ·{" "}
-                        {selected.length > 1
-                          ? Number(m.key.split(":")[3]) > 20
-                            ? "지름길"
-                            : "바깥길"
-                          : "이동"}{" "}
-                        · {value}칸
-                      </button>
-                    ))}
-                </div>
-              )}
-            </>
-          )
+        {!roll && !!moves.length && (
+          <>
+            {!!reserve && (
+              <button
+                className="light"
+                aria-pressed={origin === 0}
+                disabled={locked}
+                onClick={(event) =>
+                  pick(origin === 0 ? undefined : 0, event.detail === 0)
+                }
+              >
+                새 말 꺼내기 · {reserve}개
+              </button>
+            )}
+            {origin === undefined ? (
+              <p>
+                {reserve
+                  ? "새 말이나 테두리 표시가 있는 말을 고르세요."
+                  : "테두리 표시가 있는 말을 고르세요."}
+              </p>
+            ) : (
+              <div className="yutChoices">
+                {selected
+                  .filter((m) => Number(m.key.split(":")[3]) !== YUT_DONE)
+                  .map((m) => (
+                    <button
+                      key={m.key}
+                      className="gold"
+                      disabled={locked}
+                      onClick={() => move(m.key)}
+                    >
+                      {yutLabels[value]} ·{" "}
+                      {selected.length > 1
+                        ? Number(m.key.split(":")[3]) > 20
+                          ? "지름길"
+                          : "바깥길"
+                        : "이동"}{" "}
+                      · {value}칸
+                    </button>
+                  ))}
+              </div>
+            )}
+          </>
         )}
         <div className="throwStation">
           <small>던지기 판</small>
           <YutThrow
             sticks={sticks}
             roll={cue?.kind === "roll" ? cue.id : undefined}
+            onThrow={roll ? () => move(roll.key) : undefined}
+            revision={s.rev}
+            locked={locked}
           />
           <strong>
             {sticks.length

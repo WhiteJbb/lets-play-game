@@ -142,7 +142,7 @@ for (const [width, height] of [
           );
           const newPawn = buttons(page, /^새 말 꺼내기/);
           for (let roll = 0; roll < 12 && !(await newPawn.count()); roll++)
-            await buttons(page, "윷 던지기").click();
+            await buttons(page, "윷 던지기").press("Enter");
           await newPawn.click();
           await stage.locator(".yutChoices button").first().click();
           await expect(stage.locator(".yutBoard .bluePawn")).toHaveCount(1);

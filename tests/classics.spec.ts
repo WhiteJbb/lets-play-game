@@ -107,7 +107,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await expect(a.getByLabel("팀별 완주")).toContainText("0/4");
     do {
       const rev = await a.locator("main").getAttribute("data-revision");
-      await btn(a, "윷 던지기").click();
+      await btn(a, "윷 던지기").press("Enter");
       await expect(a.locator("main")).not.toHaveAttribute(
         "data-revision",
         rev!,
