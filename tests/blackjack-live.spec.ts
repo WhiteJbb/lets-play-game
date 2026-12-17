@@ -9,7 +9,6 @@ import { Blackjack } from "../server/cards.ts";
 
 const button = (p: Page, name: string | RegExp) =>
   p.getByRole("button", { name, exact: typeof name === "string" });
-const smoke = "rgb(38, 51, 43)";
 test("friends play Blackjack without a dealer; immediate bust, private hands, soft ace, reveal, smoke result and rules", async ({
   page: a,
   browser,
@@ -106,7 +105,10 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
     for (const p of both) {
       await expect(p.locator(".winner")).toContainText("누리 승리");
       await expect(p.locator(".tableSeats [data-rank]").first()).toBeVisible();
-      await expect(p.locator(".winner")).toHaveCSS("background-color", smoke);
+      await expect(p.locator(".outcomeDialog")).toHaveCSS(
+        "background-color",
+        "rgb(25, 39, 32)",
+      );
     }
     await expect(c.locator(".winner .finishVerdict h2")).toHaveCSS(
       "font-family",
@@ -120,6 +122,7 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
     await c
       .locator(".winner")
       .screenshot({ path: info.outputPath("result-390.png") });
+    await button(c, "결과 닫기").click();
     await button(c, /게임 방법|룰북/).click();
     const book = c.getByRole("dialog", { name: "블랙잭" });
     await expect(book).toBeVisible();

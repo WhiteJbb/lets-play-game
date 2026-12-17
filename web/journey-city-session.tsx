@@ -33,12 +33,14 @@ import {
 import { JourneySpinner } from "./journey-spinner.tsx";
 import { JourneyVault } from "./journey-vault.tsx";
 import "./journey-city-session.css";
+import { markOutcomeSeen, outcomeKey, outcomeSeen } from "./outcome-dialog.tsx";
 
 export type JourneyFinishActions = {
   next?: () => void;
   nextDisabled: boolean;
   back?: () => void;
-  rankedReplay?: ReactNode;
+  solo?: boolean;
+  rankContent?: ReactNode;
 };
 type VaultMode = "cards" | "settlement" | "passengers";
 type Camera = { mode: "overview" | "turn"; seat?: number; node?: string };
@@ -113,6 +115,8 @@ export default function JourneyCitySession({
   const chooseFocus = useRef<number | undefined>(undefined);
   const lastSent = useRef<number | undefined>(undefined);
   const resultShown = useRef(false);
+  const resultReopen = useRef<HTMLButtonElement>(null);
+  const match = outcomeKey(s);
   const labelId = useId();
   const commandId = useId();
   const motion = view.movement;
@@ -281,17 +285,19 @@ export default function JourneyCitySession({
     });
   }, [choiceIdentity, actionLocked, s.rev, vault, shownSpin]);
   useEffect(() => {
-    if (
-      !allDone ||
-      resultShown.current ||
-      vault ||
-      document.querySelector("dialog[open]")
-    )
-      return;
-    resultShown.current = true;
-    setRankSeat(s.me);
-    setVault("settlement");
-  }, [allDone, s.me, vault]);
+    if (!allDone || resultShown.current || vault || (!finish?.solo && outcomeSeen(match))) return;
+    const show = () => {
+      if (resultShown.current || document.querySelector("dialog[open]")) return;
+      resultShown.current = true;
+      if (!finish?.solo) markOutcomeSeen(match);
+      setRankSeat(s.me);
+      setVault("settlement");
+    };
+    show();
+    const watch = new MutationObserver(show);
+    watch.observe(document.body, {subtree:true, attributes:true, attributeFilter:["open"], childList:true});
+    return () => watch.disconnect();
+  }, [allDone, finish?.solo, match, s.me, vault]);
   useEffect(() => {
     if (!capture || photoSeat === undefined || !photoKey || photo !== undefined)
       return;
@@ -712,7 +718,13 @@ export default function JourneyCitySession({
             {showResult && (
               <button
                 type="button"
+                ref={resultReopen}
+                aria-haspopup="dialog"
                 onClick={() => {
+                  if (allDone) {
+                    resultShown.current = true;
+                    if (!finish?.solo) markOutcomeSeen(match);
+                  }
                   setRankSeat(s.me);
                   setVault("settlement");
                 }}
@@ -835,7 +847,11 @@ export default function JourneyCitySession({
         <JourneyVault
           key={vault}
           mode={vault}
-          close={() => setVault(undefined)}
+          close={() => {
+            setVault(undefined);
+            if (vault === "settlement" && allDone)
+              requestAnimationFrame(() => resultReopen.current?.focus({preventScroll:true}));
+          }}
           view={revealed}
           names={names}
           viewerSeat={s.me}
@@ -857,7 +873,7 @@ export default function JourneyCitySession({
           onNext={finish?.next}
           nextDisabled={finish?.nextDisabled}
           onBack={finish?.back}
-          rankedReplay={finish?.rankedReplay}
+          rankContent={finish?.rankContent}
           portrait={photo ?? undefined}
           portraitLoading={!!capture && !!photoKey && photo === undefined}
           rankSeat={rankSeat}

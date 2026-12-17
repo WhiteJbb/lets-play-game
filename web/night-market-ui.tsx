@@ -6,7 +6,6 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
-  type Ref,
   type RefObject,
 } from "react";
 import {
@@ -53,6 +52,7 @@ type Transfer = {
   notes: number[];
   text: string;
 };
+import { OutcomeDialog } from "./outcome-dialog.tsx";
 export type NightMarketFinish = {
   host: boolean;
   solo: boolean;
@@ -61,7 +61,7 @@ export type NightMarketFinish = {
   locked: boolean;
   start: () => void;
   cancel: () => void;
-  focus: Ref<HTMLElement>;
+  rankContent?: ReactNode;
 };
 const keyOf = (move: Move) => move.key.split("@", 1)[0];
 const unit = (n: number) => String(n + 1).padStart(2, "0");
@@ -814,7 +814,6 @@ function Settlement({
       className="nightSettlement"
       aria-label="세계일주 최종 정산"
       tabIndex={-1}
-      ref={finish?.focus}
     >
       <div>
         <p>세계일주 · 최종 정산</p>
@@ -843,6 +842,7 @@ function Settlement({
           </li>
         ))}
       </ol>
+      {finish?.rankContent}
       <div className="nightResultActions">
         <button className="nightSecondary" onClick={showMap}>
           최종 지도
@@ -1145,7 +1145,6 @@ export default function NightMarketSession({
   const inspectSource = useRef<"map" | "journal">("map");
   const [routeOwner, setRouteOwner] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"wallet" | "deeds">();
-  const [resultMap, showResultMap] = useState(false);
   const [requestedDeal, requestDeal] = useState<string>();
   const [dismissedDeal, dismissDeal] = useState<string>();
   const [readCity, setReadCity] = useState<number>();
@@ -1348,23 +1347,6 @@ export default function NightMarketSession({
               )}
             </div>
           )}
-          {t.result && !resultMap && (
-            <Settlement
-              accounting={() => reveal("wallet")}
-              view={view}
-              s={s}
-              t={t}
-              finish={finish}
-              showMap={() => {
-                showResultMap(true);
-                requestAnimationFrame(() =>
-                  document
-                    .getElementById(board)
-                    ?.focus({ preventScroll: true }),
-                );
-              }}
-            />
-          )}
         </div>
         <div className="nightMarketSidebar">
           <PlayerRail
@@ -1427,14 +1409,20 @@ export default function NightMarketSession({
             <NightNoteStacks counts={view.bills} />
           </button>
         </section>
-        {t.result && resultMap ? (
+        {t.result ? (
           <div className="nightCommandDock">
-            <button
-              className="nightPrimary"
-              onClick={() => showResultMap(false)}
-            >
-              정산 다시 보기
-            </button>
+            <OutcomeDialog key={s.boardVersion} snapshot={s} board={board} solo={!!finish?.solo}
+              ready={!presenting}
+              label="세계일주 최종 정산" reopen="정산 다시 보기">
+              {(close) => <Settlement
+                accounting={() => {close(); requestAnimationFrame(() => reveal("wallet"));}}
+                view={view}
+                s={s}
+                t={t}
+                finish={finish}
+                showMap={() => close(true)}
+              />}
+            </OutcomeDialog>
           </div>
         ) : (
           <CommandDock

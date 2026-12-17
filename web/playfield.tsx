@@ -313,7 +313,6 @@ export function Playfield({
   locked,
   move,
   cue,
-  result,
   board,
   hintSwitch,
   cardError,
@@ -325,7 +324,6 @@ export function Playfield({
   locked: boolean;
   move: Play;
   cue?: ActiveCue;
-  result?: ReactNode;
   board: string;
   hintSwitch?: ReactNode;
   cardError?: string;
@@ -504,7 +502,6 @@ export function Playfield({
       data-finished={inactive}
       data-local-turn={mine}
     >
-      {result}
       <div
         className="felt"
         id={board}

@@ -40,6 +40,7 @@ test("solo: real turns, bots, result screen and all games, with no room or accou
   await page.screenshot({ path: info.outputPath("solo-desktop.png") });
   await button(page, "결과까지 진행").click();
   await expect(page.locator(".winner")).toContainText(/승리|무승부/);
+  await page.keyboard.press("Escape");
   for (const id of ids.filter((id) => id !== "yacht")) {
     await page.getByLabel("미리볼 게임").selectOption(id);
     await expect(page.locator(".roomTitle")).toContainText(catalog[id].name);
@@ -48,14 +49,23 @@ test("solo: real turns, bots, result screen and all games, with no room or accou
       await expect(page.getByLabel("플레이 인원")).toHaveValue("4");
     await button(page, "게임 시작").click();
     await expect(
-      page.locator(id === "world-trip" ? ".nightMarketTable" : ".fieldTop"),
+      page.locator(
+        id === "world-trip"
+          ? ".nightMarketTable"
+          : id === "journey"
+            ? ".journeyCityTable"
+            : ".fieldTop",
+      ),
     ).toBeVisible();
     const result =
       id === "world-trip"
-        ? page.getByRole("region", { name: "최종 정산" })
-        : page.locator(".winner");
+        ? page.getByRole("region", { name: "세계일주 최종 정산" })
+        : id === "journey"
+          ? page.getByRole("dialog", { name: "은퇴 정산" })
+          : page.locator(".winner");
     if (!(await result.count())) await button(page, "결과까지 진행").click();
     await expect(result).toBeVisible();
+    await page.keyboard.press("Escape");
   }
   expect(gameTraffic).toEqual([]);
   expect(errors).toEqual([]);

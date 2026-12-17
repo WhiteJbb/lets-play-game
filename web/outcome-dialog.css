@@ -1,0 +1,161 @@
+.roomStage :is(.outcomeDialog, .journeyVault[data-final-outcome]) {
+  --result-paper: #192720;
+  --result-trim: #7e8a70;
+  --result-rule: #9aa18c42;
+  --result-ink: #fff3dd;
+  --result-dim: #d2d5c6;
+  --result-accent: #ddc395;
+  color: var(--result-ink);
+  background: var(--result-paper);
+  border: 1px solid var(--result-trim);
+  border-radius: 9px;
+  box-shadow:
+    0 18px 62px #060e0ad9,
+    0 0 0 5px #c9ae8426;
+}
+.roomStage :is(.outcomeDialog, .journeyVault[data-final-outcome])::backdrop {
+  background: #0c1711b8;
+}
+.roomStage .outcomeDialog {
+  position: fixed;
+  inset: 0;
+  width: min(660px, calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 34px);
+  padding: 0;
+  margin: auto;
+  overscroll-behavior: contain;
+  overflow: auto;
+  color-scheme: dark;
+}
+.roomStage .outcomeDialog[data-game="world-trip"] {
+  width: min(770px, calc(100vw - 28px));
+}
+.roomStage .outcomeDialog[data-outcome="loss"] {
+  --result-accent: #eeada1;
+}
+.roomStage .outcomeDialog[data-outcome="draw"] {
+  --result-accent: #cfdfda;
+}
+.outcomeFrame {
+  padding: clamp(14px, 2.7vw, 27px);
+}
+.outcomeChrome {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--result-rule);
+}
+.outcomeChrome > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--result-accent);
+  font: 760 12px/1.25 var(--type-utility, sans-serif);
+  letter-spacing: 0.085em;
+}
+.outcomeChrome i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.roomStage .outcomeChrome button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  color: var(--result-ink);
+  background: #2b3c32;
+  border: 1px solid var(--result-rule);
+  border-radius: 5px;
+}
+.roomStage .outcomeReopen {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  width: max-content;
+  max-width: 100%;
+  min-height: 40px;
+  margin: 3px 0;
+  padding: 6px 11px;
+  border: 1px solid #82927a;
+  border-radius: 4px;
+  background: #2a3e32;
+  color: #fff2d6;
+  font: 750 13px/1.2 var(--type-utility, sans-serif);
+}
+.roomStage
+  :is(.outcomeDialog, .journeyVault[data-final-outcome], .outcomeReopen)
+  :focus-visible,
+.roomStage .outcomeReopen:focus-visible {
+  outline: 2px solid #f9df9f;
+  outline-offset: 3px;
+}
+.roomStage .outcomeDialog .nightSettlement {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  padding: 16px 0 0;
+  color: inherit;
+  background: transparent;
+}
+.roomStage .outcomeDialog .nightSettlement h2 {
+  margin: 0 0 12px;
+  font-size: clamp(22px, 3.5vw, 36px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.roomStage .outcomeDialog .nightSettlement li {
+  padding-block: 9px;
+  border-color: var(--result-rule);
+}
+.roomStage .outcomeDialog .nightSettlement li strong {
+  color: var(--result-accent);
+}
+.roomStage .outcomeDialog .nightSettlement .rankCampaignFinish {
+  margin-block: 12px 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.outcomeDialog .nightResultActions > button {
+  min-height: 44px;
+}
+@media (max-width: 510px) {
+  .roomStage .outcomeDialog .nightSettlement li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .roomStage .outcomeDialog .nightSettlement li small {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+.roomStage .journeyVault[data-final-outcome] .journeyFinalActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 13px;
+}
+.roomStage
+  .journeyVault[data-final-outcome]
+  .journeyFinalActions
+  .rankCampaignFinish {
+  flex-basis: 100%;
+}
+.roomStage .journeyVault[data-final-outcome] .journeyFinalActions button {
+  min-height: 44px;
+}
+.roomStage
+  .journeyVault[data-final-outcome]
+  .journeyFinalActions
+  button.finishPrimary {
+  background: #e5d1a1;
+  color: #1f2b20;
+}

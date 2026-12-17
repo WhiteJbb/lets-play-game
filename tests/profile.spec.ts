@@ -87,7 +87,7 @@ test("mobile signup, a guest practice match without XP, logout and login", async
     await expect(user.locator(".felt")).toBeFocused();
     await expect(user.locator(".grid [data-hit=true]").first()).toBeVisible();
     await button(user, "결과 자세히 보기").click();
-    await expect(button(user, "마지막 판 보기")).toBeFocused();
+    await expect(button(user, "결과 닫기")).toBeFocused();
     await expect(user.locator(".rankFinishReceipt")).toHaveCount(0);
     await expect(user.locator(".rankPending")).toContainText(
       "랭크와 계정 보상에는 반영되지 않아요.",
@@ -95,6 +95,7 @@ test("mobile signup, a guest practice match without XP, logout and login", async
     await expect(guest.locator(".matchRecord")).toHaveCount(0);
     await expect(guest.getByText("@" + username)).toHaveCount(0);
 
+    await button(user, "결과 닫기").click();
     await button(user, "내 전적").click();
     await expect(profile.getByText(/누적 0 XP/)).toBeVisible();
     await expect(profile.getByText("아직 경기 없음")).toBeVisible();

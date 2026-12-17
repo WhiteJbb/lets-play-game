@@ -58,7 +58,7 @@ type Props = {
   onJump: (cell: string) => void;
   onNext?: () => void;
   nextDisabled?: boolean;
-  rankedReplay?: ReactNode;
+  rankContent?: ReactNode;
   onBack?: () => void;
   portrait?: string;
   portraitLoading?: boolean;
@@ -112,7 +112,7 @@ export function JourneyVault({
   onJump,
   onNext,
   nextDisabled,
-  rankedReplay,
+  rankContent,
   onBack,
   portrait,
   portraitLoading,
@@ -120,12 +120,14 @@ export function JourneyVault({
   onRankSeat,
 }: Props) {
   const dlg = useRef<HTMLDialogElement>(null);
+  const [modalVisible, setModalVisible] = useState(false);
   const [tab, setTab] = useState<keyof typeof topics>("all");
   const [selected, setSelected] = useState<string | undefined>(initialCard);
   useEffect(() => {
     const node = dlg.current;
     const previous = document.activeElement;
     node?.showModal();
+    setModalVisible(node?.open === true);
     return () => {
       node?.close();
       if (previous instanceof HTMLElement && previous.isConnected)
@@ -169,6 +171,7 @@ export function JourneyVault({
     <dialog
       ref={dlg}
       className="journeyVault"
+      data-final-outcome={(mode === "settlement" && allDone) || undefined}
       aria-labelledby="journey-vault-heading"
       onCancel={(e) => {
         e.preventDefault();
@@ -318,6 +321,30 @@ export function JourneyVault({
         (subject?.settlement ? (
           <>
             {allDone && (
+              <div className="journeyFinalActions">
+                {allDone && modalVisible && rankContent}
+                {allDone && (
+                  <button type="button" onClick={close}>
+                    마지막 판 보기
+                  </button>
+                )}
+                {onNext && allDone && (
+                  <button
+                    type="button"
+                    disabled={nextDisabled}
+                    onClick={onNext}
+                  >
+                    다시 하기
+                  </button>
+                )}
+                {onBack && allDone && (
+                  <button type="button" onClick={onBack}>
+                    대기실로
+                  </button>
+                )}
+              </div>
+            )}
+            {allDone && (
               <nav aria-label="최종 순위">
                 {retired.map((p) => {
                   const place =
@@ -436,17 +463,6 @@ export function JourneyVault({
                 {passengers(subject)}
               </article>
             </div>
-            {allDone && rankedReplay}
-            {onNext && allDone && (
-              <button type="button" disabled={nextDisabled} onClick={onNext}>
-                다시 하기
-              </button>
-            )}
-            {onBack && allDone && (
-              <button type="button" onClick={onBack}>
-                대기실로
-              </button>
-            )}
           </>
         ) : (
           <p className="journeyVaultEmpty">

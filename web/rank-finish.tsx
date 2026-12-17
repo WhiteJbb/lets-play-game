@@ -5,6 +5,7 @@ import type { RankPersonalResult } from "../shared/rank.ts";
 import { TierPin } from "./tier-pin.tsx";
 import { matchMode, outcomeText, VersusCounts } from "./rank-elements.tsx";
 import { date, number, rpText, signedRp } from "./rank-read.ts";
+import { outcomeSeen, markOutcomeSeen } from "./outcome-dialog.tsx";
 
 const cycle = 850;
 const countTime = 350;
@@ -105,7 +106,12 @@ export function RankFinishProgress({
   hidden?: boolean;
   rivalName?: string;
 }) {
-  const { elapsed, skip } = useReveal(fresh);
+  const animationKey = "rank-motion:" + result.matchId;
+  const [canAnimate] = useState(() => fresh && !outcomeSeen(animationKey));
+  useEffect(() => {
+    markOutcomeSeen(animationKey);
+  }, [animationKey]);
+  const { elapsed, skip } = useReveal(canAnimate);
   const details = useRef<HTMLElement>(null);
   const { before, after } = result;
   const beforeRp =

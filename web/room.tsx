@@ -175,7 +175,6 @@ export function Room({
     sound.play(action.name, instant ? 0 : action.delay);
   }, [s, rankBoard, rankJustFinished]);
   const activeCue = event?.id === s.rev ? event : undefined;
-  const verdict = useRef<HTMLElement>(null);
   const quickStart = useRef<{ code: string; version: number } | undefined>(
     undefined,
   );
@@ -196,20 +195,10 @@ export function Room({
       document.querySelector("dialog[open]")
     )
       return;
-    const target = t.result
-      ? verdict.current?.querySelector<HTMLButtonElement>(".finishPrimary")
-      : document.getElementById(board);
+    const target = t.result ? undefined : document.getElementById(board);
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest" });
   }, [board, error, locked, me, reconnecting, roundVersion, s.code, s.host, t]);
-  useEffect(() => {
-    if (!activeCue?.finish) return;
-    const id = window.requestAnimationFrame(() => {
-      if (!document.querySelector("dialog[open]"))
-        verdict.current?.scrollIntoView({ block: "nearest" });
-    });
-    return () => window.cancelAnimationFrame(id);
-  }, [activeCue?.id, activeCue?.finish]);
   const mine = s.host === me,
     g = catalog[game];
   const invite =
@@ -282,6 +271,21 @@ export function Room({
       onStart={start}
     />
   ) : undefined;
+  const campaignRankContent = t?.result &&
+    (t.nightMarket || t.journeyCity) &&
+    (s.rankResult || s.rank?.settling || rankedFinish) ? (
+      <RankCampaignFinish
+        snapshot={s}
+        fresh={newRankReceipt}
+        openAwards={awards}
+        locked={locked}
+        startAllowed={canReplay}
+        onReady={rankConsent}
+        onStart={start}
+        back={mine && !solo ? cancel : undefined}
+        rivalName={rivalName}
+      />
+    ) : undefined;
   const waitingNext = mine ? (
     <button
       className="primary"
@@ -436,20 +440,24 @@ export function Room({
         }
         className={"room " + (!t ? "waiting" : "hasTable")}
       >
-        {t?.result &&
-          (t.nightMarket || t.journeyCity) &&
-          (s.rankResult || s.rank?.settling || rankedFinish) && (
-            <RankCampaignFinish
-              snapshot={s}
-              fresh={newRankReceipt}
-              openAwards={awards}
-              locked={locked}
-              startAllowed={canReplay}
-              onReady={rankConsent}
-              onStart={start}
-              back={mine && !solo ? cancel : undefined}
-            />
-          )}
+        {t?.result && !t.nightMarket && !t.journeyCity && (
+          <MatchFinish
+            key={rankBoard}
+            s={s}
+            board={board}
+            fresh={!!activeCue?.finish}
+            rankFresh={newRankReceipt}
+            rankedReplay={rankedReplay}
+            rivalName={rivalName}
+            openAwards={awards}
+            mine={mine}
+            solo={solo}
+            locked={locked}
+            replayDisabled={more > 0 || missing || locked}
+            start={start}
+            cancel={cancel}
+          />
+        )}
         {t ? (
           <Playfield
             s={s}
@@ -470,7 +478,7 @@ export function Room({
                     ready: more === 0 && !missing && !locked,
                     start,
                     cancel,
-                    focus: verdict,
+                    rankContent: campaignRankContent,
                   }
                 : undefined
             }
@@ -479,33 +487,11 @@ export function Room({
                 ? {
                     next: mine && !rankedFinish ? start : undefined,
                     nextDisabled: more > 0 || missing || locked,
-                    back: mine && !solo ? cancel : undefined,
-                    rankedReplay,
+                    back: mine && !solo && !rankedFinish ? cancel : undefined,
+                    solo,
+                    rankContent: campaignRankContent,
                   }
                 : undefined
-            }
-            result={
-              t.result &&
-              !t.nightMarket &&
-              !t.journeyCity && (
-                <MatchFinish
-                  key={s.boardVersion}
-                  s={s}
-                  board={board}
-                  headingRef={verdict}
-                  fresh={!!activeCue?.finish}
-                  rankFresh={newRankReceipt}
-                  rankedReplay={rankedReplay}
-                  rivalName={rivalName}
-                  openAwards={awards}
-                  mine={mine}
-                  solo={solo}
-                  locked={locked}
-                  replayDisabled={more > 0 || missing || locked}
-                  start={start}
-                  cancel={cancel}
-                />
-              )
             }
           />
         ) : (
