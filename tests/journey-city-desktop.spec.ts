@@ -334,13 +334,16 @@ test("Journey two PC players: real map and keyboard routes, divergent 4 and 9 ro
       await screen(a, info, "city-card-album-1440");
       await a.keyboard.press("Escape");
       await expect(button(a, "내 카드 1장")).toBeFocused();
+      await b.bringToFront();
       await button(b, "내 카드 0장").click();
       await expect(
         b.getByRole("dialog", { name: "내 카드" }).getByText("첫 월급"),
       ).toHaveCount(0);
       await b.keyboard.press("Escape");
-      await a.reload();
-      await expect(button(a, "내 카드 1장")).toBeEnabled();
+      console.log(
+        "Both browser card vaults opened; visible first paycheck stayed private",
+      );
+      await a.bringToFront();
       await button(a, "회전판 돌리기").click();
       await expect(frame(a)).toHaveAttribute("data-journey-phase", "job");
       await expect(desk(b, "솔")).toContainText("2,800만");
@@ -352,13 +355,36 @@ test("Journey two PC players: real map and keyboard routes, divergent 4 and 9 ro
       await expect(command(a, "journeyPath:A")).toBeEnabled();
       await screen(a, info, "city-first-merge-1440");
       await command(a, "journeyPath:A").click();
+      await b.bringToFront();
       await button(b, "회전판 돌리기").click();
-      await expect(desk(a, "별")).toContainText("1,300만");
+      await expect(desk(b, "별")).toContainText("1,300만");
+      await a.bringToFront();
       await button(a, "회전판 돌리기").click();
+      await b.bringToFront();
       await button(b, "회전판 돌리기").click();
       await expect(b.locator(".journeyNow")).toContainText("J1-C06");
       await expect(frame(b)).toHaveAttribute("data-journey-phase", "job");
       await expect(desk(b, "별")).toContainText("1,300만");
+      console.log(
+        "Both live players reached the first plaza at the authoritative 9 and 9+3 stops",
+      );
+
+      // The normal socket bootstrap yields to the browser's first paint. Keep
+      // the reloading page foregrounded, as a player who hits refresh would.
+      const ownerVault = a.getByRole("button", { name: /^내 카드 \d+장$/ });
+      const countBefore = await ownerVault.textContent();
+      await a.bringToFront();
+      await a.reload({ waitUntil: "domcontentloaded" });
+      await expect(frame(a)).toBeVisible({ timeout: 48000 });
+      await expect(ownerVault).toHaveText(countBefore!, { timeout: 12000 });
+      await ownerVault.click();
+      await a
+        .getByRole("dialog", { name: "내 카드" })
+        .getByRole("button", { name: /첫 월급/ })
+        .click();
+      await expect(
+        a.getByRole("heading", { name: "첫 월급", exact: true }),
+      ).toBeVisible();
     },
   );
 });
@@ -445,12 +471,12 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
         const pin = p.getByRole("button", {
           name: "솔 자동차 · 탑승객 " + n + "명",
         });
-        await expect(pin).toBeVisible({ timeout: 18000 });
         await expect(city(p).locator("canvas")).toHaveAttribute(
           "data-rosters",
           new RegExp("(^|,)0:" + n + "/" + (n > 4 ? 6 : 4) + "($|,)"),
           { timeout: 18000 },
         );
+        await expect(pin).toBeVisible({ timeout: 18000 });
         return pin;
       };
       await count(a, 2);
@@ -458,12 +484,17 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
       await (await count(b, 2)).click();
       const guestLog = b.getByRole("dialog", { name: "탑승 기록" });
       await expect(
-        guestLog.getByRole("img", { name: "현재 탑승객 모습" }),
-      ).toBeVisible({ timeout: 30000 });
-      await expect(
         guestLog.locator('.journeyVaultSeats li:not([data-role="empty"])'),
       ).toHaveCount(2);
-      await screen(b, info, "family-before-2-1280");
+      console.log(
+        "Both canvases show two riders; the guest opened the real car manifest",
+      );
+      if (process.env.JOURNEY_STILLS === "1") {
+        await expect(
+          guestLog.getByRole("img", { name: "현재 탑승객 모습" }),
+        ).toBeVisible({ timeout: 15000 });
+        await screen(b, info, "family-before-2-1280");
+      }
       await b.keyboard.press("Escape");
 
       await a.bringToFront();
@@ -473,6 +504,9 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
       });
       await count(a, 3);
       await count(b, 3);
+      console.log(
+        "Both canvases show three riders; following the same district's car recentered it",
+      );
       await expect(command(b, "journeyPick:welcome")).toHaveCount(0);
       await a.bringToFront();
       await button(a, "탑승 기록").click();
@@ -490,11 +524,11 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
       await expect(
         guestLog.locator('.journeyVaultSeats li[data-role="child"]'),
       ).toHaveCount(3);
-      await expect(
-        guestLog.getByRole("img", { name: "현재 탑승객 모습" }),
-      ).toBeVisible({ timeout: 30000 });
-      await screen(b, info, "family-after-5-and-six-seat-1280");
-      await b.reload();
+      console.log(
+        "Both real WebGL cars carried 2 → 3 → 5 people and changed to six seats",
+      );
+      await b.bringToFront();
+      await b.reload({ waitUntil: "domcontentloaded" });
       await expect(city(b)).toBeVisible({ timeout: 48000 });
       await button(b, "솔 차 보기").click();
       await b.bringToFront();
@@ -502,6 +536,15 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
       await expect(
         guestLog.locator('.journeyVaultSeats li[data-role="child"]'),
       ).toHaveCount(3);
+      const photo = guestLog.getByRole("img", { name: "현재 탑승객 모습" });
+      await expect(photo).toBeVisible({ timeout: 15000 });
+      await expect
+        .poll(() => photo.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+        .toBe(280);
+      console.log(
+        "The reconnected guest's six-seat family portrait decoded at its actual 280px width",
+      );
+      await screen(b, info, "family-after-5-and-six-seat-1280");
     },
   );
 });

@@ -16,7 +16,6 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
-  WebGLRenderTarget,
   PCFShadowMap,
   SRGBColorSpace,
   ACESFilmicToneMapping,
@@ -379,10 +378,19 @@ export function makeJourneyRenderer(
   function syncPan(now: number, force = false) {
     if (!phase) return;
     const active = phase.view.players.find((p) => p.seat === phase?.activeSeat);
+    // An explicitly followed car can move within the same district without
+    // changing active seat or camera mode. A pinned place must remain fixed.
+    const followedNode =
+      phase.camera === "turn" &&
+      phase.focusNode === undefined &&
+      phase.focusSeat !== undefined
+        ? phase.view.players.find((p) => p.seat === phase?.focusSeat)?.position
+        : undefined;
     const mark = [
       phase.camera,
       phase.focusNode,
       phase.focusSeat,
+      followedNode,
       active?.seat,
       framingSegment(),
       seenSize,
@@ -843,69 +851,13 @@ export function makeJourneyRenderer(
     async portrait(seat) {
       const person = phase?.view.players.find((row) => row.seat === seat);
       if (finished || !person) return;
-      const w = software ? 220 : 280,
-        h = software ? 139 : 177;
-      const target = new WebGLRenderTarget(w, h);
-      const picture = new Scene();
-      picture.background = new Color("#b29f80");
-      // Use the confirmed roster, not half-complete boarding on the live car.
-      const family = buildJourneyCar(
-        person.seat,
-        person.carSeats,
-        person.passengers,
-      );
-      family.object.rotation.set(0, -0.38, 0);
-      picture.add(
-        family.object,
-        new HemisphereLight("#ffe9bf", "#8e947b", 2.05),
-      );
-      const studioLight = new DirectionalLight("#fff2ce", 2.18);
-      studioLight.position.set(-2, 5, 4);
-      picture.add(studioLight);
-      const cx = new OrthographicCamera(-1.33, 1.33, 0.84, -0.84, 0.1, 30);
-      cx.position.set(2.25, 2.2, 3.3);
-      cx.lookAt(0, 0.4, 0);
-      cx.updateProjectionMatrix();
-      const prev = renderer.getRenderTarget();
-      const pixels = new Uint8Array(w * h * 4);
       try {
-        let read: Promise<unknown>;
-        try {
-          renderer.setRenderTarget(target);
-          renderer.render(picture, cx);
-          read = renderer.readRenderTargetPixelsAsync(
-            target,
-            0,
-            0,
-            w,
-            h,
-            pixels,
-          );
-        } finally {
-          // Restore the live board immediately, before waiting on the GPU fence.
-          renderer.setRenderTarget(prev);
-        }
-        await read;
-        if (finished) return;
-        const out = document.createElement("canvas");
-        out.width = w;
-        out.height = h;
-        const ctx = out.getContext("2d");
-        if (!ctx) return;
-        const im = ctx.createImageData(w, h);
-        for (let line = 0; line < h; line++)
-          im.data.set(
-            pixels.subarray(line * w * 4, (line + 1) * w * 4),
-            (h - line - 1) * w * 4,
-          );
-        ctx.putImageData(im, 0, 0);
-        return out.toDataURL("image/png");
+        const { renderJourneyPortrait } =
+          await import("./journey-city-portrait.ts");
+        if (!finished) return await renderJourneyPortrait(person);
       } catch {
-        // The actual passenger manifest remains usable if WebGL readback fails.
+        // The verified seat manifest remains useful even without a photo.
         return;
-      } finally {
-        target.dispose();
-        disposeJourneyCar(family);
       }
     },
     dispose() {

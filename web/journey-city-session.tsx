@@ -301,7 +301,12 @@ export default function JourneyCitySession({
     const timer = window.setTimeout(() => {
       let job = photoJobs.current.get(photoKey);
       if (!job) {
-        job = capture(photoSeat);
+        job = new Promise<string | undefined>((resolve) => {
+          const bound = window.setTimeout(() => resolve(undefined), 10000);
+          void capture(photoSeat)
+            .then(resolve, () => resolve(undefined))
+            .finally(() => window.clearTimeout(bound));
+        });
         photoJobs.current.set(photoKey, job);
       }
       void job.then((image) => {
