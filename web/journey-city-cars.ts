@@ -63,6 +63,7 @@ function seating(seat: number, capacity: 4 | 6) {
 export function passengerModel(passenger: JourneyPassenger) {
   const g = new Group(),
     child = passenger.role === "child",
+    spouse = passenger.role === "spouse",
     n = stamp(passenger.id),
     skin = palette[n % palette.length],
     ink = hair[((n >> 2) & 31) % hair.length],
@@ -78,8 +79,41 @@ export function passengerModel(passenger: JourneyPassenger) {
     item(g, round, "#4e4a3d", 0.09, 0.035, 0, 0.255, 0.126, 0.29);
     item(g, round, coat, -0.055, 0.195, 0, 0.246, 0.3, 0.319);
     item(g, sphere, skin, -0.041, 0.428, 0, 0.266, 0.26, 0.25);
-    item(g, sphere, ink, -0.092, 0.464, 0, 0.202, 0.206, 0.267);
-    item(g, sphere, ink, -0.06, 0.516, 0, 0.249, 0.118, 0.253);
+    if (spouse) {
+      // A separate bob silhouette reads from the map and from the exact
+      // same 3D family-portrait renderer; no passenger IDs or seats change.
+      item(g, sphere, ink, -0.137, 0.421, 0, 0.247, 0.291, 0.282);
+      item(g, sphere, ink, -0.055, 0.516, 0, 0.263, 0.132, 0.269);
+      for (const side of [-1, 1]) {
+        const lock = item(
+          g,
+          sphere,
+          ink,
+          -0.06,
+          0.369,
+          side * 0.112,
+          0.157,
+          0.264,
+          0.107,
+        );
+        lock.rotation.z = side * 0.075 - 0.19;
+      }
+      const clip = item(
+        g,
+        round,
+        "#dec482",
+        -0.047,
+        0.477,
+        0.138,
+        0.078,
+        0.027,
+        0.018,
+      );
+      clip.rotation.z = 0.17;
+    } else {
+      item(g, sphere, ink, -0.092, 0.464, 0, 0.202, 0.206, 0.267);
+      item(g, sphere, ink, -0.06, 0.516, 0, 0.249, 0.118, 0.253);
+    }
     item(g, sphere, skin, 0.071, 0.41, 0, 0.08, 0.07, 0.084);
     for (const sign of [-1, 1]) {
       item(
@@ -107,10 +141,9 @@ export function passengerModel(passenger: JourneyPassenger) {
       arm.rotation.z = -0.14;
       item(g, sphere, skin, 0.177, 0.202, 0.169 * sign, 0.091, 0.074, 0.08);
     }
-    if (passenger.role === "spouse")
-      item(g, sphere, "#b47a57", -0.145, 0.418, 0, 0.09, 0.13, 0.17);
   }
   g.name = passenger.id;
+  g.userData.appearance = spouse ? "spouse-bob" : child ? "child" : "driver";
   return g;
 }
 

@@ -9,6 +9,14 @@ import {
   marketMaterials,
   marketSeatColors,
 } from "./night-market-models.ts";
+import {
+  worldFrame,
+  advanceWorldClock,
+  worldPlan,
+  worldReadyFor,
+  type WorldPlan,
+  type WorldPresentation,
+} from "./night-market-timing.ts";
 import worldLand from "./media/market/ne-110m-land.json";
 
 export type SceneState = {
@@ -19,6 +27,7 @@ export type SceneState = {
   selectedTile?: number | null;
   side: boolean;
   silent?: boolean;
+  fast?: boolean;
   preview?: { city: number; level: number; owner: number };
 };
 export type Projection = { left: number; top: number; width?: number };
@@ -82,14 +91,6 @@ type Pipe = {
   dots: T.Points;
   owner: number;
 };
-type Move = {
-  id: number;
-  t0: number;
-  duration: number;
-  path: T.Vector3[];
-  actor: number;
-  kind: string;
-};
 const physically = (c: string, emissive?: string, e = 0.24) =>
   new T.MeshStandardMaterial({
     color: c,
@@ -114,6 +115,7 @@ const rand = (seed: number) => {
 export function newNightWorld(
   canvas: HTMLCanvasElement,
   onResize: (x: WorldLayout) => void,
+  onPresentation: (value: WorldPresentation) => void = () => {},
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -189,16 +191,22 @@ export function newNightWorld(
   let width = 0,
     height = 0,
     dirty = true,
-    previousMove = -1,
-    previousDice = "",
     lastPaint = 0,
-    spinAt = -1,
     raf = 0;
-  let flight: Move | null = null,
-    ready = false,
+  let plan: WorldPlan | undefined;
+  let presentationKey = "";
+  let lastFrameAt = 0;
+  let presentationElapsed = 0;
+  let ready = false,
     sourcesOff = false,
-    lost = false,
-    eventUpdatedAt = 0;
+    lost = false;
+  function present(value: WorldPresentation) {
+    const key = JSON.stringify(value);
+    if (key !== presentationKey) {
+      presentationKey = key;
+      onPresentation(value);
+    }
+  }
   let pipes: Pipe[] = [];
   let routeHash = "";
   let push: { start: number; length: number; target: T.Vector3 } | null = null;
@@ -858,16 +866,25 @@ export function newNightWorld(
       new T.Vector3(0, 0, -1),
       new T.Vector3(0, -1, 0),
     ];
+    const dotPieces: T.BufferGeometry[] = [];
     for (let i = 0; i < 6; i++) {
       const n = normals[i],
         ref = new T.Vector3(0, 0, 1);
-      const f = new T.Group();
-      f.quaternion.setFromUnitVectors(ref, n);
-      f.position.copy(n.clone().multiplyScalar(0.306));
-      group.add(f);
+      const plane = new T.Quaternion().setFromUnitVectors(ref, n);
+      const basis = new T.Matrix4().makeRotationFromQuaternion(plane);
+      basis.setPosition(n.clone().multiplyScalar(0.306));
       for (const [x, y] of faces[i])
-        plane(dots, ink, f, x * 0.135, y * 0.135, 0);
+        dotPieces.push(
+          dots
+            .clone()
+            .translate(x * 0.135, y * 0.135, 0)
+            .applyMatrix4(basis),
+        );
     }
+    const inkGeometry = mergeGeometries(dotPieces)!;
+    group.add(new T.Mesh(inkGeometry, ink));
+    dots.dispose();
+    dotPieces.forEach((g) => g.dispose());
     return { obj: group, normals };
   }
   const dice = [diceBody(), diceBody()];
@@ -962,7 +979,7 @@ export function newNightWorld(
     width = w;
     height = h;
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, software ? 1 : 1.5),
+      software ? 0.65 : Math.min(window.devicePixelRatio || 1, 1.5),
     );
     renderer.setSize(w, h, false);
     const aspect = w / h,
@@ -985,10 +1002,31 @@ export function newNightWorld(
     if (lost) return;
     raf = requestAnimationFrame(frame);
     if (!data || document.hidden || width === 0 || height === 0) return;
-    const wallReduced = motionQuery.matches;
-    const moving = flight && t - flight.t0 < flight.duration;
-    const spinning = spinAt >= 0 && t - spinAt < 660;
-    const curveFlying = !spinning && pipes.length > 0 && !wallReduced;
+    const wallReduced = motionQuery.matches || data.fast;
+    if (plan) {
+      const next = wallReduced
+        ? null
+        : advanceWorldClock(plan, presentationElapsed, lastFrameAt, t);
+      if (next === null) {
+        plan = undefined;
+        dirty = true;
+      } else presentationElapsed = next;
+    }
+    lastFrameAt = t;
+    const animated = plan && worldFrame(plan, plan.start + presentationElapsed);
+    const moving = animated?.state.phase === "travel";
+    const spinning = animated?.state.phase === "dice";
+    if (animated?.state.phase === "ready") {
+      present(animated.state);
+      plan = undefined;
+      dirty = true;
+    } else if (animated) {
+      present(animated.state);
+    } else if (!presentationKey.includes('"ready"')) {
+      if (data) present(worldReadyFor(data.market, data.active));
+    }
+    const inPresentation = !!plan;
+    const curveFlying = !inPresentation && pipes.length > 0 && !wallReduced;
     const anims = tiles.some((x) => x.tween);
     if (push && !wallReduced && !data.side) {
       const progress = Math.min(1, (t - push.start) / push.length),
@@ -1012,41 +1050,46 @@ export function newNightWorld(
       dirty = true;
     }
     const budget = curveFlying && !moving && !spinning && !anims ? sleep : 0;
-    if (!dirty && !(moving || spinning || curveFlying || anims || pushed))
-      return;
+    if (!dirty && !(inPresentation || curveFlying || anims || pushed)) return;
     if (!dirty && budget && t - lastPaint < budget) return;
     dirty = false;
     lastPaint = t;
-    const maybeMoving = flight;
-    if (maybeMoving && !moving) {
-      flight = null;
-    }
     const { market } = data;
     for (const [i, pawn] of pawns.entries()) {
       const id = market.positions[i];
       pawn.visible = id !== undefined && !market.bankrupt[i];
       if (!pawn.visible) continue;
-      const pos = tileAt(nightSpaces[id]);
-      pawn.position.set(pos.x - 0.54 + i * 0.27, 0.169, pos.z + 0.187);
-      if (maybeMoving && i === maybeMoving.actor && moving) {
-        const d = maybeMoving,
-          p = T.MathUtils.clamp((t - d.t0) / d.duration, 0, 1);
-        if (d.kind === "flight") {
-          pawn.visible = false;
-        } else if (d.path.length >= 2) {
-          const s = p * (d.path.length - 1),
-            k = Math.min(d.path.length - 2, Math.floor(s)),
-            frac = s - k,
-            v = d.path[k].clone().lerp(d.path[k + 1], frac);
-          pawn.position.set(
-            v.x - 0.54 + i * 0.27,
-            0.17 + Math.sin(frac * Math.PI) * 0.19,
-            v.z + 0.187,
-          );
+      let pos = tileAt(nightSpaces[id]);
+      let jump = 0;
+      if (plan && animated && i === plan.actor && plan.path.length > 1) {
+        if (plan.kind === "flight") {
+          if (moving) pawn.visible = false;
+        } else if (moving) {
+          const a = tileAt(nightSpaces[plan.path[animated.k]]);
+          const b = tileAt(nightSpaces[plan.path[animated.k + 1]]);
+          const frac = animated.fraction;
+          pos = a.lerp(b, frac * frac * (3 - 2 * frac));
+          jump =
+            Math.sin(frac * Math.PI) * (plan.kind === "cruise" ? 0.1 : 0.19);
+        }
+        if (!moving && (spinning || animated.state.phase === "windup")) {
+          pos = tileAt(nightSpaces[plan.path[0]]);
         }
       }
+      pawn.position.set(pos.x - 0.54 + i * 0.27, 0.169 + jump, pos.z + 0.187);
     }
     for (const plot of tiles) {
+      const activeTile = plan
+        ? (animated?.state.tile ?? market.positions[plan.actor])
+        : market.positions[data.active];
+      plot.badge.visible =
+        data.selectedTile === plot.tile.id || activeTile === plot.tile.id;
+      if (plot.badge.visible)
+        (plot.badge.material as T.MeshBasicMaterial).color.set(
+          data.selectedTile === plot.tile.id
+            ? "#ffe49e"
+            : (marketSeatColors[plan?.actor ?? data.active] ?? "#8fd6ff"),
+        );
       const occluded = market.positions.some(
         (id, i) => id === plot.tile.id && !market.bankrupt[i],
       );
@@ -1091,14 +1134,10 @@ export function newNightWorld(
       }
     }
     planeG.visible = false;
-    if (!wallReduced && moving && maybeMoving?.kind === "flight") {
-      const a = maybeMoving.path[0],
-        b = maybeMoving.path[maybeMoving.path.length - 1];
-      const q = T.MathUtils.clamp(
-        (t - maybeMoving.t0) / maybeMoving.duration,
-        0,
-        1,
-      );
+    if (!wallReduced && moving && plan?.kind === "flight" && animated) {
+      const a = tileAt(nightSpaces[plan.path[0]]),
+        b = tileAt(nightSpaces[plan.path[plan.path.length - 1]]);
+      const q = animated.travelProgress;
       planeG.visible = true;
       planeG.position.copy(a.clone().lerp(b, q));
       planeG.position.y = 0.58 + Math.sin(q * Math.PI) * 1.9;
@@ -1121,25 +1160,59 @@ export function newNightWorld(
         planeG.visible = true;
       }
     }
+    const windup = animated?.state.phase === "windup";
+    if (!windup) {
+      delete canvas.dataset.settledDieOne;
+      delete canvas.dataset.settledDieTwo;
+    }
     for (const [index, d] of dice.entries()) {
-      d.obj.visible = Boolean(market.dice && market.phase !== "done");
+      const values = plan?.dice;
+      const hero = !!values && (spinning || windup);
+      const recess = hero
+        ? 0
+        : values && animated && moving
+          ? Math.min(1, (animated.travelProgress * plan!.travel) / 150)
+          : 1;
+      d.obj.visible =
+        Boolean(values ?? market.dice) &&
+        (!plan || !!values) &&
+        (market.phase !== "done" || hero);
       if (!d.obj.visible) continue;
-      const v = new T.Quaternion().setFromUnitVectors(
-        d.normals[(market.dice?.[index] ?? 1) - 1],
+      const value = (values ?? market.dice)![index];
+      const top = new T.Quaternion().setFromUnitVectors(
+        d.normals[value - 1],
         new T.Vector3(0, 1, 0),
       );
-      const q = wallReduced || !spinning ? 1 : Math.min(1, (t - spinAt) / 660);
-      const fall = Math.sin(Math.PI * q) * (1 - q);
+      const q =
+        spinning && plan ? Math.min(1, presentationElapsed / plan.tumble) : 1;
+      const drift = 1 - q;
+      const bounce = Math.abs(Math.sin(q * Math.PI * 3)) * drift;
       const tilt = new T.Quaternion().setFromEuler(
         new T.Euler(
-          (1 - q) * Math.PI * 4.0,
-          (1 - q) * Math.PI * 2.2 + index * 0.25,
-          (1 - q) * Math.PI * 2.7,
+          drift * Math.PI * (index ? -5 : 5),
+          drift * Math.PI * (index ? 3.2 : 2.2),
+          drift * Math.PI * (index ? -2.6 : 2.7),
         ),
       );
-      d.obj.quaternion.copy(q === 1 ? v : tilt.multiply(v));
-      d.obj.position.y = 0.341 + fall * 0.97;
-      d.obj.position.x = -0.45 + index * 0.9 + (1 - q) * (0.79 - index * 0.35);
+      d.obj.quaternion.copy(q === 1 ? top : tilt.multiply(top));
+      const zoom = T.MathUtils.lerp(2.02, 1.15, recess);
+      d.obj.scale.setScalar(zoom);
+      d.obj.position.set(
+        T.MathUtils.lerp(index ? 0.91 : -0.91, -0.55 + index * 1.1, recess) +
+          drift * (index ? -1.2 : 1.2),
+        zoom * 0.31 + bounce * 1.15,
+        T.MathUtils.lerp(0.85, 3.04 - index * 0.29, recess) +
+          drift * (index ? -0.45 : 0.34),
+      );
+      if (windup) {
+        const upright =
+          d.normals.findIndex(
+            (n) => n.clone().applyQuaternion(d.obj.quaternion).y > 0.99,
+          ) + 1;
+        const key = index === 0 ? "settledDieOne" : "settledDieTwo";
+        if (canvas.dataset[key] !== String(upright))
+          canvas.dataset[key] = String(upright);
+      }
     }
     renderer.render(scene, camera);
     if (!canvas.dataset.nightRenderReady) {
@@ -1149,15 +1222,40 @@ export function newNightWorld(
     }
   }
   function set(state: SceneState) {
-    const changedCamera = data?.side !== state.side;
+    const before = data;
+    const changedCamera = before?.side !== state.side;
     data = state;
     dirty = true;
-    if (state.silent) {
-      spinAt = -1;
-      flight = null;
+    const animateChanges =
+      ready &&
+      !!canvas.dataset.nightRenderReady &&
+      !document.hidden &&
+      !motionQuery.matches &&
+      !state.silent &&
+      !state.fast;
+    if (!animateChanges) {
+      plan = undefined;
       push = null;
+      if (data) present(worldReadyFor(data.market, data.active));
+    } else if (before) {
+      const next = worldPlan(
+        { ...before.market, active: before.active },
+        { ...state.market, active: state.active },
+        now(),
+      );
+      if (next) {
+        plan = next;
+        presentationElapsed = 0;
+        present(worldFrame(next, next.start).state);
+      } else if (
+        before.market.phase !== state.market.phase ||
+        before.market.history.at(-1)?.id !== state.market.history.at(-1)?.id ||
+        before.active !== state.active
+      ) {
+        plan = undefined;
+        if (data) present(worldReadyFor(data.market, data.active));
+      }
     }
-    const animateChanges = ready && !motionQuery.matches && !state.silent;
     if (changedCamera) {
       push = null;
       zen.zoom = 1;
@@ -1257,16 +1355,6 @@ export function newNightWorld(
         plot.owner = o;
         plot.level = l;
       }
-      const badge = plot.badge;
-      badge.visible =
-        state.selectedTile === plot.tile.id ||
-        market.positions[state.active] === plot.tile.id;
-      if (badge.visible)
-        (badge.material as T.MeshBasicMaterial).color.set(
-          state.selectedTile === plot.tile.id
-            ? "#ffe49e"
-            : (marketSeatColors[state.active] ?? "#8fd6ff"),
-        );
     }
     const routeKey = market.routes.map((r) => r.id + ":" + r.owner).join(",");
     if (routeKey !== routeHash) resyncRoutes(routeKey, state);
@@ -1278,46 +1366,17 @@ export function newNightWorld(
       (p.mesh.material as T.MeshBasicMaterial).opacity = focus ? 0.49 : 0.12;
       (p.dots.material as T.PointsMaterial).opacity = focus ? 0.93 : 0.21;
     }
-    const mv = market.movement;
-    if (mv && previousMove !== mv.id) {
-      previousMove = mv.id;
-      if (animateChanges) {
-        const arr = (
-          mv.kind === "flight" ? [mv.from, mv.to] : [mv.from, ...mv.path]
-        ).filter((id) => nightSpaces[id] !== undefined);
-        const unique = arr.filter((id, i) => i === 0 || id !== arr[i - 1]);
-        if (unique.length >= 2)
-          flight = {
-            id: mv.id,
-            actor: mv.actor,
-            kind: mv.kind,
-            t0: now(),
-            duration:
-              mv.kind === "flight"
-                ? 1180
-                : Math.min(1120, 180 + unique.length * 84),
-            path: unique.map((id) => tileAt(nightSpaces[id])),
-          };
-      }
-    }
-    const nextDice = market.dice?.join(",") ?? "";
-    if (
-      animateChanges &&
-      nextDice &&
-      (previousDice !== nextDice ||
-        (mv &&
-          flight?.id === mv.id &&
-          mv.kind === "dice" &&
-          eventUpdatedAt !== mv.id))
-    ) {
-      spinAt = now();
-      if (mv) eventUpdatedAt = mv.id;
-    }
-    previousDice = nextDice;
     ready = true;
     scene.updateMatrixWorld();
   }
+  const skipPresentation = () => {
+    plan = undefined;
+    push = null;
+    dirty = true;
+    if (data) present(worldReadyFor(data.market, data.active));
+  };
   const repaint = () => {
+    if (document.hidden || motionQuery.matches) skipPresentation();
     dirty = true;
   };
   const contextLost = (event: Event) => {
@@ -1333,6 +1392,7 @@ export function newNightWorld(
   raf = requestAnimationFrame(frame);
   return {
     set,
+    skipPresentation,
     dispose: () => {
       if (sourcesOff) return;
       sourcesOff = true;

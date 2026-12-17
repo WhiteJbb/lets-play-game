@@ -266,3 +266,63 @@
   color: #dbc06e;
   font-size: 0.86em;
 }
+
+.nightWorld {
+  container-type: inline-size;
+}
+.nightWorldTile {
+  background: #111e31f2;
+  border-color: #6884a04d;
+  font-size: clamp(9px, 1.23cqw, 14px);
+  font-weight: 780;
+  line-height: 1.15;
+}
+.nightWorldTileName {
+  max-width: 100%;
+  min-width: 0;
+}
+.nightWorldTileMoney {
+  font-size: 0.91em;
+  color: #e3edf7;
+}
+.nightWorldTile[data-motion-step="true"] {
+  z-index: 4;
+  border-color: #ffe3a3;
+  background: #334866;
+  color: white;
+  box-shadow: 0 0 0 1px #e6bd8080;
+}
+.nightWorldSkip {
+  right: calc(1.45% + 65px);
+  border-color: #c8aa74;
+}
+.nightWorldSpeed {
+  right: calc(1.45% + 162px);
+}
+.nightWorldDiceResult {
+  pointer-events: none;
+  position: absolute;
+  z-index: 4;
+  top: 63%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.33em 0.7em;
+  border: 1px solid #e1be7a;
+  border-radius: 5px;
+  color: #fff3d1;
+  background: #15233a;
+  font-size: clamp(13px, 2cqw, 21px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px #050a17bf;
+}
+.nightWorldDiceResult b {
+  margin-inline-start: 0.12em;
+  color: #f9d279;
+}
+@media (max-width: 800px) {
+  .nightWorldTile {
+    font-size: clamp(8px, 1.45cqw, 10px);
+  }
+}

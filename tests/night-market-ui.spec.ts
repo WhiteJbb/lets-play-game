@@ -11,12 +11,15 @@ import { start } from "../server/engine.ts";
 test.use({
   launchOptions: {
     executablePath: process.env.CHROMIUM_PATH,
-    args: [
-      "--enable-webgl",
-      "--use-gl=angle",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-    ],
+    args:
+      process.env.NIGHT_ALL_2D === "1"
+        ? ["--no-sandbox", "--disable-webgl", "--disable-gpu"]
+        : [
+            "--enable-webgl",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+          ],
   },
 });
 
@@ -47,6 +50,69 @@ async function captures(page: Page, info: TestInfo, file: string) {
     );
   }
 }
+async function contrastAudit(page: Page) {
+  const measurements = await HUD(page).evaluate((root) => {
+    const selections = [
+      ".nightWalletBalance > strong",
+      ".nightWalletTopline > span",
+      ".nightNoteCount b",
+      ".nightNotePrint b",
+      ".nightPlayerRail > header strong",
+      ".nightSeatName strong",
+      ".nightSeatCash",
+      ".nightCommandTitle",
+      ".nightCommands .nightPrimary",
+    ];
+    const rgba = (color: string) => color.match(/[\d.]+/g)?.map(Number);
+    const light = (rgb: number[]) =>
+      rgb.slice(0, 3).reduce((sum, raw, channel) => {
+        const v = raw / 255;
+        return (
+          sum +
+          (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) *
+            [0.2126, 0.7152, 0.0722][channel]
+        );
+      }, 0);
+    return selections.flatMap((sel) =>
+      Array.from(root.querySelectorAll<HTMLElement>(sel)).map((node) => {
+        let layer: HTMLElement | null = node;
+        let bg: number[] | undefined;
+        for (; layer; layer = layer.parentElement) {
+          const candidate = rgba(getComputedStyle(layer).backgroundColor);
+          if (candidate && candidate[3] !== 0) {
+            bg = candidate;
+            break;
+          }
+        }
+        const fg = rgba(getComputedStyle(node).color);
+        const contrast =
+          fg && bg
+            ? (Math.max(light(fg), light(bg)) + 0.05) /
+              (Math.min(light(fg), light(bg)) + 0.05)
+            : 0;
+        return {
+          sel,
+          contrast,
+          font: Number.parseFloat(getComputedStyle(node).fontSize),
+          height: node.getBoundingClientRect().height,
+        };
+      }),
+    );
+  });
+  expect(measurements.length).toBeGreaterThan(10);
+  for (const item of measurements) {
+    expect(item.contrast, item.sel).toBeGreaterThanOrEqual(4.5);
+    if (item.sel === ".nightWalletBalance > strong")
+      expect(item.font).toBeGreaterThanOrEqual(24);
+    if (item.sel === ".nightCommands .nightPrimary")
+      expect(item.height).toBeGreaterThanOrEqual(44);
+  }
+  console.log(
+    "World HUD opaque typography min contrast:",
+    Math.min(...measurements.map((m) => m.contrast)).toFixed(2),
+  );
+}
+
 async function clipMetrics(page: Page, width: number, height: number) {
   await expect(page.locator(".nightWallet")).toBeInViewport({ ratio: 0.98 });
   await expect(page.locator(".nightCommandDock")).toBeInViewport({
@@ -68,7 +134,7 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
   browser,
   page: host,
 }, info) => {
-  test.setTimeout(260000);
+  test.setTimeout(320000);
   const prior = start["world-trip"];
   const diceQueue = [1, 1, 2, 2, 1, 1, 6, 6, 6, 6];
   start["world-trip"] = (names) =>
@@ -88,6 +154,23 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     viewport: { width: 1280, height: 720 },
     reducedMotion: "no-preference",
   });
+  const hostFallback = process.env.NIGHT_ALL_2D === "1";
+  const guestFallback = hostFallback || process.env.NIGHT_GUEST_2D === "1";
+  const disableGL = (page: Page) =>
+    page.addInitScript(() => {
+      const normal = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        type: string,
+        options?: unknown,
+      ) {
+        return /webgl/.test(type)
+          ? null
+          : Reflect.apply(normal, this, [type, options]);
+      } as typeof normal;
+    });
+  if (hostFallback) await disableGL(host);
+  if (guestFallback) await disableGL(guest);
   const seen = async (page: Page) =>
     page.evaluate(
       () =>
@@ -101,10 +184,17 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       const scope = window as unknown as {
         nightFx: Set<string>;
         nightNoteFx: Map<number, number[]>;
+        nightBeats: { phase: string; time: number }[];
       };
       scope.nightFx = new Set();
       scope.nightNoteFx = new Map();
+      scope.nightBeats = [];
       const collect = () => {
+        const phase =
+          document.querySelector<HTMLElement>(".nightWorld")?.dataset
+            .worldMotion;
+        if (phase && scope.nightBeats.at(-1)?.phase !== phase)
+          scope.nightBeats.push({ phase, time: Math.round(performance.now()) });
         for (const node of document.querySelectorAll<HTMLElement>(
           "[data-money-id]",
         )) {
@@ -128,6 +218,7 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       new MutationObserver(collect).observe(document, {
         childList: true,
         subtree: true,
+        attributeFilter: ["data-world-motion"],
       });
     });
   };
@@ -159,27 +250,67 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
         })
       ).status(),
     ).toBe(201);
-    await host.bringToFront();
-    await host.goto(origin, { waitUntil: "domcontentloaded" });
-    await button(host, "세계일주 2–5인").click();
-    await host
-      .getByRole("dialog", { name: "세계일주" })
-      .getByRole("button", { name: "게임 방법" })
-      .click();
-    const guide = host.getByRole("dialog", { name: "세계일주" }).last();
-    await expect(guide).toContainText("시작 현금 6,000,000원");
-    await expect(guide).toContainText("통행료 440,000원");
-    await host.keyboard.press("Escape");
-    await host
-      .getByRole("dialog", { name: "세계일주" })
-      .getByLabel("닉네임")
-      .fill("민트");
-    await button(host, "방 만들기").click();
-    const inviter = host.locator(".copy b");
-    await expect(inviter).toHaveText(/^[A-Z2-9]{6}$/);
-    const code = (await inviter.textContent())?.trim();
+    const seeded = process.env.NIGHT_SEEDED === "1";
+    let code: string;
+    if (seeded) {
+      const auth = (await host.context().cookies(origin))
+        .map((c) => c.name + "=" + c.value)
+        .join("; ");
+      const seed: Socket<Down, Up> = io(origin, {
+        forceNew: true,
+        transports: ["websocket"],
+        reconnection: false,
+        extraHeaders: { Origin: origin, Cookie: auth },
+      });
+      try {
+        const issued = await seed.timeout(7000).emitWithAck("request", {
+          kind: "create",
+          game: "world-trip",
+          name: "민트",
+        });
+        expect(issued.error).toBeUndefined();
+        expect(issued.code).toBeTruthy();
+        expect(issued.token).toBeTruthy();
+        code = issued.code!;
+        await host.addInitScript(
+          ({ url, code, token }) => {
+            if (
+              location.origin === url &&
+              !sessionStorage.getItem("hanpan.seat")
+            )
+              sessionStorage.setItem(
+                "hanpan.seat",
+                JSON.stringify({ code, token }),
+              );
+          },
+          { url: origin, code, token: issued.token },
+        );
+      } finally {
+        seed.close();
+      }
+    } else {
+      await host.bringToFront();
+      await host.goto(origin, { waitUntil: "domcontentloaded" });
+      await button(host, "세계일주 2–5인").click();
+      await host
+        .getByRole("dialog", { name: "세계일주" })
+        .getByRole("button", { name: "게임 방법" })
+        .click();
+      const guide = host.getByRole("dialog", { name: "세계일주" }).last();
+      await expect(guide).toContainText("시작 현금 6,000,000원");
+      await expect(guide).toContainText("통행료 440,000원");
+      await host.keyboard.press("Escape");
+      await host
+        .getByRole("dialog", { name: "세계일주" })
+        .getByLabel("닉네임")
+        .fill("민트");
+      await button(host, "방 만들기").click();
+      const inviter = host.locator(".copy b");
+      await expect(inviter).toHaveText(/^[A-Z2-9]{6}$/);
+      code = (await inviter.textContent())!.trim();
+      await expect(host).toHaveURL(origin + "/?room=" + code);
+    }
     const link = origin + "/?room=" + code;
-    await expect(host).toHaveURL(link);
     // Use a real guest seat from the same Socket.IO room, then let the
     // independent browser resume it normally. This scenario is the game
     // contract; general lobby/invite flows have their own browser tests.
@@ -205,17 +336,20 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       expect(issued.error).toBeUndefined();
       expect(issued.token).toBeTruthy();
       await guest.addInitScript(
-        ({ code, token }) => {
+        ({ code, token, url }) => {
+          if (location.origin !== url || sessionStorage.getItem("hanpan.seat"))
+            return;
           sessionStorage.setItem(
             "hanpan.seat",
             JSON.stringify({ code, token }),
           );
         },
-        { code, token: issued.token },
+        { code, token: issued.token, url: origin },
       );
     } finally {
       guestSocket.close();
     }
+    if (seeded) await host.goto(link, { waitUntil: "domcontentloaded" });
     await guest.bringToFront();
     await guest.goto(link, { waitUntil: "domcontentloaded" });
     await expect(guest.getByRole("heading", { name: "세계일주" })).toBeVisible({
@@ -231,16 +365,47 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     await expect(HUD(guest)).toBeVisible({ timeout: 30000 });
     for (const page of [host, guest]) {
       await page.bringToFront();
-      const scene = page.locator('.nightWorld[data-market-3d="three"]');
-      await expect(scene).toBeVisible({ timeout: 45000 });
-      await expect(scene.locator("[data-night-render-ready=true]")).toBeVisible(
-        { timeout: 45000 },
+      const isFlat = page === host ? hostFallback : guestFallback;
+      const scene = page.locator(
+        `.nightWorld[data-market-3d="${isFlat ? "fallback" : "three"}"]`,
       );
+      await expect(scene).toBeVisible({ timeout: 45000 });
+      if (!isFlat)
+        await expect(
+          scene.locator("[data-night-render-ready=true]"),
+        ).toBeVisible({ timeout: 45000 });
       await expect(scene.locator("[data-market-world-tile]")).toHaveCount(32);
     }
     await host.bringToFront();
-    console.log("Both real WebGL boards opened.");
+    console.log(
+      hostFallback
+        ? "Both interactive DOM fallback boards opened."
+        : guestFallback
+          ? "WebGL host and interactive DOM fallback guest opened."
+          : "Both real WebGL boards opened.",
+    );
     await expect(cash(host)).toHaveText("6,000,000원");
+    await expect(
+      host.locator("[data-market-seat][data-you=true] .nightSeatName b"),
+    ).toHaveText("나");
+    const artwork = host.locator(".nightWallet img.nightNoteArtwork");
+    await expect(artwork).toHaveCount(5);
+    await expect
+      .poll(() =>
+        artwork.evaluateAll((nodes) =>
+          nodes.every(
+            (n) =>
+              n instanceof HTMLImageElement &&
+              n.complete &&
+              n.naturalWidth >= 300,
+          ),
+        ),
+      )
+      .toBe(true);
+    const sources = await artwork.evaluateAll((nodes) =>
+      nodes.map((n) => (n as HTMLImageElement).currentSrc),
+    );
+    expect(new Set(sources).size).toBe(5);
     const counts = host.locator(".nightWallet .nightNoteWell");
     expect(
       await counts.evaluateAll((nodes) =>
@@ -249,9 +414,37 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     ).toEqual([5, 3, 8, 2, 4]);
     await clipMetrics(host, 1440, 900);
     await clipMetrics(guest, 1280, 720);
+    await contrastAudit(host);
+    await contrastAudit(guest);
     await command(host, "roll").click();
     await expect(HUD(host)).toHaveAttribute("data-night-phase", "purchase");
     await expect(host.locator(".nightCommandInfo")).toContainText("서울");
+    await expect(host.locator(".nightCommandDock")).toHaveAttribute(
+      "data-presentation",
+      "ready",
+    );
+    await expect(host.locator(".nightDiceReceipt")).toHaveAttribute(
+      "data-dice-total",
+      "2",
+    );
+    if (hostFallback && process.env.NIGHT_HUD_STILL === "1") {
+      await captures(host, info, "world-trip-wallet-and-landing-2d");
+      return;
+    }
+    if (!hostFallback)
+      console.log(
+        "World Trip real WebGL first roll phases:",
+        await host.evaluate(() =>
+          (
+            window as typeof window & {
+              nightBeats: { phase: string; time: number }[];
+            }
+          ).nightBeats.map(({ phase, time }, _, samples) => ({
+            phase,
+            ms: time - (samples[1]?.time ?? time),
+          })),
+        ),
+      );
     await command(host, "marketBuy").click();
     await expect(cash(host)).toHaveAttribute("data-night-cash", "4800000");
     await expect(guest.locator('[data-market-seat="0"]')).toContainText(
@@ -295,7 +488,26 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
 
     await command(guest, "roll").click();
     await command(guest, "marketSkip").click();
+    await host.bringToFront();
     await command(host, "roll").click();
+    if (!hostFallback) {
+      const world = host.locator(".nightWorld");
+      const skip = button(host, "연출 건너뛰기");
+      await expect(world).toHaveAttribute("data-world-motion", /dice|windup/);
+      await skip.press("Enter");
+      await expect(world).toHaveAttribute("data-world-motion", "ready");
+      await expect(
+        world.locator('[data-market-world-tile="4"]'),
+      ).toHaveAttribute("aria-label", /도착: .*민트/);
+      await expect(command(host, "marketSkip")).toBeEnabled();
+      console.log(
+        "World Trip real keyboard skip preserved authoritative tile 4 and restored available action.",
+      );
+    }
+    if (!hostFallback && process.env.NIGHT_BEATS_ONLY === "1") {
+      await captures(host, info, "world-trip-first-turn-1440");
+      return;
+    }
     await command(host, "marketSkip").click();
     await command(guest, "roll").click();
     await command(guest, "marketCruise:6").click();
@@ -320,7 +532,8 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       "4,300,000원",
     );
     const preview = host.locator("[data-market-construction-preview]");
-    await expect(preview).toHaveText(/다음 건물 견본.*한옥 중정 빌라/);
+    if (!hostFallback)
+      await expect(preview).toHaveText(/다음 건물 견본.*한옥 중정 빌라/);
     await expect(
       guest.locator("[data-market-construction-preview]"),
     ).toHaveCount(0);
@@ -328,13 +541,15 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       "data-market-level",
       "0",
     );
-    await button(host, "견본 접기").click();
-    await expect(preview).toHaveCount(0);
-    await button(host, "다음 건물 보기").click();
-    await expect(preview).toBeVisible();
-    console.log(
-      "Only the owner previewed the exact next tier, without advancing the actual empty lot.",
-    );
+    if (!hostFallback) {
+      await button(host, "견본 접기").click();
+      await expect(preview).toHaveCount(0);
+      await button(host, "다음 건물 보기").click();
+      await expect(preview).toBeVisible();
+      console.log(
+        "Only the owner previewed the exact next tier, without advancing the actual empty lot.",
+      );
+    }
     await command(host, "marketBuild").click();
     await expect(preview).toHaveCount(0);
     await expect(cash(host)).toHaveAttribute("data-night-cash", "4300000");
@@ -379,11 +594,59 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     await expect(dialog).toContainText("440,000원");
     await host.keyboard.press("Escape");
     await expect(button(host, "지갑 펼치기")).toBeFocused();
+    if (guestFallback) {
+      await host.setViewportSize({ width: 1280, height: 720 });
+      await clipMetrics(host, 1280, 720);
+      await contrastAudit(host);
+    }
     await host.setViewportSize({ width: 1920, height: 1080 });
     await clipMetrics(host, 1920, 1080);
+    await contrastAudit(host);
+    if (hostFallback) {
+      await host.setViewportSize({ width: 844, height: 390 });
+      await host.evaluate(() => {
+        Object.defineProperty(HTMLElement.prototype, "requestFullscreen", {
+          value: undefined,
+          configurable: true,
+        });
+      });
+      await button(host, "전체 화면").click();
+      const stage = host.locator(".roomStage.immersive");
+      await expect(stage).toHaveAttribute("data-fullscreen", "focus");
+      await expect(stage.locator(".nightMarketMap")).toBeInViewport({
+        ratio: 0.95,
+      });
+      await expect(stage.locator(".nightWallet")).toBeInViewport({
+        ratio: 0.98,
+      });
+      await expect(stage.locator(".nightCommandDock")).toBeInViewport({
+        ratio: 0.98,
+      });
+      const overflow = await stage.evaluate((node) =>
+        Math.max(
+          node.scrollHeight - node.clientHeight,
+          node.scrollWidth - node.clientWidth,
+        ),
+      );
+      expect(overflow).toBeLessThanOrEqual(2);
+      console.log(
+        "World Trip 844×390 fallback board, wallet and actions fully in viewport; fullscreen overflow:",
+        overflow,
+      );
+      await host.keyboard.press("Escape");
+      await expect(stage).toHaveCount(0);
+      await host.setViewportSize({ width: 1920, height: 1080 });
+    }
     // All player actions, rejoin, construction, rent and viewport assertions
     // are done before the optional GPU/compositor readback.
     await captures(host, info, "world-trip-rent-1920");
+    if (
+      process.env.NIGHT_CAPTURE?.split(",").includes("world-trip-wallet-1280")
+    ) {
+      await host.setViewportSize({ width: 1280, height: 720 });
+      await button(host, "지갑 펼치기").click();
+      await captures(host, info, "world-trip-wallet-1280");
+    }
   } catch (error) {
     console.error(
       "World Trip browser context:",
@@ -407,6 +670,7 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
   } finally {
     start["world-trip"] = prior;
     await guest.close();
+    server.closeAllConnections();
     await stop();
   }
 });

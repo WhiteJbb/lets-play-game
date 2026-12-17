@@ -2,14 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import {
   Archive,
-  ArrowRight,
   Camera,
-  CircleDot,
   Compass,
+  FastForward,
   Flag,
   Focus,
   Map as MapIcon,
   Route,
+  WalletCards,
   Wallet,
 } from "lucide-react";
 import type { Snapshot, Table } from "../shared/games.ts";
@@ -24,6 +24,11 @@ import {
 } from "../shared/journey-city.ts";
 import { JOURNEY_SEAT_COLORS } from "../shared/journey-city-spatial.ts";
 import { JourneyCity } from "./journey-city.tsx";
+import {
+  JOURNEY_SPIN_MS,
+  useJourneyPresentation,
+} from "./journey-presentation.ts";
+import { JourneySpinner } from "./journey-spinner.tsx";
 import { JourneyVault } from "./journey-vault.tsx";
 import "./journey-city-session.css";
 
@@ -36,7 +41,6 @@ type VaultMode = "cards" | "settlement" | "passengers";
 type Camera = { mode: "overview" | "turn"; seat?: number; node?: string };
 type Choice = JourneyPending["options"][number];
 const follow: Camera = { mode: "turn" };
-const reelDuration = 360;
 const currency = new Intl.NumberFormat("ko-KR");
 const cash = (value: number) => currency.format(value) + "만";
 const signedCash = (value: number) => (value > 0 ? "+" : "") + cash(value);
@@ -50,91 +54,21 @@ function cellName(id: string) {
 }
 const branchOf = (key: string): JourneyLane | undefined =>
   key === "journeyPath:A" ? "A" : key === "journeyPath:B" ? "B" : undefined;
-const wheelDigits = Array.from({ length: 10 }, (_, i) => i + 1);
-
-function Wheel({ value, spinning }: { value?: number; spinning?: boolean }) {
-  return (
-    <i
-      className="journeyWheel"
-      data-spinning={spinning || undefined}
-      aria-hidden="true"
-      style={
-        {
-          "--wheel-end": 720 - ((value ?? 1) - 1) * 36 + "deg",
-        } as CSSProperties
-      }
-    >
-      <i className="journeyWheelRotor">
-        {wheelDigits.map((digit) => (
-          <span
-            key={digit}
-            style={
-              { "--wheel-slot": (digit - 1) * 36 + "deg" } as CSSProperties
-            }
-          >
-            <b>{digit}</b>
-          </span>
-        ))}
-      </i>
-      <i className="journeyWheelPin" />
-    </i>
-  );
-}
-
-function useConfirmedIllustrations(
-  s: Snapshot,
-  view: JourneyCityView,
-  silent: boolean,
+function useNewCard(
+  cards: readonly JourneyCityCard[],
+  movement: number | undefined,
 ) {
-  const priorTravel = useRef(view.movement?.id);
-  const priorCards = useRef(new Set(view.cards.map((c) => c.id)));
-  const [motion, setMotion] = useState<number>();
-  const [reveal, setReveal] = useState<{
+  const seen = useRef(new Set(cards.map((card) => card.id)));
+  const [recent, setRecent] = useState<{
     card: JourneyCityCard;
-    wait: number;
+    movement?: number;
   }>();
-  const movement = view.movement;
   useEffect(() => {
-    const hasNewTravel =
-      movement !== undefined && movement.id !== priorTravel.current;
-    priorTravel.current = movement?.id;
-    const freshCards = view.cards.filter((c) => !priorCards.current.has(c.id));
-    priorCards.current = new Set(view.cards.map((c) => c.id));
-    if (silent) {
-      setMotion(undefined);
-      setReveal(undefined);
-      return;
-    }
-
-    const minimal = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (hasNewTravel && movement && !minimal) setMotion(movement.id);
-    if (freshCards.length) {
-      const wait =
-        hasNewTravel && movement && !minimal
-          ? Math.min(1510, 465 + movement.path.length * 90)
-          : 0;
-      setReveal({ card: freshCards.at(-1)!, wait });
-    }
-  }, [movement, s.rev, silent, view.cards]);
-  useEffect(() => {
-    if (motion === undefined) return;
-    const timer = window.setTimeout(
-      () => setMotion(undefined),
-      reelDuration + 60,
-    );
-    return () => window.clearTimeout(timer);
-  }, [motion]);
-  useEffect(() => {
-    if (!reveal) return;
-    const timer = window.setTimeout(
-      () => setReveal(undefined),
-      reveal.wait + 1350,
-    );
-    return () => window.clearTimeout(timer);
-  }, [reveal]);
-  return { motion, reveal };
+    const next = cards.filter(({ id }) => !seen.current.has(id)).at(-1);
+    seen.current = new Set(cards.map(({ id }) => id));
+    if (next) setRecent({ card: next, movement });
+  }, [cards, movement]);
+  return recent?.movement === movement ? recent?.card : undefined;
 }
 
 export default function JourneyCitySession({
@@ -168,23 +102,35 @@ export default function JourneyCitySession({
   const photoJobs = useRef(new Map<string, Promise<string | undefined>>());
   const [movesFast, setMovesFast] = useState(false);
   const actionRail = useRef<HTMLElement>(null);
+  const map = useRef<HTMLElement>(null);
+  const spinButton = useRef<HTMLButtonElement>(null);
   const chooseFocus = useRef<number | undefined>(undefined);
   const lastSent = useRef<number | undefined>(undefined);
   const resultShown = useRef(false);
   const labelId = useId();
   const commandId = useId();
-  const accepted = useConfirmedIllustrations(s, view, silent || movesFast);
-  const allDone = Boolean(t.result);
+  const motion = view.movement;
+  const presentation = useJourneyPresentation(motion, silent || movesFast);
+  const shown = useRef(view);
+  useEffect(() => {
+    if (!presentation) shown.current = view;
+  }, [presentation, view]);
+  // Do not announce a destination/card/cash trade before its verified movement.
+  const revealed = presentation ? shown.current : view;
+  const newCard = useNewCard(revealed.cards, motion?.id);
+  const allDone = Boolean(t.result) && !presentation;
   const names = s.players.map((p) => p.name);
-  const current = view.players.find((p) => p.seat === t.turn);
-  const my = view.players.find((p) => p.seat === s.me);
+  const activeSeat = presentation?.actor ?? t.turn;
+  const current = revealed.players.find((p) => p.seat === activeSeat);
+  const my = revealed.players.find((p) => p.seat === s.me);
+  const actionLocked = locked || !!presentation;
   const photoSeat =
     vault === "passengers"
       ? passengerSeat
       : vault === "settlement"
         ? rankSeat
         : undefined;
-  const photoCar = view.players.find((p) => p.seat === photoSeat);
+  const photoCar = revealed.players.find((p) => p.seat === photoSeat);
   const photoKey = photoCar
     ? photoCar.seat +
       ":" +
@@ -193,17 +139,12 @@ export default function JourneyCitySession({
       photoCar.passengers.map((p) => p.id).join("|")
     : undefined;
   const photo = photoKey ? portraits[photoKey] : undefined;
-  const pending = view.pending;
+  const pending = presentation ? undefined : view.pending;
   const isMyTurn = s.me === t.turn && !allDone && !my?.retired;
   const ownDecision = pending?.actor === s.me && isMyTurn ? pending : undefined;
   const legal = new Set(t.moves.map((option) => option.key));
   const optionSet = ownDecision?.options ?? [];
-  const exposedCards = view.cards
-    .filter((card) => card.zone === "table")
-    .slice(-3);
-  const cardsInHand = view.cards
-    .filter((card) => card.zone === "hand")
-    .slice(-3);
+  const roll = isMyTurn && legal.has("journeyRoll");
   const choiceIdentity = ownDecision
     ? ownDecision.kind + ":" + ownDecision.cell + ":" + ownDecision.actor
     : "";
@@ -231,7 +172,7 @@ export default function JourneyCitySession({
                       .filter(Boolean)
                       .join(" · "),
                   disabled:
-                    locked ||
+                    actionLocked ||
                     !isMyTurn ||
                     !legal.has(option.key) ||
                     !!option.blocked,
@@ -240,22 +181,52 @@ export default function JourneyCitySession({
             : [];
         })
       : [];
-  const motion = view.movement;
-  const roll = legal.has("journeyRoll");
-  const extraMoves = t.moves.filter(
-    (m) => !/^journey(?:Roll|Path:|Pick:|Use:)/.test(m.key),
-  );
+  const activeName = names[activeSeat] ?? "친구";
+  const location = presentation && motion ? motion.from : current?.position;
   const status = allDone
-    ? "모두 은퇴했습니다"
-    : isMyTurn
+    ? "여정 종료"
+    : s.me === activeSeat
       ? "내 차례"
-      : (names[t.turn] ?? "친구") + " 님 차례";
+      : activeName + " 님 차례";
   const showResult = allDone || !!my?.settlement;
-  const receipt = motion?.cues
-    .filter((mark) => mark.kind === "salary" || mark.kind === "board")
-    .at(-1);
-  const spinning =
-    !movesFast && accepted.motion === motion?.id && motion !== undefined;
+  const pay =
+    motion?.cues
+      .filter((mark) => mark.kind === "salary")
+      .reduce((total, mark) => total + (mark.amount ?? 0), 0) ?? 0;
+  const joined = motion?.cues.filter((mark) => mark.kind === "board") ?? [];
+  const actualSteps = motion?.path.length ?? 0;
+  const shortStop = !!motion && actualSteps < motion.roll;
+  const destination = motion?.path.at(-1);
+  const focusAfterMove = useRef(false);
+  const shownSpin = !presentation && roll;
+  const moving = presentation?.stage === "moving";
+  const spinStage =
+    presentation?.stage === "spinning" || presentation?.stage === "landed"
+      ? presentation.stage
+      : undefined;
+  const actionTitle = presentation
+    ? presentation.stage === "spinning"
+      ? "회전판이 돌고 있어요"
+      : moving
+        ? presentation.roll + "칸 · 자동차 이동 중"
+        : presentation.roll + "칸"
+    : ownDecision
+      ? ownDecision.kind === "path"
+        ? "갈 길 고르기"
+        : ownDecision.kind === "home"
+          ? "집 둘러보기"
+          : ownDecision.title
+      : allDone
+        ? "정산을 확인하세요"
+        : roll
+          ? "회전판을 돌리세요"
+          : my?.retired
+            ? "관전 중"
+            : pending?.kind === "path"
+              ? "갈림길을 고르는 중"
+              : pending
+                ? "이벤트를 선택하는 중"
+                : "다음 차례를 기다리는 중";
 
   useEffect(() => {
     if (!locked) lastSent.current = undefined;
@@ -267,21 +238,27 @@ export default function JourneyCitySession({
     if (
       chooseFocus.current === undefined ||
       chooseFocus.current === s.rev ||
-      locked ||
+      actionLocked ||
       vault
     )
       return;
     chooseFocus.current = undefined;
+    if (!focusAfterMove.current) return;
+    focusAfterMove.current = false;
+    const active = document.activeElement;
     if (
-      document.activeElement !== document.body &&
-      !actionRail.current?.contains(document.activeElement)
+      active !== document.body &&
+      active !== spinButton.current &&
+      !actionRail.current?.contains(active)
     )
       return;
     const first = actionRail.current?.querySelector<HTMLButtonElement>(
       "[data-journey-command]:not(:disabled)",
     );
-    first?.focus({ preventScroll: true });
-  }, [choiceIdentity, locked, s.rev, vault]);
+    (first ?? spinButton.current ?? map.current)?.focus({
+      preventScroll: true,
+    });
+  }, [choiceIdentity, actionLocked, s.rev, vault, shownSpin]);
   useEffect(() => {
     if (
       !allDone ||
@@ -324,10 +301,25 @@ export default function JourneyCitySession({
   }, [capture, photo, photoKey, photoSeat]);
 
   function dispatch(key: string, returnFocus = true) {
-    if (locked || !isMyTurn || !legal.has(key) || lastSent.current === s.rev)
+    if (
+      actionLocked ||
+      !isMyTurn ||
+      !legal.has(key) ||
+      lastSent.current === s.rev
+    )
       return;
     lastSent.current = s.rev;
-    if (returnFocus) chooseFocus.current = s.rev;
+    if (returnFocus) {
+      chooseFocus.current = s.rev;
+      const active = document.activeElement;
+      focusAfterMove.current =
+        active === spinButton.current ||
+        !!actionRail.current?.contains(active) ||
+        !!(
+          active?.classList.contains("cityRouteSign") &&
+          map.current?.contains(active)
+        );
+    }
     move(key);
   }
   function openCards(id?: string) {
@@ -363,7 +355,7 @@ export default function JourneyCitySession({
   function choiceControl(option: Choice) {
     const branch = branchOf(option.key);
     const road = branch ? fork?.[branch] : undefined;
-    const disabled = locked || !legal.has(option.key) || !!option.blocked;
+    const disabled = actionLocked || !legal.has(option.key) || !!option.blocked;
     return (
       <div className="journeyChoice" data-branch={branch} key={option.key}>
         <button
@@ -387,13 +379,13 @@ export default function JourneyCitySession({
             {ownDecision?.kind !== "home" && !!option.cash && (
               <b data-cost={option.cash < 0}>{signedCash(option.cash)} 원</b>
             )}
-            {!!option.skill && !road && (
+            {!!option.skill && (
               <b>
                 역량 {option.skill > 0 ? "+" : ""}
                 {option.skill}
               </b>
             )}
-            {!!option.memory && !road && (
+            {!!option.memory && (
               <b>
                 추억 {option.memory > 0 ? "+" : ""}
                 {option.memory}
@@ -425,8 +417,15 @@ export default function JourneyCitySession({
       aria-label="인생여정 도시 테이블"
       data-journey-phase={allDone ? "result" : (pending?.kind ?? "travel")}
       data-camera={camera.mode}
+      data-journey-presentation={presentation?.stage}
+      data-action-density={optionSet.length > 2 ? "expanded" : undefined}
     >
-      <div className="journeyMap" aria-labelledby={labelId}>
+      <section
+        className="journeyMap"
+        aria-labelledby={labelId}
+        ref={map}
+        tabIndex={-1}
+      >
         <header className="journeyMapBar">
           <div className="journeyMapPosition">
             <p id={labelId} className="journeyNow" role="status">
@@ -436,19 +435,8 @@ export default function JourneyCitySession({
                 style={{ backgroundColor: JOURNEY_SEAT_COLORS[t.turn] }}
               />
               <strong>{status}</strong>
-              {current && !allDone && <span>{cellName(current.position)}</span>}
+              {location && !allDone && <span>{cellName(location)}</span>}
             </p>
-            {motion && receipt && (
-              <p className="journeyMapReceipt" aria-live="polite">
-                {names[motion.actor]} ·{" "}
-                {receipt.kind === "salary"
-                  ? "급여 " + signedCash(receipt.amount ?? 0) + " 원"
-                  : receipt.passenger?.role === "spouse"
-                    ? "배우자 탑승"
-                    : "아이 탑승"}
-                <span>{receipt.cell}</span>
-              </p>
-            )}
           </div>
           <div className="journeyMapTools" role="group" aria-label="도시 보기">
             <button
@@ -476,7 +464,8 @@ export default function JourneyCitySession({
               title="현재 차례 따라가기"
               onClick={() => setCamera(follow)}
             >
-              <Compass size={16} aria-hidden="true" />
+              <Compass size={16} aria-hidden="true" />{" "}
+              <span>차례 따라가기</span>
             </button>
           </div>
         </header>
@@ -496,40 +485,39 @@ export default function JourneyCitySession({
             onCar={openPassengers}
             fast={movesFast}
             silent={silent}
-            motionDelayMs={!silent && !movesFast ? reelDuration : 0}
+            presentation={presentation}
             onPortraitReady={(renderPortrait) =>
               setCapture(() => renderPortrait)
             }
           />
+          {shownSpin && (
+            <JourneySpinner
+              phase={locked ? "waiting" : "ready"}
+              buttonRef={spinButton}
+              onRoll={() => dispatch("journeyRoll")}
+            />
+          )}
+          {spinStage && presentation && (
+            <JourneySpinner
+              key={presentation.id}
+              phase={spinStage}
+              value={presentation.roll}
+              duration={JOURNEY_SPIN_MS}
+              elapsed={Math.max(0, performance.now() - presentation.beganAt)}
+            />
+          )}
         </div>
-        {spinning && (
-          <div className="journeyMotionWheel" key={motion.id}>
-            <Wheel value={motion.roll} spinning />
-            <span>{motion.roll}칸</span>
-          </div>
-        )}
-        {accepted.reveal && (
-          <div
-            className="journeyNewCard"
-            role="status"
-            key={accepted.reveal.card.id}
-            style={{ animationDelay: accepted.reveal.wait + "ms" }}
-          >
-            <span>새로 받은 카드</span>
-            <strong>{accepted.reveal.card.title}</strong>
-          </div>
-        )}
-      </div>
+      </section>
       <aside className="journeyPlayers" aria-label="참가자">
         <header>
-          <h2>자동차</h2>
-          <span>{view.players.length}대</span>
+          <h2>플레이어</h2>
+          <span>{revealed.players.length}명</span>
         </header>
         <ol>
-          {view.players.map((p) => (
+          {revealed.players.map((p) => (
             <li
               key={p.seat}
-              data-current={p.seat === t.turn && !allDone}
+              data-current={p.seat === activeSeat && !allDone}
               data-retired={p.retired}
               style={
                 {
@@ -541,7 +529,7 @@ export default function JourneyCitySession({
                 type="button"
                 onClick={() => followPlayer(p.seat)}
                 aria-current={
-                  p.seat === t.turn && !allDone ? "step" : undefined
+                  p.seat === activeSeat && !allDone ? "step" : undefined
                 }
                 aria-label={(names[p.seat] ?? "플레이어") + " 차 보기"}
               >
@@ -592,7 +580,7 @@ export default function JourneyCitySession({
             aria-pressed={movesFast}
             onClick={() => setMovesFast((fast) => !fast)}
           >
-            빠른 진행
+            <FastForward size={16} aria-hidden="true" /> 빠른 진행
           </button>
           <button type="button" onClick={() => openPassengers(s.me)}>
             <Camera size={16} aria-hidden="true" /> 탑승 기록
@@ -621,44 +609,25 @@ export default function JourneyCitySession({
               <dd>{my.memory}</dd>
             </div>
           </dl>
-          {(exposedCards.length > 0 || cardsInHand.length > 0) && (
-            <div className="journeyCardCorners" aria-label="카드 미리보기">
-              {exposedCards.map((card) => (
-                <button
-                  type="button"
-                  key={card.id}
-                  data-card-zone="table"
-                  onClick={() => openCards(card.id)}
-                  title={card.title}
-                >
-                  <span>
-                    {card.kind === "job"
-                      ? "직업"
-                      : card.kind === "home"
-                        ? "주택"
-                        : "투자"}
-                  </span>
-                  <strong>{card.title}</strong>
-                </button>
-              ))}
-              {cardsInHand.length > 0 && (
-                <button
-                  type="button"
-                  data-card-zone="hand"
-                  onClick={() => openCards(cardsInHand.at(-1)?.id)}
-                  aria-label="손패 펼치기"
-                >
-                  <i aria-hidden="true" />
-                  <span>손패 {my.handCount}장</span>
-                </button>
-              )}
-            </div>
-          )}
           <div className="journeyPocketTools">
             <button type="button" onClick={() => openCards()}>
               <Archive size={17} aria-hidden="true" /> 내 카드{" "}
-              {view.cards.length}장
+              {revealed.cards.length}장
             </button>
+            {revealed.cards.some((card) => card.zone === "hand") && (
+              <button
+                type="button"
+                aria-label="손패 펼치기"
+                onClick={() =>
+                  openCards(
+                    revealed.cards.findLast((card) => card.zone === "hand")?.id,
+                  )
+                }
+              >
+                <WalletCards size={16} aria-hidden="true" /> 손패 {my.handCount}
+                장
+              </button>
+            )}
             {showResult && (
               <button
                 type="button"
@@ -679,18 +648,50 @@ export default function JourneyCitySession({
           aria-labelledby={commandId}
           onKeyDown={moveChoiceFocus}
         >
+          <div className="journeyCommandHeading">
+            <h2 id={commandId} aria-live="polite" aria-atomic="true">
+              {ownDecision?.kind === "path" && (
+                <Route size={19} aria-hidden="true" />
+              )}
+              {actionTitle}
+            </h2>
+            {!presentation && !allDone && motion && (
+              <p
+                className="journeyMapReceipt"
+                aria-live="polite"
+                aria-atomic="true"
+                title={destination ? cellName(destination) : undefined}
+              >
+                <span>{names[motion.actor]}</span>
+                <strong>
+                  {motion.roll}칸
+                  {shortStop ? " · " + actualSteps + "칸 이동" : ""}
+                </strong>
+                {shortStop && destination && (
+                  <span>{JOURNEY_CELLS[destination]?.label}에 정차</span>
+                )}
+                {!!pay && (
+                  <span className="journeyIncome">
+                    급여 {signedCash(pay)} 원
+                  </span>
+                )}
+                {!!joined.length && (
+                  <span>
+                    {joined
+                      .map((x) =>
+                        x.passenger?.role === "spouse" ? "배우자" : "아이",
+                      )
+                      .join(", ")}{" "}
+                    탑승
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
           {ownDecision ? (
             <>
-              <h2 id={commandId}>
-                <Route size={17} aria-hidden="true" />
-                {ownDecision.kind === "path"
-                  ? "갈 길 고르기"
-                  : ownDecision.kind === "home"
-                    ? "집 둘러보기"
-                    : ownDecision.title}
-              </h2>
               {!!ownDecision.detail && ownDecision.kind !== "path" && (
-                <p>{ownDecision.detail}</p>
+                <p className="journeyDecisionDetail">{ownDecision.detail}</p>
               )}
               <div
                 className="journeyChoiceList"
@@ -699,48 +700,28 @@ export default function JourneyCitySession({
                 {optionSet.map(choiceControl)}
               </div>
             </>
-          ) : isMyTurn && (roll || extraMoves.length) ? (
-            <div className="journeyRollRow">
-              <div>
-                <h2 id={commandId}>회전판</h2>
-                <p>한 번 돌려 1–10칸 이동해요.</p>
-              </div>
-              {roll && (
+          ) : (
+            <div className="journeyStepContent">
+              {moving && (
+                <p>
+                  {names[motion?.actor ?? t.turn]} ·{" "}
+                  {destination ? JOURNEY_CELLS[destination]?.label : "다음 칸"}
+                  {shortStop ? "까지 " + actualSteps + "칸" : "으로"} 이동
+                </p>
+              )}
+              {!presentation && roll && (
+                <p>나온 숫자만큼 이동해요. 멈춤 칸에 닿으면 먼저 정차해요.</p>
+              )}
+              {!presentation && newCard && (
                 <button
                   type="button"
-                  className="journeyRoll"
-                  data-journey-command
-                  disabled={locked}
-                  onClick={() => dispatch("journeyRoll")}
+                  className="journeyRecentCard"
+                  onClick={() => openCards(newCard.id)}
                 >
-                  <Wheel />
-                  회전판 돌리기 <ArrowRight size={18} aria-hidden="true" />
+                  <Archive size={16} aria-hidden="true" /> <span>새 카드</span>{" "}
+                  <strong>{newCard.title}</strong>
                 </button>
               )}
-              {extraMoves.map((m) => (
-                <button
-                  type="button"
-                  key={m.key}
-                  data-journey-command
-                  disabled={locked}
-                  onClick={() => dispatch(m.key)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="journeyWatch">
-              <h2 id={commandId}>
-                <CircleDot size={17} aria-hidden="true" />
-                {allDone
-                  ? "여행이 끝났어요"
-                  : pending?.kind === "path"
-                    ? "갈림길을 고르는 중"
-                    : (pending?.title ??
-                      (my.retired ? "관전 중" : "다음 차례를 기다리는 중"))}
-              </h2>
-              {pending?.detail && !allDone && <p>{pending.detail}</p>}
             </div>
           )}
         </section>
@@ -750,16 +731,16 @@ export default function JourneyCitySession({
           key={vault}
           mode={vault}
           close={() => setVault(undefined)}
-          view={view}
+          view={revealed}
           names={names}
           viewerSeat={s.me}
           passengerSeat={passengerSeat}
           initialCard={initialCard}
           legal={legal}
-          locked={locked}
+          locked={actionLocked}
           allDone={allDone}
           onUse={(key) => {
-            if (isMyTurn && legal.has(key) && !locked) {
+            if (isMyTurn && legal.has(key) && !actionLocked) {
               setVault(undefined);
               dispatch(key);
             }

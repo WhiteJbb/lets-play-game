@@ -12,6 +12,8 @@ import {
   MeshStandardMaterial,
   OrthographicCamera,
   Raycaster,
+  RingGeometry,
+  DoubleSide,
   Scene,
   Vector2,
   Vector3,
@@ -42,6 +44,11 @@ import {
   type CarModel,
 } from "./journey-city-cars.ts";
 import { createCityWorld } from "./journey-city-world.ts";
+import {
+  JOURNEY_BOARD_MS,
+  journeyTravelBeats,
+  type JourneyPresentation,
+} from "./journey-presentation.ts";
 
 type Cue = JourneyMovement["cues"][number];
 type Jump = {
@@ -50,6 +57,16 @@ type Jump = {
   start: number;
   end: number;
   kind: "drive";
+  step: number;
+  node: string;
+};
+type Tile = {
+  kind: "tile";
+  node: string;
+  at: CityPoint;
+  start: number;
+  end: number;
+  step: number;
 };
 type Arrive = {
   cue: Cue;
@@ -58,10 +75,11 @@ type Arrive = {
   kind: "arrive";
   started?: boolean;
 };
-type Span = Jump | Arrive;
+type Span = Jump | Tile | Arrive;
 type Track = {
   clips: Span[];
-  last: string;
+  origin: string;
+  motionId?: number;
   segment: number;
   roster: JourneyPassenger[];
 };
@@ -92,7 +110,7 @@ export type JourneyRendererState = {
   routeChoice: boolean;
   silent: boolean;
   reduced: boolean;
-  delay: number;
+  presentation?: JourneyPresentation;
   quick: boolean;
 };
 export type JourneyRenderer = {
@@ -147,7 +165,9 @@ export function makeJourneyRenderer(
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
-  renderer.shadowMap.enabled = true;
+  // Software WebGL already has independent contact geometry. Avoid a costly
+  // shadow render pass there so the actual per-tile stops are still visible.
+  renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
@@ -157,7 +177,7 @@ export function makeJourneyRenderer(
   const sun = new DirectionalLight("#fff0ce", 2.18);
   sun.position.set(-31, 35, 16);
   sun.target.position.set(-5, 0, 1);
-  sun.castShadow = true;
+  sun.castShadow = !software;
   const shadowSize = software ? 768 : low ? 1024 : 2048;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.camera.left = -44;
@@ -233,6 +253,19 @@ export function makeJourneyRenderer(
     roughness: 0.95,
   });
   const pads = new Map<string, Mesh>();
+  const stepRing = new Mesh(
+    new RingGeometry(0.43, 0.56, 32),
+    new MeshBasicMaterial({
+      color: "#fff0aa",
+      side: DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+  );
+  stepRing.rotation.x = -Math.PI / 2;
+  stepRing.visible = false;
+  scene.add(stepRing);
   const targets = [...world.routeTargets.values()];
   const ray = new Raycaster(),
     pointer = new Vector2(),
@@ -246,9 +279,10 @@ export function makeJourneyRenderer(
     phase: JourneyRendererState | undefined,
     until = 0,
     raf = 0,
+    wakeTimer: number | undefined,
+    wakeTime = Infinity,
     finished = false;
-  let oldMovement: number | undefined,
-    first = true;
+  let oldMovement: number | undefined;
   let fromPan: CameraPlan = { x: 0, z: 0, height: 31 },
     pan = fromPan,
     desired = fromPan,
@@ -272,6 +306,19 @@ export function makeJourneyRenderer(
   function frame() {
     if (!finished && !raf && width > 0 && height > 0)
       raf = requestAnimationFrame(draw);
+  }
+  function wakeAt(at: number) {
+    if (at >= wakeTime || !Number.isFinite(at)) return;
+    if (wakeTimer !== undefined) window.clearTimeout(wakeTimer);
+    wakeTime = at;
+    wakeTimer = window.setTimeout(
+      () => {
+        wakeTimer = undefined;
+        wakeTime = Infinity;
+        frame();
+      },
+      Math.max(0, Math.ceil(at - performance.now())),
+    );
   }
   const copy = (p: CityPoint): CityPoint => ({ x: p.x, y: p.y, z: p.z });
   function pad(on: string, n: number) {
@@ -348,7 +395,7 @@ export function makeJourneyRenderer(
     if (s.focusSeat !== undefined) {
       const player = s.view.players.find((p) => p.seat === s.focusSeat);
       if (player) {
-        const p = point(player.position);
+        const p = point(tracks.get(s.focusSeat)?.origin ?? player.position);
         return { x: p.x, z: p.z - 0.33, height: Math.max(7.8, 13.6 / aspect) };
       }
     }
@@ -384,7 +431,8 @@ export function makeJourneyRenderer(
       phase.camera === "turn" &&
       phase.focusNode === undefined &&
       phase.focusSeat !== undefined
-        ? phase.view.players.find((p) => p.seat === phase?.focusSeat)?.position
+        ? (tracks.get(phase.focusSeat)?.origin ??
+          phase.view.players.find((p) => p.seat === phase?.focusSeat)?.position)
         : undefined;
     const mark = [
       phase.camera,
@@ -490,8 +538,13 @@ export function makeJourneyRenderer(
   function append(track: Track, cues: Cue[], start: number) {
     for (const c of cues) {
       if (c.kind === "board" && c.passenger) {
-        track.clips.push({ cue: c, start, end: start + 350, kind: "arrive" });
-        start += 350;
+        track.clips.push({
+          cue: c,
+          start,
+          end: start + JOURNEY_BOARD_MS,
+          kind: "arrive",
+        });
+        start += JOURNEY_BOARD_MS;
       } else {
         track.clips.push({ cue: c, start, end: start + 1, kind: "arrive" });
         start++;
@@ -505,21 +558,32 @@ export function makeJourneyRenderer(
     person: JourneyCityPlayer,
     now: number,
   ) {
+    const plan =
+      phase?.presentation?.id === m.id ? phase.presentation : undefined;
+    const prior = tracks.get(person.seat);
     const cues = m.cues.filter((c) => !processed.has(c.id));
-    if (first || slow() || (oldMovement !== undefined && m.id < oldMovement)) {
+    const fresh = m.id !== oldMovement;
+    if (
+      slow() ||
+      (oldMovement !== undefined && m.id < oldMovement) ||
+      (fresh && !plan) ||
+      (prior?.motionId === m.id && !plan)
+    ) {
       tracks.clear();
       lifted.clear();
-      if (m.id !== oldMovement) processed.clear();
-      m.cues.forEach((c) => processed.add(c.id));
+      if (fresh) processed.clear();
+      m.cues.forEach((cue) => processed.add(cue.id));
       oldMovement = m.id;
       viewBadge = undefined;
       return;
     }
-    if (m.id === oldMovement) {
+    if (!fresh) {
       if (!cues.length) return;
-      const t = tracks.get(person.seat) ?? {
+      // Choices can add passengers to the same authoritative move after
+      // the car has parked (for example, deciding to welcome twins).
+      const t = prior ?? {
         clips: [],
-        last: person.position,
+        origin: person.position,
         segment: JOURNEY_CELLS[person.position]?.segment || 1,
         roster: person.passengers.filter(
           (p) => !cues.some((c) => c.passenger?.id === p.id),
@@ -529,49 +593,66 @@ export function makeJourneyRenderer(
       append(t, cues, Math.max(now, t.clips.at(-1)?.end ?? now));
       return;
     }
+    if (!plan) return;
     oldMovement = m.id;
+    // A newer confirmed move eclipses a late local animation instead of
+    // delaying another player's real turn. Snapshot positions are retained.
+    tracks.clear();
+    lifted.clear();
     processed.clear();
+    viewBadge = undefined;
     const boarding = new Set(
       cues.flatMap((c) => (c.passenger ? [c.passenger.id] : [])),
     );
     const track: Track = {
       clips: [],
-      last: person.position,
-      segment: JOURNEY_CELLS[m.path[0]]?.segment || 1,
+      origin: m.from,
+      motionId: m.id,
+      segment:
+        JOURNEY_CELLS[m.path[0]]?.segment ||
+        JOURNEY_CELLS[m.from]?.segment ||
+        1,
       roster: person.passengers.filter((p) => !boarding.has(p.id)),
     };
-    const pace = Math.min(155, 1400 / Math.max(1, m.path.length));
-    let tick = now + Math.min(450, phase?.delay ?? 0),
-      last = point(m.from);
-    const offset = 0.1;
     ensure(
       person,
       track.roster,
       track.roster.length >= 5 || track.roster.some((p) => p.seat >= 4) ? 6 : 4,
     );
-    const e = entries.get(person.seat)!;
-    place(e, last, forward(last, point(m.path[0] ?? m.from)));
-    for (const [i, id] of m.path.entries()) {
-      const to = point(id);
+    const from = point(m.from);
+    place(
+      entries.get(person.seat)!,
+      from,
+      forward(from, point(m.path[0] ?? m.from)),
+    );
+    const { beats, end } = journeyTravelBeats(m, plan.startsAt);
+    for (const beat of beats) {
+      const to = point(beat.tile);
       track.clips.push({
-        from: copy(last),
+        from: copy(point(beat.from)),
         to: copy(to),
-        start: tick,
-        end: tick + pace,
+        start: beat.start,
+        end: beat.arrival,
         kind: "drive",
+        step: beat.step,
+        node: beat.tile,
       });
-      tick += pace + offset;
-      tick = append(
-        track,
-        cues.filter((c) => c.step === i + 1),
-        tick,
-      );
-      last = to;
+      // Queue all confirmed events as part of this same tile beat. A dedicated
+      // dwell clip holds the car exactly on the grid cell between road links.
+      const cueEnd = append(track, beat.cues, beat.arrival);
+      track.clips.push({
+        kind: "tile",
+        node: beat.tile,
+        at: copy(to),
+        start: beat.arrival,
+        end: Math.max(beat.end, cueEnd),
+        step: beat.step,
+      });
     }
     append(
       track,
       cues.filter((c) => !processed.has(c.id)),
-      tick,
+      end,
     );
     tracks.set(person.seat, track);
   }
@@ -612,7 +693,7 @@ export function makeJourneyRenderer(
           ),
         );
     } else {
-      const fork = JOURNEY_FORKS[segment() - 1];
+      const fork = JOURNEY_FORKS[framingSegment() - 1];
       if (fork) {
         for (const lane of ["A", "B"] as const) {
           const i = Math.min(
@@ -654,10 +735,39 @@ export function makeJourneyRenderer(
     raf = 0;
     if (finished || !width || !height) return;
     let finishedTrack = false;
+    let motionPhase = "parked",
+      motionCell = "",
+      motionStep = 0;
+    stepRing.visible = false;
     for (const [seat, t] of tracks) {
       const old = entries.get(seat);
       if (!old) continue;
       const active = t.clips.find((clip) => clip.end > now);
+      const tile = t.clips.find(
+        (clip): clip is Tile =>
+          clip.kind === "tile" && now >= clip.start && now < clip.end,
+      );
+      if (active && now < active.start) {
+        motionPhase = "held";
+        motionCell = t.origin;
+      } else if (tile) {
+        motionPhase =
+          active?.kind === "arrive" && active.cue.kind === "board"
+            ? "boarding"
+            : "tile";
+        motionCell = tile.node;
+        motionStep = tile.step;
+        stepRing.position.set(tile.at.x, tile.at.y + 0.22, tile.at.z);
+        stepRing.visible = true;
+      } else if (active?.kind === "drive") {
+        motionPhase = "drive";
+        motionCell = active.node;
+        motionStep = active.step;
+      } else if (active?.kind === "arrive") {
+        motionPhase = active.cue.kind === "board" ? "boarding" : "tile";
+        motionCell = active.cue.cell;
+        motionStep = active.cue.step;
+      }
       for (const a of t.clips)
         if (a.kind === "arrive" && !a.started && now >= a.start) {
           a.started = true;
@@ -688,7 +798,7 @@ export function makeJourneyRenderer(
         current.car.object.rotation.z = 0;
       } else if (active.kind === "drive" && now >= active.start) {
         const t = cap((now - active.start) / (active.end - active.start));
-        const slide = t < 0.88 ? t : 0.88 + ease((t - 0.88) / 0.12) * 0.12;
+        const slide = t * t * (3 - 2 * t);
         const { from: a, to: b } = active;
         place(
           current,
@@ -699,6 +809,8 @@ export function makeJourneyRenderer(
           },
           forward(a, b),
         );
+      } else if (tile) {
+        place(current, tile.at);
       }
       current.car.object.rotation.z =
         active?.kind === "arrive" &&
@@ -743,6 +855,9 @@ export function makeJourneyRenderer(
     renderer.render(scene, camera);
     overlay(now);
     canvas.dataset.motion = tracks.size ? "driving" : "parked";
+    canvas.dataset.travel = motionPhase;
+    canvas.dataset.travelCell = motionCell;
+    canvas.dataset.travelStep = String(motionStep);
     canvas.dataset.carCount = String(entries.size);
     canvas.dataset.rosters = [...entries.entries()]
       .map(
@@ -750,7 +865,21 @@ export function makeJourneyRenderer(
           seat + ":" + e.car.passengerNodes.size + "/" + e.capacity,
       )
       .join(",");
-    if (cameraMoving || tracks.size || viewBadge || now < until) frame();
+    if (
+      cameraMoving ||
+      viewBadge ||
+      now < until ||
+      (tracks.size && motionPhase !== "held")
+    )
+      frame();
+    else if (tracks.size)
+      wakeAt(
+        Math.min(
+          ...[...tracks.values()].map(
+            (track) => track.clips[0]?.start ?? Infinity,
+          ),
+        ),
+      );
   }
   function measure() {
     if (finished) return;
@@ -762,7 +891,7 @@ export function makeJourneyRenderer(
     width = box.width;
     height = box.height;
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, low ? 1 : 1.45),
+      Math.min(window.devicePixelRatio || 1, software ? 0.78 : low ? 1 : 1.45),
     );
     renderer.setSize(width, height, false);
     syncPan(performance.now(), true);
@@ -796,9 +925,7 @@ export function makeJourneyRenderer(
         tracks.clear();
         processed.clear();
         lifted.clear();
-        first = true;
       }
-      first = false;
       for (const person of s.view.players) {
         const track = tracks.get(person.seat);
         if (track) {
@@ -864,6 +991,7 @@ export function makeJourneyRenderer(
       if (finished) return;
       finished = true;
       cancelAnimationFrame(raf);
+      if (wakeTimer !== undefined) window.clearTimeout(wakeTimer);
       resize.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
       for (const row of entries.values()) disposeJourneyCar(row.car);

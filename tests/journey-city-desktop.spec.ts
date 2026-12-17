@@ -268,6 +268,177 @@ async function room(
   }
 }
 
+test("Journey PC spinner: a centered real control, confirmed wheel and settle, reliable next turn", async ({
+  playwright,
+}, info) => {
+  test.setTimeout(150000);
+  // Isolate a browser for the HUD; separate tests drive the real WebGL car.
+  const browser = await playwright.chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH,
+    args: ["--disable-gpu", "--disable-webgl"],
+  });
+  try {
+    const page = await browser.newPage();
+    await room(
+      browser,
+      page,
+      (names) =>
+        new JourneyCity(names, {
+          random: queue([4, 4]),
+          events: [],
+          starter: true,
+        }),
+      async ({ a, b }) => {
+        await Promise.all([
+          a.emulateMedia({ reducedMotion: "no-preference" }),
+          b.emulateMedia({ reducedMotion: "no-preference" }),
+        ]);
+        await button(a, "게임 시작").click();
+        await measureControl(a, command(a, "journeyPath:A"));
+        await command(a, "journeyPath:A").press("Enter");
+        const spin = button(a, "회전판 돌리기"),
+          peerSpin = button(b, "회전판 돌리기");
+        await expect(spin).toBeFocused();
+        await expect(spin).toBeEnabled();
+        await expect(peerSpin).toHaveCount(0);
+        await fit(a, 2);
+        await fit(b, 2);
+        const center = await spin.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const map = element
+            .closest(".journeyMapViewport")!
+            .getBoundingClientRect();
+          return {
+            x: Math.abs(box.x + box.width / 2 - map.x - map.width / 2),
+            y: Math.abs(box.y + box.height / 2 - map.y - map.height / 2),
+            width: box.width,
+            sectors: Array.from(element.querySelectorAll("[data-sector]")).map(
+              (wedge) => Number(wedge.getAttribute("data-sector")),
+            ),
+          };
+        });
+        expect(center.width).toBeGreaterThanOrEqual(150);
+        expect(center.x).toBeLessThanOrEqual(1);
+        expect(center.y).toBeLessThanOrEqual(1);
+        expect(center.sectors).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        await expect(
+          a.locator(".journeyPocket dl > div:first-child dd"),
+        ).toHaveText("2,000만 원");
+        await screen(a, info, "journey-pc-wheel-ready-1440");
+        await a.evaluate(() => {
+          const table = document.querySelector(".journeyCityTable")!;
+          const beats: {
+            stage: string;
+            value: string | null;
+            receipt: string | null;
+            money: string | null;
+            target: string | null;
+          }[] = [];
+          (window as Window & { journeyBeats?: typeof beats }).journeyBeats =
+            beats;
+          const probe = () => {
+            const stage =
+              table.getAttribute("data-journey-presentation") ?? "idle";
+            beats.push({
+              stage,
+              value:
+                table.querySelector(".journeySpoolHub b")?.textContent ?? null,
+              receipt:
+                table.querySelector(".journeyMapReceipt")?.textContent ?? null,
+              money:
+                table.querySelector(".journeyPocket dl > div:first-child dd")
+                  ?.textContent ?? null,
+              target:
+                table
+                  .querySelector<SVGElement>(".journeySpoolDisc")
+                  ?.style.getPropertyValue("--spin-destination") ?? null,
+            });
+          };
+          new MutationObserver(probe).observe(table, {
+            attributes: true,
+            attributeFilter: ["data-journey-presentation"],
+          });
+        });
+        // Actual mouse hit on the ready spinner; the result comes from the real socket.
+        await clickMeasured(a, spin);
+        await expect(a.locator(".journeyMapReceipt")).toContainText(
+          "급여 +400만 원",
+        );
+        await expect(
+          a.locator(".journeyPocket dl > div:first-child dd"),
+        ).toHaveText("2,400만 원");
+        const beats = await a.evaluate(
+          () =>
+            (
+              window as Window & {
+                journeyBeats?: {
+                  stage: string;
+                  value: string | null;
+                  receipt: string | null;
+                  money: string | null;
+                  target: string | null;
+                }[];
+              }
+            ).journeyBeats,
+        );
+        expect(beats?.map((beat) => beat.stage)).toEqual([
+          "spinning",
+          "landed",
+          "moving",
+          "idle",
+        ]);
+        expect(beats?.[0]).toMatchObject({
+          value: null,
+          receipt: null,
+          money: "2,000만 원",
+          target: "972deg",
+        });
+        expect(beats?.[1]).toMatchObject({
+          value: "4칸",
+          receipt: null,
+          money: "2,000만 원",
+          target: "972deg",
+        });
+        expect(beats?.[2]).toMatchObject({
+          value: null,
+          receipt: null,
+          money: "2,000만 원",
+        });
+        expect(beats?.[3]?.receipt).toContain("급여 +400만 원");
+        await expect(spin).toHaveCount(0);
+        await expect(a.locator(".journeyMap")).toBeFocused();
+        await b.bringToFront();
+        await command(b, "journeyPath:B").press("Enter");
+        await expect(peerSpin).toBeFocused();
+        await expect(peerSpin).toBeEnabled();
+        await fit(b, 2);
+        await button(b, "빠른 진행").click();
+        await expect(button(b, "빠른 진행")).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await screen(b, info, "journey-pc-wheel-ready-1280");
+        await peerSpin.press("Space");
+        await expect(b.locator(".journeyMapReceipt")).toContainText("4칸");
+        await expect(b.locator(".journeyCityTable")).not.toHaveAttribute(
+          "data-journey-presentation",
+        );
+        await expect(peerSpin).toHaveCount(0);
+        await b.reload({ waitUntil: "domcontentloaded" });
+        await expect(b.locator(".journeyMapReceipt")).toContainText("4칸", {
+          timeout: 45000,
+        });
+        await expect(b.locator("[data-spinner]:not(button)")).toHaveCount(0);
+        await expect(
+          b.locator(".journeyPocket dl > div:first-child dd"),
+        ).toHaveText("1,300만 원");
+      },
+    );
+  } finally {
+    await browser.close();
+  }
+});
+
 test("Journey v1 comparison: the legacy friend-room board and legacy rules still open", async ({
   page,
   browser,

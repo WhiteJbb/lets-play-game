@@ -30,6 +30,7 @@ import {
   type NightMarketView,
 } from "../shared/night-market.ts";
 import NightMarketScene from "./night-market-scene.tsx";
+import type { WorldPresentation } from "./night-market-timing.ts";
 import { marketSeatColors } from "./night-market-colors.ts";
 import {
   NightNote,
@@ -433,12 +434,18 @@ function CommandDock({
   view,
   locked,
   onMove,
+  presentation,
+  presenting,
+  confirmedDelta,
 }: {
   s: Snapshot;
   t: Table;
   view: NightMarketView;
   locked: boolean;
   onMove: (key: string) => void;
+  presentation: WorldPresentation;
+  presenting: boolean;
+  confirmedDelta?: number;
 }) {
   const mine = t.turn === s.me;
   const actions = t.moves ?? [];
@@ -455,78 +462,168 @@ function CommandDock({
     (m) => !selector.some((prefix) => keyOf(m).startsWith(prefix + ":")),
   );
   const auction = view.auction;
+  const showControls = !presenting || !!auction;
   const building = view.construction;
   const tile = nightSpaces[view.landed ?? view.positions[t.turn]],
     isPurchase = view.phase === "purchase" && tile?.kind === "city";
-  const any = !!actions.length,
-    next = building ? nightSpaces[building.city] : undefined;
+  const acting =
+    presentation.actor ??
+    (view.phase === "transfer" ? t.turn : view.movement?.actor) ??
+    t.turn;
+  const faces =
+    presentation.phase === "dice" && presenting
+      ? undefined
+      : (presentation.dice ??
+        (!presenting &&
+        (view.phase === "transfer" || view.movement?.kind === "dice")
+          ? view.dice
+          : undefined));
+  const who = t.result
+    ? "게임 종료"
+    : auction
+      ? "동시 비공개 경매"
+      : presenting
+        ? acting === s.me
+          ? "내 이동"
+          : party(s, acting) + " 이동"
+        : mine
+          ? "내 차례"
+          : party(s, t.turn) + " 차례";
+  const place =
+    presentation.phase === "landing" && typeof presentation.tile === "number"
+      ? nightSpaces[presentation.tile]?.name
+      : undefined;
   let heading = t.result
-    ? "정산 완료"
-    : !any
-      ? "다른 플레이어가 선택하고 있어요"
-      : view.phase === "purchase"
-        ? tile?.name + " 토지 매입"
-        : view.phase === "build"
-          ? "한 단계 건설"
+    ? "최종 정산"
+    : !actions.length
+      ? mine && view.bankrupt[s.me]
+        ? "이제 관전할 수 있어요"
+        : "다음 차례를 기다려요"
+      : view.phase === "purchase" && isPurchase
+        ? tile.name + " 토지 매입"
+        : view.phase === "build" && building
+          ? building.name + " 건설"
           : view.phase === "transfer"
-            ? "환승권으로 이동 조정"
+            ? "환승권 사용 여부를 골라요"
             : view.phase === "auction-select"
               ? "경매 도시를 골라요"
               : view.phase === "auction"
-                ? "나만의 가격으로 입찰"
+                ? "입찰가를 정해요"
                 : view.phase === "liquidate"
-                  ? "팔아서 지출을 정리해요"
+                  ? "보유 도시를 매각해요"
                   : view.phase === "cruise"
-                    ? "일주선으로 이동"
-                    : "어디로 출발할까요?";
-  if (view.phase === "auction" && !any && auction)
-    heading = "다른 입찰을 기다리고 있어요";
-  const models =
-    next?.kind === "city" && building
-      ? next.modelsByLevel[building.level]
-      : null;
+                    ? "일주선 이동 거리를 골라요"
+                    : "주사위를 굴려요";
+  if (view.phase === "auction" && !actions.length && auction)
+    heading = "다른 입찰을 기다려요";
+  if (presenting && !auction)
+    heading =
+      presentation.phase === "dice"
+        ? "주사위 굴리는 중"
+        : presentation.phase === "windup"
+          ? faces
+            ? "주사위 결과"
+            : "출발 준비"
+          : presentation.phase === "travel"
+            ? "말이 이동 중이에요"
+            : presentation.phase === "landing" && place
+              ? place + " 도착"
+              : "이동을 준비하고 있어요";
+
   return (
-    <section className="nightCommandDock" aria-label="지금 할 행동">
+    <section
+      className="nightCommandDock"
+      aria-label="지금 할 행동"
+      data-acting={presenting ? "motion" : actions.length ? "self" : "other"}
+      data-presentation={
+        !presenting
+          ? "ready"
+          : presentation.phase === "ready"
+            ? "pending"
+            : presentation.phase
+      }
+    >
       <div className="nightCommandInfo">
-        <div>
-          <strong>{heading}</strong>
+        <div className="nightCommandTop">
+          <div className="nightTurnStamp">
+            <span>{who}</span>
+            <span>
+              {view.round}/{view.rounds} 라운드
+            </span>
+          </div>
           {auction && <Countdown until={auction.expiresAt} />}
+          {faces && !t.result && (
+            <output
+              className="nightDiceReceipt"
+              data-dice-total={faces[0] + faces[1]}
+              aria-label={`주사위 ${faces[0]} 더하기 ${faces[1]}, 합계 ${faces[0] + faces[1]}`}
+            >
+              <span aria-hidden>주사위</span>
+              <b aria-hidden>{faces[0]}</b>
+              <span aria-hidden>+</span>
+              <b aria-hidden>{faces[1]}</b>
+              <span aria-hidden>=</span>
+              <strong aria-hidden>{faces[0] + faces[1]}</strong>
+            </output>
+          )}
         </div>
-        {auction ? (
-          <small>
-            {nightSpaces[auction.city]?.name} · 응답{" "}
-            {auction.replied.filter((r, i) => r && !view.bankrupt[i]).length} /{" "}
-            {view.bankrupt.filter((x) => !x).length}명{" "}
-            {auction.ownBid !== undefined
-              ? " · 내 입찰 " + won(auction.ownBid)
-              : ""}
-          </small>
-        ) : building ? (
-          <small>
-            {models ?? "다음 건물"} · 비용 {won(building.cost)} · 통행료{" "}
-            {won(view.rent[building.city])} → {won(building.rent)} ·{" "}
-            {building.balance >= 0
-              ? "결제 뒤 " + won(building.balance)
-              : "보유 현금이 부족해요."}
-          </small>
-        ) : isPurchase ? (
-          <small>
-            {won(tile.price)} · 현재 기본 통행료 {won(tile.baseRent)} · 이번에는
-            건설하지 않아요.
-          </small>
-        ) : view.debt ? (
-          <small>
-            {party(s, view.debt.payer)} → {party(s, view.debt.payee)} · 지급액{" "}
-            {won(view.debt.amount)}
-          </small>
-        ) : view.phase === "roll" && view.dice && !mine ? (
-          <small>
-            {party(s, t.turn)} 님 차례 · 직전 주사위 {view.dice[0]} +{" "}
-            {view.dice[1]}
-          </small>
-        ) : null}
+        <strong className="nightCommandTitle" role="status">
+          {heading}
+        </strong>
+        {showControls &&
+          !t.result &&
+          (auction ? (
+            <p className="nightCommandDetail">
+              {nightSpaces[auction.city]?.name} · 응답{" "}
+              {auction.replied.filter((r, i) => r && !view.bankrupt[i]).length}{" "}
+              / {view.bankrupt.filter((x) => !x).length}명
+              {auction.ownBid !== undefined
+                ? " · 내 입찰 " + won(auction.ownBid)
+                : ""}
+            </p>
+          ) : building ? (
+            <dl className="nightCommandFacts" aria-label="건설 견적">
+              <div>
+                <dt>건설비</dt>
+                <dd>{won(building.cost)}</dd>
+              </div>
+              <div>
+                <dt>변경 후 통행료</dt>
+                <dd>{won(building.rent)}</dd>
+              </div>
+              <div>
+                <dt>결제 후 현금</dt>
+                <dd>
+                  {building.balance >= 0 ? won(building.balance) : "현금 부족"}
+                </dd>
+              </div>
+            </dl>
+          ) : isPurchase ? (
+            <dl className="nightCommandFacts" aria-label="토지 매입 정보">
+              <div>
+                <dt>땅값</dt>
+                <dd>{won(tile.price)}</dd>
+              </div>
+              <div>
+                <dt>기본 통행료</dt>
+                <dd>{won(tile.baseRent)}</dd>
+              </div>
+            </dl>
+          ) : view.debt ? (
+            <p className="nightCommandDetail">
+              {party(s, view.debt.payer)} → {party(s, view.debt.payee)} · 지급액{" "}
+              {won(view.debt.amount)}
+            </p>
+          ) : null)}
       </div>
-      {(command || extra.length > 0) && (
+      {presenting && !auction && (
+        <p className="nightArrivalNote">
+          {confirmedDelta
+            ? `입출금 확정 ${confirmedDelta > 0 ? "+" : "−"}${won(Math.abs(confirmedDelta))} · 도착 후 지폐가 이동해요.`
+            : "도착한 뒤 다음 행동을 고를 수 있어요."}
+        </p>
+      )}
+      {showControls && (command || extra.length > 0) && (
         <div className="nightCommands">
           {command && (
             <MarketChoiceSelect
@@ -580,7 +677,7 @@ function PlayerRail({
     <aside className="nightPlayerRail" aria-label="참가자와 현금">
       <header>
         <span>
-          <Plane size={16} aria-hidden /> <strong>운항 현황</strong>
+          <Plane size={17} aria-hidden /> <strong>참가자 현황</strong>
         </span>
         <small>
           {view.round} / {view.rounds} 라운드
@@ -595,6 +692,7 @@ function PlayerRail({
               key={i}
               data-market-seat={i}
               data-is-turn={current}
+              data-you={s.me === i}
               data-bankrupt={!!view.bankrupt[i]}
               style={{ "--seat-color": slotColor(i) } as CSSProperties}
             >
@@ -603,10 +701,19 @@ function PlayerRail({
                 aria-pressed={owner === i}
                 onClick={() => setOwner(owner === i ? null : i)}
                 aria-label={p.name + " 노선 보기"}
+                aria-description={
+                  (s.me === i ? "내 자리 · " : "") +
+                  (current ? "현재 차례 · " : "") +
+                  "현금 " +
+                  won(view.wallets[i])
+                }
               >
                 <span className="nightSeatId">{unit(i)}</span>
                 <span className="nightSeatInfo">
-                  <strong>{p.name}</strong>
+                  <span className="nightSeatName">
+                    <strong title={p.name}>{p.name}</strong>
+                    {s.me === i && <b>나</b>}
+                  </span>
                   <small>
                     {view.bankrupt[i]
                       ? "파산 · 관전"
@@ -745,11 +852,14 @@ function NightCashMotion({
   view,
   s,
   stage,
+  presenting,
 }: {
   view: NightMarketView;
   s: LiveSnapshot;
   stage: RefObject<HTMLDivElement | null>;
+  presenting: boolean;
 }) {
+  const pending = useRef<NightMarketView["history"]>([]);
   const seen = useRef<Set<string>>(new Set());
   const initialized = useRef(false);
   const lifetime = useRef<number | undefined>(undefined);
@@ -763,20 +873,29 @@ function NightCashMotion({
     rows.forEach((e) => ids.add(String(e.id)));
     if (!initialized.current || s.silent) {
       initialized.current = true;
+      pending.current = [];
       window.clearTimeout(lifetime.current);
       launch([]);
+      announce(undefined);
       return;
     }
     const element = stage.current;
     if (!element) return;
-    const batch = fresh
-      .filter(
-        (e) =>
-          e.amount !== undefined &&
-          e.amount > 0 &&
-          (e.notes?.some((n) => n > 0) ?? false),
-      )
-      .slice(-3);
+    const changes = fresh.filter(
+      (e) =>
+        e.amount !== undefined &&
+        e.amount > 0 &&
+        (e.notes?.some((n) => n > 0) ?? false),
+    );
+    // The authority already reflected the amounts. Only the readable local
+    // receipt waits for the token to arrive; a silent snapshot never queues.
+    if (presenting) {
+      if (changes.length)
+        pending.current = [...pending.current, ...changes].slice(-3);
+      return;
+    }
+    const batch = [...pending.current, ...changes].slice(-3);
+    pending.current = [];
     if (!batch.length) return;
     const frame = element.getBoundingClientRect();
     const rect = (selector: string) =>
@@ -860,7 +979,7 @@ function NightCashMotion({
     launch(next);
     window.clearTimeout(lifetime.current);
     lifetime.current = window.setTimeout(() => launch([]), 1450);
-  }, [view.history, s.me, s.silent, stage]);
+  }, [view.history, s.me, s.silent, stage, presenting]);
   return (
     <>
       <div className="nightMoneyFlightLayer" aria-hidden="true">
@@ -959,6 +1078,51 @@ export default function NightMarketSession({
   const [routeOwner, setRouteOwner] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"wallet" | "deeds">();
   const [resultMap, showResultMap] = useState(false);
+  const [stageMotion, setStageMotion] = useState<WorldPresentation>({
+    phase: "ready",
+  });
+  const [bypassMotion, setBypassMotion] = useState<number | string>();
+  const activeCue =
+    view.phase === "transfer" && view.dice
+      ? `transfer:${view.round}:${t.turn}`
+      : view.movement?.id;
+  const validCue = activeCue !== undefined && !s.silent && !t.result;
+  const motionReady = stageMotion.id === activeCue;
+  const presenting =
+    validCue &&
+    bypassMotion !== activeCue &&
+    (!motionReady || stageMotion.phase !== "ready");
+  const presentation: WorldPresentation = motionReady
+    ? stageMotion
+    : { phase: "ready" };
+  // Auctions are timed on the server. Never make an eligible bidder wait
+  // for another player's local animation before seeing the deadline/actions.
+  const delayActions = presenting && view.phase !== "auction";
+  const liveBalance = view.wallets[s.me];
+  const seenBalance = useRef(liveBalance);
+  const [settling, setSettling] = useState<{
+    id: number | string | undefined;
+    delta: number;
+  }>();
+  useLayoutEffect(() => {
+    const change = liveBalance - seenBalance.current;
+    seenBalance.current = liveBalance;
+    if (!presenting || s.silent) {
+      setSettling(undefined);
+    } else if (change) {
+      setSettling((earlier) => ({
+        id: activeCue,
+        delta: change + (earlier?.id === activeCue ? (earlier?.delta ?? 0) : 0),
+      }));
+    }
+  }, [activeCue, liveBalance, presenting, s.silent]);
+  useEffect(() => {
+    if (!validCue) return;
+    // Optional local presentation cannot block an authoritative move if the
+    // canvas cannot report a final frame (suspended tab, lost context, etc.).
+    const id = window.setTimeout(() => setBypassMotion(activeCue), 4200);
+    return () => window.clearTimeout(id);
+  }, [activeCue, validCue]);
   useLayoutEffect(() => {
     const panel = stage.current;
     if (!panel) return;
@@ -1014,7 +1178,7 @@ export default function NightMarketSession({
     setSheet(which);
   }
   function send(key: string) {
-    if (locked || !t.moves.some((m) => m.key === key)) return;
+    if (locked || delayActions || !t.moves.some((m) => m.key === key)) return;
     move(key);
   }
   const owned = view.titles.filter((tile) => tile?.owner === s.me).length;
@@ -1034,10 +1198,13 @@ export default function NightMarketSession({
             players={s.players}
             active={t.turn}
             own={s.me}
-            selectedTile={inspect ?? view.landed ?? null}
+            selectedTile={
+              inspect ?? (presenting ? null : (view.landed ?? null))
+            }
             routeOwner={routeOwner}
             onInspect={setInspect}
             onMove={send}
+            onPresentation={setStageMotion}
             silent={!!s.silent}
           />
           {t.result && !resultMap && (
@@ -1079,8 +1246,10 @@ export default function NightMarketSession({
               <p>
                 {t.result
                   ? "마지막 도시와 소유지를 살펴볼 수 있어요."
-                  : (latest?.text ??
-                    "판 위 도시를 누르면 가격과 소유 정보를 볼 수 있어요.")}
+                  : presenting
+                    ? "이동 연출 중에도 도시를 눌러 정보를 볼 수 있어요."
+                    : (latest?.text ??
+                      "판 위 도시를 누르면 가격과 소유 정보를 볼 수 있어요.")}
               </p>
             </div>
           )}
@@ -1093,7 +1262,9 @@ export default function NightMarketSession({
           data-market-wallet
         >
           <div className="nightWalletBalance">
-            <small>보유 현금</small>
+            <small>
+              <Wallet size={15} aria-hidden /> 내 현금
+            </small>
             <strong data-night-cash={view.wallets[s.me]}>
               {won(view.wallets[s.me])}
             </strong>
@@ -1115,8 +1286,13 @@ export default function NightMarketSession({
             aria-expanded={sheet === "wallet"}
             onClick={(e) => reveal("wallet", e.currentTarget)}
           >
+            <span className="nightWalletTopline" aria-hidden>
+              <span>보유 지폐</span>
+              <span>
+                지갑 펼치기 <ChevronUp size={13} />
+              </span>
+            </span>
             <NightNoteStacks counts={view.bills} />
-            <ChevronUp size={14} className="nightWalletCaret" aria-hidden />
           </button>
         </section>
         {t.result && resultMap ? (
@@ -1129,10 +1305,26 @@ export default function NightMarketSession({
             </button>
           </div>
         ) : (
-          <CommandDock s={s} t={t} view={view} locked={locked} onMove={send} />
+          <CommandDock
+            s={s}
+            t={t}
+            view={view}
+            locked={locked}
+            onMove={send}
+            presentation={presentation}
+            presenting={presenting}
+            confirmedDelta={
+              settling?.id === activeCue ? settling?.delta : undefined
+            }
+          />
         )}
       </div>
-      <NightCashMotion view={view} s={s} stage={stage} />
+      <NightCashMotion
+        view={view}
+        s={s}
+        stage={stage}
+        presenting={presenting}
+      />
       {sheet === "wallet" && <WalletSheet s={s} view={view} close={close} />}
       {sheet === "deeds" && (
         <DetailSheet title="내 도시 증서" close={close}>

@@ -43,7 +43,11 @@ body:has(.roomStage[data-night-market]) {
   --night-bg: #111d2b;
   --night-panel: #172535;
   --night-line: #46566a;
-  --night-muted: #bfc9d5;
+  --night-muted: #c8d5e4;
+  --night-text: #f4f5f4;
+  --night-strong: #ffe9bf;
+  --night-surface: #142237;
+  --night-panel-dark: #101d30;
   --night-light: #f5e9d5;
   --night-gold: #e7bb7b;
   --night-gold-ink: #2d251a;
@@ -63,7 +67,7 @@ body:has(.roomStage[data-night-market]) {
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(188px, 15.3vw, 246px);
+  grid-template-columns: minmax(0, 1fr) clamp(208px, 16.6vw, 250px);
   gap: 10px;
 }
 .nightMarketMap {
@@ -90,9 +94,7 @@ body:has(.roomStage[data-night-market]) {
 .nightPlayerRail {
   border: 1px solid #49596a;
   border-radius: 4px;
-  background:
-    linear-gradient(#2332433d 1px, transparent 1px) 0 0/100% 22px,
-    #101e2e;
+  background: var(--night-panel-dark);
   box-shadow: 0 3px 0 #0b1521;
   min-width: 0;
 }
@@ -111,14 +113,14 @@ body:has(.roomStage[data-night-market]) {
   color: #eee0c6;
 }
 .nightPlayerRail > header strong {
-  font-size: 13px;
+  font-size: 15px;
 }
 .nightPlayerRail > header svg {
   color: #e1b780;
 }
 .nightPlayerRail > header small {
-  font-size: 11px;
-  color: #c9d3df;
+  font-size: 12px;
+  color: #ccd8e7;
   white-space: nowrap;
 }
 .nightPlayerRail ol {
@@ -130,70 +132,96 @@ body:has(.roomStage[data-night-market]) {
   border-top: 1px solid #3e5062;
 }
 .nightPlayerRail li > button {
-  min-height: 47px;
+  min-height: 49px;
   width: 100%;
-  justify-content: flex-start;
-  gap: 7px;
-  padding: 5px 4px 5px 6px;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  justify-content: start;
+  column-gap: 7px;
+  padding: 5px 5px 5px 6px;
   text-align: left;
   border: 1px solid transparent;
-  border-radius: 2px;
+  border-radius: 3px;
+  color: var(--night-text);
 }
 .nightPlayerRail li > button:hover,
 .nightPlayerRail li > button[aria-pressed="true"] {
-  background: #313b4a;
-  border-color: #728195;
+  background: #273a50;
+  border-color: #8b9bae;
 }
 .nightPlayerRail li[data-is-turn="true"] > button {
-  box-shadow: inset 2px 0 var(--seat-color);
-  background: #263447;
+  box-shadow: inset 3px 0 #e8c681;
+  background: #263850;
 }
-.nightPlayerRail li[data-bankrupt="true"] > button {
-  color: #d6dce5;
+.nightPlayerRail li[data-you="true"] > button {
+  outline: 1px solid #9fafbf;
+  outline-offset: -2px;
+}
+.nightPlayerRail li[data-you="true"] > button:focus-visible {
+  outline: 2px solid #fff1c9;
+  outline-offset: 1px;
 }
 .nightSeatId {
-  border: 1px solid #b4c4d29c;
-  min-width: 25px;
-  height: 25px;
-  border-radius: 48%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #10202b;
+  color: #111a23;
   background: var(--seat-color);
   font-size: 11px;
-  font-weight: 860;
+  font-weight: 850;
 }
 .nightSeatInfo {
   display: grid;
   gap: 2px;
   min-width: 0;
-  flex: 1;
 }
-.nightSeatInfo strong {
-  font-size: 12px;
+.nightSeatName {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.nightSeatName strong {
+  font-size: 15px;
+  min-width: 0;
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.nightSeatName > b {
+  color: #162438;
+  background: #dfe9ee;
+  padding: 1px 3px;
+  border-radius: 2px;
+  font-size: 11px;
+  line-height: 1.15;
+}
 .nightSeatInfo small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--night-muted);
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.nightPlayerRail li[data-is-turn="true"] .nightSeatInfo small {
+  color: #ffe9bd;
+  font-weight: 750;
+}
 .nightSeatCash {
   margin-left: auto;
   white-space: nowrap;
-  font-size: 11px;
-  color: #f2dec0;
+  font-size: 14px;
+  color: #f9e6c2;
+  font-variant-numeric: tabular-nums;
 }
 .nightRailHint {
   display: block;
-  padding: 4px 9px 8px;
-  color: #c0cbd9;
-  font-size: 10px;
-  line-height: 1.35;
+  padding: 5px 9px 8px;
+  color: var(--night-muted);
+  font-size: 12px;
+  line-height: 1.3;
 }
 .nightSideNote,
 .nightInspection {
@@ -207,8 +235,8 @@ body:has(.roomStage[data-night-market]) {
   display: flex;
   align-items: start;
   gap: 7px;
-  font-size: 11px;
-  color: #c5d0dd;
+  font-size: 13px;
+  color: var(--night-muted);
 }
 .nightSideNote svg {
   flex: none;
@@ -229,16 +257,17 @@ body:has(.roomStage[data-night-market]) {
   gap: 2px;
 }
 .nightInspectHead small {
-  font-size: 10px;
-  color: #d5ac76;
+  font-size: 12px;
+  color: #e9c497;
 }
 .nightInspectHead strong {
-  font-size: 16px;
+  font-size: 19px;
+  line-height: 1.18;
 }
 .nightInspectHead button {
-  min-height: 26px;
-  min-width: 28px;
-  color: #d0cfcb;
+  min-height: 36px;
+  min-width: 36px;
+  color: #e5e9ea;
 }
 .nightInspection dl {
   display: grid;
@@ -252,17 +281,17 @@ body:has(.roomStage[data-night-market]) {
 }
 .nightInspection dt,
 .nightInspection > small {
-  font-size: 10px;
-  color: #c6ccd7;
+  font-size: 12px;
+  color: var(--night-muted);
 }
 .nightInspection dd {
   margin: 0;
   text-align: right;
-  font-size: 11px;
-  color: #f1e1c0;
+  font-size: 14px;
+  color: var(--night-strong);
 }
 .nightInspection > p {
-  font-size: 11px;
+  font-size: 13px;
   color: #d0d8e0;
   margin-top: 5px;
 }
@@ -273,17 +302,14 @@ body:has(.roomStage[data-night-market]) {
   gap: 9px;
 }
 .nightWallet {
-  background: #182538;
-  border: 1px solid #776453;
+  background: var(--night-surface);
+  border: 1px solid #80775d;
   border-radius: 5px;
-  box-shadow:
-    inset 0 1px #a38b6766,
-    0 2px 0 #0a121c;
   display: grid;
-  grid-template-columns: clamp(112px, 22%, 138px) minmax(0, 1fr);
+  grid-template-columns: clamp(142px, 28%, 206px) minmax(0, 1fr);
   align-items: center;
-  padding: 7px 8px 7px 10px;
-  gap: 7px;
+  padding: 8px 8px 8px 10px;
+  gap: 8px;
   min-width: 0;
 }
 .nightWalletBalance {
@@ -293,196 +319,287 @@ body:has(.roomStage[data-night-market]) {
   gap: 2px;
 }
 .nightWalletBalance > small {
-  color: #c6cddd;
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--night-muted);
+  font-size: 15px;
+  font-weight: 730;
 }
 .nightWalletBalance > strong {
-  color: #f8e2ba;
-  font-size: clamp(14px, 1.3vw, 20px);
-  letter-spacing: -0.04em;
+  color: var(--night-strong);
+  font-size: clamp(24px, 2.15vw, 36px);
+  line-height: 1.13;
+  letter-spacing: -0.065em;
   white-space: nowrap;
 }
 .nightWalletBalance > button {
   margin-top: 2px;
   justify-self: start;
-  font-size: 10px;
-  min-height: 27px;
-  padding-inline: 4px 6px;
-  gap: 4px;
+  font-size: 12px;
+  min-height: 33px;
+  padding-inline: 7px;
+  gap: 5px;
   white-space: nowrap;
-  color: #d8e0ea;
-  border: 1px solid #58677a;
+  color: #edf3f7;
+  border: 1px solid #75859b;
   border-radius: 3px;
-  background: #1e2e42;
+  background: #23354d;
 }
 .nightWalletBalance > button:hover {
-  background: #35465e;
+  background: #3a4b63;
 }
 .nightWalletOpen {
-  position: relative;
   align-self: stretch;
-  display: block;
+  display: grid;
+  align-content: center;
   min-width: 0;
-  border: 1px solid #7a675090;
-  padding: 4px;
+  border: 1px solid #53677c;
+  padding: 5px 6px 4px;
+  gap: 4px;
+  text-align: left;
   border-radius: 4px;
-  background: #0c1828;
-  box-shadow: inset 0 2px 5px #060d19;
+  background: #101d31;
 }
 .nightWalletOpen:hover {
-  border-color: #efd396;
+  border-color: #f3d595;
 }
-.nightWalletCaret {
-  position: absolute;
-  right: 4px;
-  top: 2px;
-  color: #f3d59c;
-  filter: drop-shadow(0 1px 2px #0008);
+.nightWalletTopline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--night-muted);
+  line-height: 1.15;
+}
+.nightWalletTopline > span:last-child {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  color: #f7dfb6;
+  font-weight: 700;
 }
 .nightNoteStacks {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
+  gap: 4px;
   align-items: stretch;
   width: 100%;
   min-width: 0;
 }
 .nightNoteWell {
   display: grid;
-  grid-template-rows: auto minmax(17px, auto);
   justify-items: stretch;
-  align-items: start;
-  gap: 3px;
+  align-content: start;
+  gap: 5px;
   padding: 2px;
   min-width: 0;
-  border: 1px solid #31465d;
-  border-radius: 3px;
-  background: #122035;
 }
 .nightNotePile {
   position: relative;
   display: block;
-  aspect-ratio: 2.28;
-  min-height: 28px;
-  padding-bottom: clamp(1px, var(--note-height), 8px);
-  overflow: hidden;
+  aspect-ratio: 1.86;
+  min-height: 30px;
+  padding-bottom: var(--note-height);
 }
 .nightNote {
-  display: block;
   position: relative;
-  height: 100%;
+  display: block;
   width: 100%;
-  border: 1px solid var(--note-ink);
-  border-radius: 3px;
-  overflow: hidden;
-  color: var(--note-ink);
-  background:
-    repeating-linear-gradient(32deg, #f4edcd1a 0 1px, transparent 1px 5px),
-    radial-gradient(ellipse at 20% 20%, #f5db9c33, transparent 56%),
-    var(--note-paper);
+  height: 100%;
+  min-width: 0;
+  border-radius: 5% / 9%;
+  background: var(--note-paper);
   box-shadow:
-    0 1px var(--note-edge),
-    0 3px color-mix(in srgb, var(--note-paper) 63%, #0a111d),
-    0 5px var(--note-edge),
-    0 var(--note-height)
-      color-mix(in srgb, var(--note-paper) 40%, var(--note-edge));
+    0 1px 0 var(--note-edge),
+    0 2px 0 #e3d4b5,
+    0 var(--note-height, 3px) 0 var(--note-edge),
+    0 5px 6px #0007;
 }
-.nightNoteBorder {
+.nightNoteFace {
   position: absolute;
-  inset: 2px;
-  border: 1px double #f5e3b377;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.nightNoteArtwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+}
+.nightNotePrint {
   display: grid;
-  place-items: center;
-  border-radius: 1px;
-}
-.nightNoteMotif {
-  display: block;
-  width: 64%;
-  height: 92%;
-  filter: drop-shadow(0 1px 0 #15112145);
-}
-.nightNoteBorder small {
-  display: block;
-  font-size: 6px;
-  letter-spacing: 0.01em;
   position: absolute;
-  right: 2px;
-  bottom: 1px;
-  line-height: 1;
+  right: 7%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #252d22;
+  background: #f4e4c9;
+  font-variant-numeric: tabular-nums;
+  justify-items: end;
+  padding: 1px 2px;
+  line-height: 1.1;
+  text-align: right;
+  border-radius: 2px;
 }
-.nightNoteBorder small > span {
-  padding-inline: 1px;
+.nightNotePrint b {
+  font-size: clamp(10px, 0.95vw, 14px);
+  letter-spacing: -0.045em;
+}
+.nightNotePrint small {
+  font-weight: 700;
+  font-size: 9px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.nightNote[data-compact="true"] .nightNotePrint b {
+  font-size: clamp(10px, 0.98vw, 15px);
+}
+.nightNote[data-mini="true"] .nightNotePrint {
+  padding: 0 1px;
+  right: 4%;
+}
+.nightNote[data-mini="true"] .nightNotePrint b {
+  font-size: 8px;
 }
 .nightNoteEmpty {
   position: absolute;
   inset: 0;
-  border: 1px dashed #67778a;
-  color: #9aacc0;
+  border: 1px dashed #8394aa;
+  background: #182740;
+  color: #d4dfeb;
   display: grid;
   place-items: center;
-}
-.nightNoteEmpty .nightNoteMotif {
-  opacity: 0.36;
-}
-.nightNoteEmpty i {
-  position: absolute;
-  bottom: 0;
-  right: 3px;
-  font: 10px/1 system-ui;
+  border-radius: 4px;
+  font-size: 12px;
 }
 .nightNoteCount {
-  color: #d4dfed;
+  text-align: center;
+  color: var(--night-text);
   min-width: 0;
   display: flex;
   align-items: baseline;
   justify-content: center;
   flex-wrap: wrap;
-  column-gap: 3px;
-  line-height: 1.12;
-  font-size: 9px;
+  column-gap: 4px;
+  line-height: 1.15;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .nightNoteCount b {
-  color: #fbebd3;
-  font-size: 10px;
-  white-space: nowrap;
-  letter-spacing: -0.045em;
-}
-.nightNoteCount > span {
-  white-space: nowrap;
+  color: #fff2d6;
+  font-weight: 820;
+  font-size: 12px;
 }
 .nightCommandDock {
-  min-height: 76px;
+  min-height: 105px;
   min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid #596777;
-  border-radius: 4px;
+  padding: 8px 10px;
+  border: 1px solid #77899c;
+  border-radius: 5px;
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 5px;
   flex-direction: column;
   justify-content: center;
-  background: #142133;
+  background: var(--night-panel-dark);
+  color: var(--night-text);
+}
+.nightCommandDock[data-acting="self"] {
+  border-color: #c2a067;
+  box-shadow: inset 3px 0 #d6b677;
 }
 .nightCommandInfo {
   display: grid;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   padding-inline: 1px;
 }
-.nightCommandInfo > div {
+.nightCommandTop {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.nightTurnStamp {
+  color: var(--night-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 13px;
   gap: 7px;
 }
-.nightCommandInfo strong {
-  font-size: 13px;
-  color: #f6e2c1;
+.nightTurnStamp > span:first-child {
+  font-weight: 820;
+  color: #f8e3b8;
 }
-.nightCommandInfo small {
-  color: #d3dce6;
-  font-size: 10.5px;
+.nightTurnStamp > span + span::before {
+  content: "·";
+  margin-right: 7px;
+}
+.nightCommandTitle {
+  color: #fff3dc;
+  line-height: 1.13;
+  font-size: clamp(18px, 1.5vw, 25px);
+  font-weight: 780;
+}
+.nightCommandDetail,
+.nightArrivalNote {
+  color: var(--night-muted);
+  font-size: 13px;
   line-height: 1.25;
+}
+.nightCommandFacts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.nightCommandFacts > div {
+  display: flex;
+  gap: 4px;
+}
+.nightCommandFacts dt {
+  color: var(--night-muted);
+}
+.nightCommandFacts dd {
+  margin: 0;
+  color: var(--night-strong);
+  font-weight: 740;
+}
+.nightDiceReceipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #e4edf5;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+.nightDiceReceipt span:first-child {
+  margin-inline-end: 3px;
+  color: var(--night-muted);
+}
+.nightDiceReceipt :is(b, strong) {
+  display: grid;
+  min-width: 21px;
+  min-height: 21px;
+  place-items: center;
+  border-radius: 3px;
+  line-height: 1;
+  color: #273327;
+  background: #f7edd7;
+  font-size: 13px;
+}
+.nightDiceReceipt strong {
+  font-size: 15px;
+  background: #d9e6eb;
 }
 .nightDeadline {
   padding: 2px 7px;
@@ -505,12 +622,12 @@ body:has(.roomStage[data-night-market]) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 4px 11px;
+  min-height: 44px;
+  padding: 4px 13px;
   border-radius: 3px;
   white-space: nowrap;
-  font-size: 12px;
-  font-weight: 850;
+  font-size: 15px;
+  font-weight: 820;
 }
 .nightPrimary {
   color: #2b2217;
@@ -530,7 +647,11 @@ body:has(.roomStage[data-night-market]) {
   background: #3e536d;
 }
 :is(.nightSecondary, .nightPrimary):disabled {
-  opacity: 0.52;
+  color: #c8d4e0;
+  background: #26364c;
+  border-color: #54677a;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 .nightChoiceSelect {
   display: flex;
@@ -543,10 +664,10 @@ body:has(.roomStage[data-night-market]) {
   gap: 2px;
   min-width: 0;
   color: #d0dce8;
-  font-size: 10px;
+  font-size: 12px;
 }
 .nightChoiceSelect select {
-  min-height: 36px;
+  min-height: 44px;
   max-width: min(220px, 38vw);
   padding-inline: 6px 14px;
   border: 1px solid #65788d;
@@ -792,13 +913,13 @@ dialog.nightSheet.shellSheet {
 }
 .nightWalletHeadline p {
   display: grid;
-  gap: 0;
-  font-size: 11px;
+  gap: 2px;
+  font-size: 14px;
   color: #cfdce9;
 }
 .nightWalletHeadline strong {
-  color: #f6e1b9;
-  font-size: clamp(17px, 3vw, 29px);
+  color: #fce8c2;
+  font-size: clamp(20px, 3vw, 32px);
 }
 .nightTabs {
   display: flex;
@@ -806,11 +927,11 @@ dialog.nightSheet.shellSheet {
   padding: 9px 1px;
 }
 .nightTabs button {
-  min-height: 33px;
-  padding: 3px 9px;
+  min-height: 44px;
+  padding: 4px 10px;
   border-radius: 3px;
-  border: 1px solid #657589;
-  font-size: 12px;
+  border: 1px solid #77879c;
+  font-size: 14px;
 }
 .nightTabs button[aria-pressed="true"] {
   color: #332819;
@@ -818,43 +939,33 @@ dialog.nightSheet.shellSheet {
   border-color: #e9d0a1;
 }
 .nightNoteStacks[data-expanded="true"] {
-  gap: 6px;
-  padding: 7px;
-  border: 1px solid #8d7457;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid #8192a7;
   border-radius: 5px;
-  background: #0c182a;
+  background: #111e30;
 }
 .nightNoteStacks[data-expanded="true"] .nightNoteWell {
   padding: 4px;
   gap: 6px;
-  border-color: #536175;
 }
 .nightNoteStacks[data-expanded="true"] .nightNotePile {
-  aspect-ratio: 1.65;
+  aspect-ratio: 1.91;
   min-height: 41px;
-}
-.nightNoteStacks[data-expanded="true"] .nightNoteBorder {
-  inset: 4px;
-}
-.nightNoteStacks[data-expanded="true"] .nightNoteBorder small {
-  font-size: 8px;
-}
-.nightNoteStacks[data-expanded="true"] .nightNoteCount b {
-  font-size: clamp(10px, 1.15vw, 14px);
 }
 .nightNoteSubtotal {
   display: grid;
   text-align: center;
-  gap: 1px;
-  font-size: 10px;
+  gap: 2px;
+  font-size: 12px;
   color: #c5d4e3;
 }
 .nightNoteSubtotal strong {
-  font-size: 11px;
+  font-size: 13px;
   color: #edd4ad;
 }
 .nightWalletFine {
-  font-size: 10px;
+  font-size: 12px;
   margin: 6px 0;
   color: #c4ccd8;
 }
@@ -963,29 +1074,32 @@ dialog.nightSheet.shellSheet {
     grid-row: 2;
     grid-column: 1/-1;
   }
-  .nightNoteCount b {
-    font-size: 9px;
-  }
   .nightWallet {
-    padding: 5px;
-    grid-template-columns: 100px minmax(0, 1fr);
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .nightWalletBalance {
+    display: flex;
+    align-items: center;
+    gap: 6px 10px;
+    flex-wrap: wrap;
   }
   .nightWalletBalance > strong {
-    font-size: 13px;
+    font-size: 23px;
+  }
+  .nightWalletBalance > button {
+    margin-inline-start: auto;
   }
   .nightNoteStacks[data-expanded="true"] {
-    gap: 3px;
-    padding: 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
   }
-  .nightNoteStacks[data-expanded="true"] .nightNoteWell {
-    padding: 3px;
+  .nightCommandTitle {
+    font-size: 20px;
   }
-  .nightNoteStacks[data-expanded="true"] .nightNoteCount b {
-    font-size: 9px;
-  }
-  .nightNoteSubtotal strong {
-    font-size: 9px;
+  .nightPrimary,
+  .nightSecondary {
+    font-size: 14px;
   }
 }
 @media (max-height: 760px) and (min-width: 900px) {
@@ -1007,14 +1121,88 @@ dialog.nightSheet.shellSheet {
     padding-block: 4px;
   }
   .nightPlayerRail li > button {
-    min-height: 43px;
-  }
-  .nightNotePile {
-    min-height: 24px;
+    min-height: 48px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .nightMoneyFlightLayer {
     display: none;
+  }
+}
+
+/* A small landscape screen fits the same board and the full-size action
+   hit targets side-by-side. Secondary participant details can scroll alone. */
+@media (orientation: landscape) and (min-width: 680px) and (max-width: 899px) and (max-height: 500px) {
+  .roomStage.immersive[data-night-market] .nightMarketTable {
+    height: calc(
+      var(
+          --room-play-height,
+          calc(
+            100dvh - var(--room-toolbar, 54px) -
+              max(16px, env(safe-area-inset-bottom))
+          )
+        ) -
+        8px
+    );
+    min-height: 0;
+    grid-template:
+      "map command" auto
+      "map wallet" auto
+      "map details" minmax(0, 1fr)
+      / minmax(0, 1fr) clamp(228px, 32vw, 270px);
+    gap: 6px;
+  }
+  .roomStage.immersive[data-night-market]
+    :is(.nightMarketHall, .nightSeatDock) {
+    display: contents;
+  }
+  .roomStage.immersive[data-night-market] .nightMarketMap {
+    grid-area: map;
+    min-height: 0;
+  }
+  .roomStage.immersive[data-night-market] .nightWorld {
+    min-height: 0;
+  }
+  .roomStage.immersive[data-night-market] .nightMarketSidebar {
+    grid-area: details;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .roomStage.immersive[data-night-market] .nightPlayerRail ol {
+    grid-template-columns: 1fr;
+  }
+  .roomStage.immersive[data-night-market] .nightCommandDock {
+    grid-area: command;
+    min-height: 0;
+    padding: 5px 7px;
+  }
+  .roomStage.immersive[data-night-market] .nightCommandTitle {
+    font-size: 18px;
+  }
+  .roomStage.immersive[data-night-market] .nightCommandFacts {
+    gap: 3px 7px;
+    font-size: 12px;
+  }
+  .roomStage.immersive[data-night-market] .nightWallet {
+    grid-area: wallet;
+    gap: 4px;
+    padding: 5px 6px;
+  }
+  .roomStage.immersive[data-night-market] .nightWalletBalance {
+    gap: 5px;
+  }
+  .roomStage.immersive[data-night-market] .nightWalletBalance > strong {
+    font-size: 21px;
+  }
+  .roomStage.immersive[data-night-market] .nightWalletBalance > small {
+    font-size: 12px;
+  }
+  .roomStage.immersive[data-night-market] .nightWalletBalance > button {
+    min-height: 28px;
+    font-size: 11px;
+  }
+  .roomStage.immersive[data-night-market] .nightChoiceSelect select {
+    max-width: 108px;
   }
 }

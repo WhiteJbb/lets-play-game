@@ -15,6 +15,7 @@ import type {
   JourneyRenderer,
   ProjectedPoint,
 } from "./journey-city-renderer.ts";
+import type { JourneyPresentation } from "./journey-presentation.ts";
 import "./journey-city.css";
 
 export type JourneyCamera = "overview" | "turn";
@@ -42,7 +43,7 @@ export type JourneyCityProps = {
   onPortraitReady?(
     capture?: (seat: number) => Promise<string | undefined>,
   ): void;
-  motionDelayMs?: number;
+  presentation?: JourneyPresentation;
   quick?: boolean;
   fast?: boolean;
   silent?: boolean;
@@ -89,7 +90,7 @@ export function JourneyCity(props: JourneyCityProps) {
     onCar,
     quick = props.fast ?? false,
     silent = false,
-    motionDelayMs = 0,
+    presentation,
     fallback,
   } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -120,7 +121,7 @@ export function JourneyCity(props: JourneyCityProps) {
     routeChoice: !!routeChoices?.length,
     silent,
     reduced,
-    delay: motionDelayMs,
+    presentation,
     quick,
   };
   const snapshot = useRef(config);
@@ -185,7 +186,8 @@ export function JourneyCity(props: JourneyCityProps) {
     highlight,
     routeChoices,
     reduced,
-    motionDelayMs,
+    presentation?.id,
+    presentation?.beganAt,
     quick,
     silent,
   ]);

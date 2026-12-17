@@ -11,6 +11,11 @@ import type {
   SceneState,
   WorldLayout,
 } from "./night-market-world.ts";
+import {
+  worldReady,
+  worldReadyFor,
+  type WorldPresentation,
+} from "./night-market-timing.ts";
 import "./night-market-scene.css";
 
 export type NightMarketSceneProps = {
@@ -20,6 +25,8 @@ export type NightMarketSceneProps = {
   own: number | null;
   selectedTile?: number | null;
   silent?: boolean;
+  fast?: boolean;
+  onPresentation?: (value: WorldPresentation) => void;
   routeOwner?: number | null;
   onInspect: (tile: number) => void;
   onMove?: (key: string) => void;
@@ -49,12 +56,19 @@ export default function NightMarketScene({
   routeOwner,
   onInspect,
   silent,
+  fast,
+  onPresentation,
 }: NightMarketSceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const api = useRef<ReturnType<typeof newNightWorld> | null>(null);
   const [layout, setLayout] = useState<WorldLayout | null>(null);
   const [side, setSide] = useState(false);
   const [lost, setLost] = useState(false);
+  const [speed, setSpeed] = useState(false);
+  const [motion, setMotion] = useState<WorldPresentation>(worldReady);
+  const callback = useRef(onPresentation);
+  callback.current = onPresentation;
+  const effectiveFast = fast ?? speed;
   const nextBuild =
     own !== null && own === active && market.phase === "build"
       ? market.construction
@@ -74,8 +88,9 @@ export default function NightMarketScene({
     selectedTile,
     side,
     silent,
+    fast: effectiveFast,
     preview:
-      showBuild && nextBuild && own !== null
+      motion.phase === "ready" && showBuild && nextBuild && own !== null
         ? { city: nextBuild.city, level: nextBuild.level, owner: own }
         : undefined,
   });
@@ -93,7 +108,10 @@ export default function NightMarketScene({
     void import("./night-market-world.ts")
       .then(({ newNightWorld }) => {
         if (canceled) return;
-        api.current = newNightWorld(node, setLayout);
+        api.current = newNightWorld(node, setLayout, (value) => {
+          setMotion(value);
+          callback.current?.(value);
+        });
         api.current.set(session.current);
       })
       .catch(() => {
@@ -115,12 +133,18 @@ export default function NightMarketScene({
       selectedTile,
       side,
       silent,
+      fast: effectiveFast,
       preview:
-        showBuild && nextBuild && own !== null
+        motion.phase === "ready" && showBuild && nextBuild && own !== null
           ? { city: nextBuild.city, level: nextBuild.level, owner: own }
           : undefined,
     };
-    api.current?.set(session.current);
+    if (api.current) api.current.set(session.current);
+    else {
+      const ready = worldReadyFor(market, active ?? -1);
+      setMotion(ready);
+      callback.current?.(ready);
+    }
   }, [
     market,
     active,
@@ -129,12 +153,23 @@ export default function NightMarketScene({
     selectedTile,
     side,
     silent,
+    effectiveFast,
     nextBuild,
     showBuild,
+    motion.phase,
   ]);
 
+  useEffect(() => {
+    if (!lost) return;
+    const ready = worldReadyFor(session.current.market, session.current.active);
+    setMotion(ready);
+    callback.current?.(ready);
+  }, [lost]);
+  const busy = mode === "three" && motion.phase !== "ready";
+  const movingSeat = busy ? motion.actor : undefined;
   const positions = new Map<number, number[]>();
-  market.positions.forEach((id, seat) => {
+  market.positions.forEach((actual, seat) => {
+    const id = seat === movingSeat ? (motion.tile ?? actual) : actual;
     if (market.bankrupt[seat]) return;
     const at = positions.get(id) ?? [];
     at.push(seat);
@@ -149,6 +184,9 @@ export default function NightMarketScene({
       className="nightWorld"
       data-market-3d={mode}
       data-market-camera={side ? "side" : "main"}
+      data-world-motion={busy ? motion.phase : "ready"}
+      data-world-motion-id={motion.id}
+      data-world-step={busy ? motion.tile : undefined}
       aria-label="세계 도시 야경 보드"
     >
       <canvas ref={canvas} className="nightWorldCanvas" aria-hidden="true" />
@@ -160,7 +198,35 @@ export default function NightMarketScene({
             : `${market.routes.length}개 노선 개통`}
         </small>
       </div>
-      {mode === "three" && nextBuild && (
+      {busy && (
+        <button
+          type="button"
+          className="nightWorldCamera nightWorldSkip"
+          onClick={() => api.current?.skipPresentation()}
+        >
+          연출 건너뛰기
+        </button>
+      )}
+      {mode === "three" && fast === undefined && (
+        <button
+          type="button"
+          className="nightWorldCamera nightWorldSpeed"
+          aria-pressed={speed}
+          onClick={() => setSpeed((x) => !x)}
+        >
+          빠른 진행
+        </button>
+      )}
+      {busy && motion.phase === "windup" && motion.dice && (
+        <output
+          className="nightWorldDiceResult"
+          aria-label={`주사위 ${motion.dice[0]}와 ${motion.dice[1]}, 합계 ${motion.dice[0] + motion.dice[1]}`}
+        >
+          {motion.dice[0]} + {motion.dice[1]}{" "}
+          <b>= {motion.dice[0] + motion.dice[1]}</b>
+        </output>
+      )}
+      {mode === "three" && !busy && nextBuild && (
         <button
           type="button"
           className="nightWorldCamera nightWorldPreview"
@@ -193,7 +259,7 @@ export default function NightMarketScene({
             isCity = sp.kind === "city",
             projected = mode === "three" ? layout?.tiles[sp.id] : undefined;
           const chosen = selectedTile === sp.id,
-            onTurn = owners.includes(active ?? -1);
+            onTurn = owners.includes(movingSeat ?? active ?? -1);
           const seatName = (seat: number) =>
             players[seat]?.nick ?? players[seat]?.name ?? `${seat + 1}번`;
           const exact = isCity
@@ -234,6 +300,7 @@ export default function NightMarketScene({
               data-market-owner={title?.owner ?? "none"}
               data-edge={edge(sp)}
               data-active={onTurn || undefined}
+              data-motion-step={(busy && motion.tile === sp.id) || undefined}
               aria-label={resultTitle}
               title={resultTitle}
               aria-pressed={chosen}
@@ -270,7 +337,7 @@ export default function NightMarketScene({
           );
         })}
       </div>
-      {mode === "three" && showBuild && nextBuild && (
+      {mode === "three" && !busy && showBuild && nextBuild && (
         <span
           className="nightWorldPreviewLabel"
           data-market-construction-preview
