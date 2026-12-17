@@ -123,6 +123,7 @@ function Paper({
   );
 }
 const palettes: Partial<Record<Id, [string, string]>> = {
+  journey: ["#366b62", "#ffeab9"],
   yacht: ["#e4d3b2", "#795e42"],
   one: ["#ead9be", "#8d4a40"],
   stud: ["#e4d5bb", "#765738"],
@@ -135,6 +136,7 @@ const palettes: Partial<Record<Id, [string, string]>> = {
   chess: ["#e6dcc1", "#66543e"],
   janggi: ["#ebd4b3", "#745540"],
   yut: ["#e9d7ae", "#825532"],
+  market: ["#e5d6a9", "#3e6350"],
   oldmaid: ["#ebd6bc", "#813941"],
   domino: ["#e9dbc0", "#58605a"],
 };
@@ -158,6 +160,31 @@ export function Cover({ id }: { id: Id }) {
         <path d="M8 11V6h11m152 0h11v5M8 85v5h11m152 0h11v-5" />
         <ellipse cx="95" cy="67" rx="38" ry="13" />
       </g>
+      {id === "journey" && (
+        <g>
+          <path
+            d="M26 71L43 19L82 29L123 20L158 35L168 75L128 67L88 80L50 66Z"
+            fill="#e9cf9d"
+            stroke="#382f25"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M50 66L59 24M88 80L82 29M128 67L123 20"
+            fill="none"
+            stroke="#b38d58"
+          />
+          <path
+            d="M43 54Q78 41 90 55T149 38"
+            fill="none"
+            stroke="#37605d"
+            strokeWidth="2"
+            strokeDasharray="2 4"
+          />
+          <circle cx="126" cy="45" r="12" fill="#ad5637" />
+          <path d="M126 36l2 7 7 2-7 2-2 7-2-7-7-2 7-2Z" fill="#fff0bc" />
+        </g>
+      )}
       {id === "yacht" && (
         <>
           <Face x={72} y={45} a={-16} num={5} />
@@ -329,6 +356,32 @@ export function Cover({ id }: { id: Id }) {
             </g>
           ))}
         </>
+      )}
+      {id === "market" && (
+        <g stroke="#334839" strokeWidth="1.2">
+          <ellipse cx="95" cy="78" rx="73" ry="11" fill="#9d9a67" />
+          {[
+            [48, 36, 24],
+            [80, 44, 28],
+            [116, 31, 24],
+          ].map(([x, y, w], i) => (
+            <g key={x} transform={`translate(${x} ${y})`}>
+              <path
+                d={`M0 4h${w}v33H0Z`}
+                fill={i === 1 ? "#ccab78" : "#f1d9a5"}
+              />
+              <path
+                d={`M-4 5 ${w / 2} -10 ${w + 4} 5Z`}
+                fill={i === 1 ? "#466452" : "#985846"}
+              />
+              <path d="M5 11h5v8H5zm10 0h5v8h-5zM9 25h6v12H9Z" fill="#566451" />
+            </g>
+          ))}
+          <path
+            d="M35 81V45m-6 17c-12-4-8-18 3-21 9-7 22 3 18 12 1 8-12 12-21 9Zm124 18V54m-7 12c-9-5-3-16 5-15 5-8 17-2 17 6 2 7-12 12-22 9Z"
+            fill="#809262"
+          />
+        </g>
       )}
       {id === "oldmaid" && (
         <>

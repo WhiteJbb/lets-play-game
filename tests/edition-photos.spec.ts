@@ -2,14 +2,15 @@ import { expect, test } from "@playwright/test";
 import { catalog, ids } from "../shared/games.ts";
 
 for (const width of [1440, 390]) {
-  test(`all fourteen editions load original photos on demand at ${width}px`, async ({
+  test(`all game editions load original photos on demand at ${width}px`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     const requested = new Set<string>();
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
-      if (/\/assets\/cover-.*\.webp$/.test(path)) requested.add(path);
+      if (/\/assets\/(?:cover-.*|journey-start[^/]*)\.webp$/.test(path))
+        requested.add(path);
     });
     await page.goto("/");
     await expect(page.getByText("연결됨", { exact: true })).toBeVisible();
@@ -42,13 +43,31 @@ for (const width of [1440, 390]) {
       ).toBeGreaterThan(230);
       photos.add((await photo.getAttribute("src"))!);
     }
-    expect(photos.size).toBe(14);
-    expect(requested.size).toBe(14);
+    expect(photos.size).toBe(ids.length);
+    expect(requested.size).toBe(ids.length);
 
     for (const id of ids) {
       const cover = shelf.locator(
         `.collectionEdition:has(.gameJacket[data-game="${id}"])`,
       );
+      if (id === "market" || id === "journey") {
+        const title = cover.locator(".editionCaption strong");
+        await expect(title).toHaveText(catalog[id].name);
+        await expect(title).toHaveCSS("font-family", /"T5 Print KR"/);
+        expect(
+          await title.evaluate(async (el) =>
+            (
+              await document.fonts.load(
+                '700 16px "T5 Print KR"',
+                el.textContent!,
+              )
+            ).some(
+              (font) =>
+                font.family === "T5 Print KR" && font.status === "loaded",
+            ),
+          ),
+        ).toBe(true);
+      }
       await cover.locator("button.tile").click();
       const dialog = page.getByRole("dialog", {
         name: catalog[id].name,
@@ -59,9 +78,9 @@ for (const width of [1440, 390]) {
       );
       await expect(photo).toHaveAttribute("data-ready", "true");
       expect(photos.has((await photo.getAttribute("src"))!)).toBe(true);
-      if (id === "janggi")
+      if (id === "janggi" || id === "market" || id === "journey")
         await dialog.screenshot({
-          path: info.outputPath(`edition-detail-${width}.png`),
+          path: info.outputPath(`edition-${id}-${width}.png`),
         });
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);

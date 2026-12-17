@@ -135,6 +135,17 @@ export const catalog = {
       "같은 편은 업고 상대는 잡아요. 도·개·걸로 잡으면 다시 던져요. 오른쪽 아래 출구를 지나간 말 4개면 승리!",
     ],
   },
+  market: {
+    name: "골목 상권",
+    kind: "보드",
+    min: 2,
+    max: 5,
+    tag: "골목을 돌며 나만의 상권을 만들어요",
+    rules: [
+      "주사위를 굴려 움직이고 빈 점포를 사거나 내 점포를 개발해요.",
+      "남의 점포에 들르면 임대료를 내요. 8라운드 뒤 자산이 가장 크면 이겨요.",
+    ],
+  },
   oldmaid: {
     name: "도둑잡기",
     kind: "카드",
@@ -169,6 +180,18 @@ export const catalog = {
       "초부터 내 기물을 선택해 표시된 교차점으로 옮겨요. 궁과 사는 자기 궁성 안에서 선을 따라 한 칸씩 움직여요.",
       "마와 상은 중간 길이 막히면 못 움직여요. 포는 다른 기물 하나를 넘어야 하며 포를 넘거나 잡지 못해요.",
       "외통장군이면 승리. 두 궁이 마주 보고 다음 응수 뒤에도 그대로면 빅장. 빅장·연속 두 번 쉼·같은 위치 3회는 무승부예요.",
+    ],
+  },
+  journey: {
+    name: "인생 여정",
+    kind: "보드",
+    min: 2,
+    max: 5,
+    tag: "열 해를 걸으며 나만의 기록을 채워요",
+    rules: [
+      "바로 일을 시작하거나 공부부터 시작해요. 일하면 해마다 자금 4, 공부하면 초기에 자금 3을 써서 역량 2를 얻고 3년차부터 해마다 자금 5를 받아요.",
+      "해마다 룰렛을 돌려 1~4칸 이동하고, 도착한 곳의 선택을 하나 골라요. 자금·역량·추억이 달라져요.",
+      "10년을 모두 마치면 자금 + 역량의 2배 + 추억의 2배와 완성한 배지 점수를 더해 가장 높은 사람이 이겨요.",
     ],
   },
 } as const;
@@ -235,10 +258,12 @@ export type TableCue = {
 };
 export type BlackjackState = "playing" | "held" | "bust";
 export type Table = {
+  market?: import("./market.ts").MarketView;
   receipt?: string;
   maid?: { target: number; count: number };
   duel?: import("./classics.ts").Duel;
   yut?: import("./classics.ts").YutView;
+  journey?: import("./journey.ts").JourneyView;
   cue: TableCue;
   turn: number;
   result?: string;

@@ -17,6 +17,7 @@ import { suitNames } from "./suit-picker.tsx";
 import { StudChips } from "./stud-chips.tsx";
 
 export const tableLabels: Record<Id, string> = {
+  journey: "열 해의 여행 지도",
   yacht: "굴림과 점수 기록",
   one: "무늬 맞추기 · 순서와 공격",
   stud: "공개 패와 모인 칩",
@@ -28,12 +29,14 @@ export const tableLabels: Record<Id, string> = {
   eights: "8로 무늬 바꾸기",
   domino: "양끝의 눈 맞추기",
   yut: "윷가락과 말판",
+  market: "골목 상권",
   oldmaid: "짝을 찾는 카드 테이블",
   chess: "백과 흑의 대국",
   janggi: "초와 한의 대국",
 };
 
 export const resultLabels: Record<Id, string> = {
+  journey: "열 해의 최종 기록",
   yacht: "최종 점수",
   one: "남은 카드",
   stud: "참가자",
@@ -45,6 +48,7 @@ export const resultLabels: Record<Id, string> = {
   eights: "남은 카드",
   domino: "남은 눈",
   yut: "참가자",
+  market: "최종 자산",
   oldmaid: "남은 카드",
   chess: "참가자",
   janggi: "참가자",

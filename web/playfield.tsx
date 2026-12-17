@@ -24,7 +24,9 @@ import { YachtScorebook } from "./yacht-scorebook.tsx";
 import "./card-table.css";
 import "./card-court.css";
 
+const MarketBoard = lazy(() => import("./market-board.tsx"));
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
+const JourneyBoard = lazy(() => import("./journey-board.tsx"));
 type Play = (key: string) => void;
 const cardTables = new Set([
   "one",
@@ -321,7 +323,7 @@ export function Playfield({
     });
   }
   const bids = t.moves.filter((m) => m.key.startsWith("bid:"));
-  const classic = t.duel || t.yut || s.game === "oldmaid";
+  const classic = t.duel || t.yut || t.market || s.game === "oldmaid";
   const suitMoves = t.moves.filter((m) => m.key.startsWith("suit:"));
   const stockAction = t.shedding
     ? t.moves.find((m) => m.key === "draw" && m.label !== "패스")
@@ -334,7 +336,7 @@ export function Playfield({
   );
   const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;
-  const boardTable = !!(t.grid || t.duel || t.yut);
+  const boardTable = !!(t.grid || t.duel || t.yut || t.market || t.journey);
   const motion = useTableMotion(cue, s.me);
   const props = { t, s, cue };
   const actions = { move, locked };
@@ -380,7 +382,12 @@ export function Playfield({
     <>
       <Opponents s={s} t={t} cue={cue} />
       <div className="tableBody">
-        {classic && (
+        {t.market && (
+          <Suspense fallback={<p role="status">골목을 펼치는 중…</p>}>
+            <MarketBoard {...props} {...actions} />
+          </Suspense>
+        )}
+        {classic && !t.market && (
           <Suspense fallback={<p role="status">게임판을 불러오고 있어요…</p>}>
             <ClassicBoards
               key={
@@ -398,6 +405,11 @@ export function Playfield({
           </Suspense>
         )}
         {t.grid && <GomokuScene {...props} {...actions} />}
+        {t.journey && (
+          <Suspense fallback={<p role="status">여정 지도를 펼치고 있어요…</p>}>
+            <JourneyBoard {...props} {...actions} />
+          </Suspense>
+        )}
         {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
         {t.yacht && <YachtScene {...props} {...actions} />}
         {s.game === "liar" && <LiarScene {...props} />}
@@ -460,6 +472,7 @@ export function Playfield({
           stage
         )}
         {!inactive &&
+          !t.journey &&
           mine &&
           (cardMode
             ? simple.length > 0 || suitMoves.length > 0

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ids } from "../shared/games.ts";
 
 test("materials are route-scoped and every hidden card uses one anonymous print", async ({
   page,
@@ -63,9 +64,7 @@ test("materials are route-scoped and every hidden card uses one anonymous print"
   );
 });
 
-test("all fourteen games use the generated table finish at 390px", async ({
-  page,
-}) => {
+test("every game uses the generated table finish at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("http://127.0.0.1:4318/debug");
   const chooser = page.getByLabel("미리볼 게임");
@@ -73,7 +72,7 @@ test("all fourteen games use the generated table finish at 390px", async ({
   const games = await chooser
     .locator("option")
     .evaluateAll((opts) => opts.map((opt) => (opt as HTMLOptionElement).value));
-  expect(games).toHaveLength(14);
+  expect(games).toEqual(ids);
   for (const game of games) {
     await chooser.selectOption(game);
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();

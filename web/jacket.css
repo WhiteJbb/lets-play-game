@@ -371,3 +371,20 @@
     transition: none;
   }
 }
+.gameJacket[data-game="market"] {
+  --jacket: #393f35;
+  --foil: #f2d697;
+}
+.gameJacket[data-game="market"] .jacketPhoto {
+  object-position: center 57%;
+}
+.gameJacket[data-game="journey"] {
+  --jacket: #234e48;
+  --foil: #f7dfae;
+}
+.gameJacket[data-game="journey"] .jacketTitle {
+  font-size: clamp(14px, 12.6cqw, 40px);
+}
+.gameJacket[data-game="journey"] .jacketPhoto {
+  object-position: center 58%;
+}

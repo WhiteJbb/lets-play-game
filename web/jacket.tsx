@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { catalog, type Id } from "../shared/games.ts";
 import { Cover } from "./art.tsx";
 import "./jacket.css";
+import journeyCover from "./media/journey/journey-start.webp";
 // Eager URL imports put names in the JS manifest; images themselves are
 // requested only after each specific jacket enters the visible rail or modal.
 const photoFiles = import.meta.glob<string>("./media/editions/cover-*.webp", {
@@ -25,6 +26,8 @@ const editions: Record<string, [string, string]> = {
   oldmaid: ["OLD", "MAID"],
   chess: ["CHESS", "♞"],
   janggi: ["JANGGI", "將棋"],
+  market: ["BLOCK", "MARKET"],
+  journey: ["MILEPOST", "TEN YEARS"],
 };
 
 export function Jacket({
@@ -45,7 +48,10 @@ export function Jacket({
         : game === "domino"
           ? "dominoes"
           : game;
-  const photo = photoFiles[`./media/editions/cover-${photoName}.webp`];
+  const photo =
+    game === "journey"
+      ? journeyCover
+      : photoFiles[`./media/editions/cover-${photoName}.webp`];
   useEffect(() => {
     const box = ref.current;
     if (!box || !photo || !allowPhoto || visible) return;

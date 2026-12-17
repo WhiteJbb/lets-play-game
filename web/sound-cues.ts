@@ -34,12 +34,14 @@ export function soundForCue(
     case "roll":
       return {
         name:
-          game === "yut"
-            ? "sticks"
-            : game === "yacht" && (table?.kept?.length ?? 0) >= 3
-              ? "roll-light"
-              : "roll",
-        delay: 9,
+          game === "journey"
+            ? "wood"
+            : game === "yut"
+              ? "sticks"
+              : game === "yacht" && (table?.kept?.length ?? 0) >= 3
+                ? "roll-light"
+                : "roll",
+        delay: game === "journey" ? 495 : 9,
       };
     case "place":
       return {

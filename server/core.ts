@@ -33,6 +33,8 @@ const moveCue: Record<string, CueKind> = {
   put: "place",
   tile: "place",
   doubt: "reveal",
+  marketBuy: "chip",
+  marketBuild: "chip",
   raise: "chip",
   call: "chip",
   fold: "turn",
