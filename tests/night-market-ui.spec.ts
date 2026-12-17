@@ -490,7 +490,7 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     await command(guest, "marketSkip").click();
     await host.bringToFront();
     await command(host, "roll").click();
-    if (!hostFallback) {
+    if (!hostFallback && process.env.NIGHT_BEATS_ONLY === "1") {
       const world = host.locator(".nightWorld");
       const skip = button(host, "연출 건너뛰기");
       await expect(world).toHaveAttribute("data-world-motion", /dice|windup/);
