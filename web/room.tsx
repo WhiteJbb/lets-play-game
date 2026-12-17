@@ -35,6 +35,7 @@ import "./card-hints.css";
 import "./match-finish.css";
 import "./table-materials.css";
 import "./stage-assets.css";
+import "./fullscreen-fit.css";
 type Send = (m: Request) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
 export type RoomViewProps = {
