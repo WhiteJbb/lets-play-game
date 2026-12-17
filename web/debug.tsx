@@ -1,0 +1,230 @@
+import { useEffect, useState } from "react";
+import type { ComponentType } from "react";
+import { FlaskConical, RotateCcw, SkipForward } from "lucide-react";
+import { catalog, ids } from "../shared/games.ts";
+import type { Id, Request, Snapshot } from "../shared/games.ts";
+import { start } from "../server/engine.ts";
+import type { Game } from "../server/core.ts";
+import { total } from "../server/cards.ts";
+import { Pips } from "./art.tsx";
+import type { RoomViewProps } from "./main.tsx";
+import "./debug.css";
+
+const names = ["민트", "망고", "누리", "모카", "여울", "유자"];
+const playerCounts = (game: Id) =>
+  Array.from(
+    { length: catalog[game].max - catalog[game].min + 1 },
+    (_, i) => catalog[game].min + i,
+  );
+
+function sampleMove(game: Id, board: Game) {
+  const table = board.view(board.turn);
+  if (game === "yacht") {
+    const options = table.moves.filter((m) => m.key.startsWith("score:"));
+    if (options.length)
+      return options.sort((a, b) => Number(b.label) - Number(a.label))[0];
+  }
+  if (game === "blackjack" && table.hand && total(table.hand) >= 16)
+    return table.moves.find((m) => m.key === "stand");
+  return table.moves[0];
+}
+
+type Model = { game: Id; count: number; board?: Game; rev: number };
+export function Debug({
+  RoomView,
+}: {
+  RoomView: ComponentType<RoomViewProps>;
+}) {
+  const [model, setModel] = useState<Model>({
+    game: "yacht",
+    count: 2,
+    rev: 0,
+  });
+  const [me, seat] = useState(0);
+  const [auto, automatic] = useState(true);
+  const [notice, message] = useState("");
+  const { game, count, board, rev } = model;
+  const roster = names.slice(0, count);
+  const active = !!board && !board.result;
+  const snapshot: Snapshot = {
+    code: "PREVIEW",
+    game,
+    rev,
+    me,
+    host: 0,
+    players: roster.map((name) => ({ name, online: true })),
+    table: board?.view(me),
+  };
+
+  useEffect(() => {
+    if (!auto || !board || board.result || board.turn === me) return;
+    const timer = window.setTimeout(() => {
+      const next = sampleMove(game, board);
+      if (next && board.act(board.turn, next.key))
+        setModel((current) =>
+          current.board === board
+            ? { ...current, rev: current.rev + 1 }
+            : current,
+        );
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [auto, board, game, me, rev]);
+
+  function choose(next: Id) {
+    if (!ids.includes(next)) return;
+    const range = catalog[next];
+    seat(0);
+    message("");
+    setModel({
+      game: next,
+      count: Math.min(range.max, Math.max(range.min, count)),
+      rev: rev + 1,
+    });
+  }
+  function newGame() {
+    message("");
+    setModel({ ...model, board: start[game](roster), rev: rev + 1 });
+  }
+  function back() {
+    message("");
+    setModel({ ...model, board: undefined, rev: rev + 1 });
+  }
+  function send(m: Request) {
+    if (m.kind === "move" && board && m.key && board.act(me, m.key))
+      setModel({ ...model, rev: rev + 1 });
+    else if (m.kind === "start" && !active) newGame();
+    else if (m.kind === "cancel" || m.kind === "leave") {
+      seat(0);
+      back();
+    }
+  }
+  function step(finish: boolean) {
+    if (!board || board.result) return;
+    let turns = 0;
+    for (; turns < (finish ? 2000 : 1) && !board.result; turns++) {
+      const next = sampleMove(game, board);
+      if (!next || !board.act(board.turn, next.key)) break;
+    }
+    if (finish && !board.result)
+      message("자동 진행을 멈췄어요. 자리를 선택해 계속할 수 있어요.");
+    if (turns > 0) setModel({ ...model, rev: rev + turns });
+  }
+
+  return (
+    <div className="frame soloFrame">
+      <header>
+        <div className="brand">
+          <i>
+            <Pips num={3} />
+          </i>
+          한판
+        </div>
+        <span className="soloBadge">
+          <FlaskConical size={16} />
+          개발용
+        </span>
+      </header>
+      <section className="panel soloControls" aria-labelledby="soloTitle">
+        <div className="soloIntro">
+          <div>
+            <h1 id="soloTitle">혼자 플레이 미리보기</h1>
+            <p>
+              실제 게임 규칙과 화면을 가상 플레이어로 체험해요. 방이나 전적에는
+              저장되지 않아요.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="light"
+            onClick={back}
+            disabled={!board}
+          >
+            <RotateCcw size={15} /> 초기화
+          </button>
+        </div>
+        <div className="soloSettings">
+          <label>
+            미리볼 게임
+            <select value={game} onChange={(e) => choose(e.target.value as Id)}>
+              {ids.map((id) => (
+                <option key={id} value={id}>
+                  {catalog[id].name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            플레이 인원
+            <select
+              value={count}
+              onChange={(e) => {
+                seat(0);
+                message("");
+                setModel({ game, count: Number(e.target.value), rev: rev + 1 });
+              }}
+            >
+              {playerCounts(game).map((n) => (
+                <option key={n} value={n}>
+                  {n}명
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="soloToggle">
+            <input
+              type="checkbox"
+              checked={auto}
+              onChange={(e) => automatic(e.target.checked)}
+            />{" "}
+            다른 좌석 자동 진행
+          </label>
+        </div>
+        <div className="soloSeats" role="group" aria-label="조작할 좌석">
+          <span>내 시점</span>
+          {roster.map((name, i) => (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={me === i}
+              onClick={() => seat(i)}
+            >
+              {name}
+              {i === 0 ? " · 방장" : ""}
+              {active && board.turn === i ? " · 차례" : ""}
+            </button>
+          ))}
+        </div>
+        <div className="soloTools">
+          {!board && me !== 0 && (
+            <button type="button" className="primary" onClick={newGame}>
+              미리보기 시작
+            </button>
+          )}
+          {active && (
+            <>
+              <button
+                type="button"
+                className="light"
+                onClick={() => step(false)}
+              >
+                <SkipForward size={16} /> 한 수 자동 진행
+              </button>
+              <button
+                type="button"
+                className="light"
+                onClick={() => step(true)}
+              >
+                결과까지 진행
+              </button>
+            </>
+          )}
+          {notice && <p role="status">{notice}</p>}
+        </div>
+      </section>
+      <RoomView s={snapshot} send={send} locked={false} solo />
+      <footer>
+        개발 전용 <span>✦</span> 이 탭을 새로고침하면 미리보기가 초기화돼요.
+      </footer>
+    </div>
+  );
+}

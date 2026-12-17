@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
-COPY index.html tsconfig.json playwright.config.ts ./
+COPY index.html tsconfig.json playwright.config.ts vite.config.ts ./
 COPY web web
 COPY server server
 COPY shared shared

@@ -310,15 +310,13 @@ function Roster({ s, send }: { s: Snapshot; send: Send }) {
     </div>
   );
 }
-function Room({
-  s,
-  send,
-  locked,
-}: {
+export type RoomViewProps = {
   s: Snapshot;
   send: Send;
   locked: boolean;
-}) {
+  solo?: boolean;
+};
+function Room({ s, send, locked, solo = false }: RoomViewProps) {
   const { table: t, me, players, game } = s;
   const mine = s.host === me,
     g = catalog[game];
@@ -360,7 +358,7 @@ function Room({
     <>
       <div className="roomTitle">
         <h1>{g.name}</h1>
-        <Share code={s.code} />
+        {!solo && <Share code={s.code} />}
         <button className="ghost" onClick={leave} disabled={locked}>
           <LogOut size={17} />
           나가기
@@ -409,7 +407,7 @@ function Room({
             <p>
               {g.tag} · {seats(game)}
             </p>
-            {mine && (
+            {mine && !solo && (
               <label>
                 게임 변경
                 <select
@@ -525,4 +523,11 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.DEV && /^\/debug\/?$/.test(location.pathname)) {
+  void import("./debug.tsx").then(({ Debug }) =>
+    root.render(<Debug RoomView={Room} />),
+  );
+} else {
+  root.render(<App />);
+}

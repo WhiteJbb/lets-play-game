@@ -1,0 +1,103 @@
+.soloBadge {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecd9a3;
+  color: #344433;
+  font-size: 13px;
+  font-weight: 800;
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+.soloControls {
+  margin-bottom: 18px;
+}
+.soloIntro,
+.soloSettings,
+.soloSeats,
+.soloTools {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.soloIntro {
+  justify-content: space-between;
+}
+.soloIntro h1 {
+  font-size: clamp(22px, 4vw, 30px);
+}
+.soloIntro p,
+.soloSeats > span,
+.soloTools p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.soloSettings {
+  margin: 13px 0 9px;
+  align-items: end;
+}
+.soloSettings label {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.soloSettings .soloToggle {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+.soloSettings .soloToggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.soloSeats {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.soloSeats button {
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.soloSeats button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+.soloTools:not(:empty) {
+  margin-top: 10px;
+}
+@media (max-width: 700px) {
+  .soloIntro {
+    align-items: flex-start;
+  }
+  .soloControls {
+    margin-bottom: 14px;
+  }
+  .soloSettings {
+    column-gap: 9px;
+    row-gap: 4px;
+  }
+  .soloSeats {
+    gap: 6px;
+  }
+}
+
+.soloIntro > div {
+  flex: 1 1 210px;
+}
+.soloSettings select {
+  margin: 0;
+}
+.soloSettings .soloToggle input {
+  min-height: 0;
+  margin: 0 3px 0 0;
+  padding: 0;
+  flex: none;
+}

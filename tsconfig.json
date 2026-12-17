@@ -15,5 +15,12 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["web", "server", "shared", "tests", "playwright.config.ts"]
+  "include": [
+    "web",
+    "server",
+    "shared",
+    "tests",
+    "playwright.config.ts",
+    "vite.config.ts"
+  ]
 }
