@@ -20,6 +20,14 @@ const updateTitle = (text: string) => {
 };
 export const invite = () =>
   new URLSearchParams(location.search).get("room")?.toUpperCase();
+export function hasRoomSeat(code: string) {
+  try {
+    const seat = JSON.parse(sessionStorage.getItem(cache) ?? "null");
+    return seat?.code === code && typeof seat.token === "string";
+  } catch {
+    return false;
+  }
+}
 export const renewRoomSession = () => socket?.disconnect().connect();
 export function useSession() {
   const [state, setState] = useState<LiveSnapshot>();

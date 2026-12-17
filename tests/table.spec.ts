@@ -38,11 +38,27 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   });
   expect(signup.status()).toBe(201);
   await a.goto("/");
-  await a.getByLabel("닉네임").fill("민트");
-  await btn(a, "방 만들고 초대하기").click();
+  await a
+    .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+    .click();
+  await a.getByRole("dialog").getByLabel("닉네임").fill("민트");
+  await a
+    .getByRole("dialog")
+    .getByRole("button", { name: "방 만들기", exact: true })
+    .click();
   await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
   const link = a.url();
-  await join(b, link, "망고");
+  await b.goto("/");
+  await b
+    .getByRole("textbox", { name: /방 초대 코드/ })
+    .fill(new URL(link).searchParams.get("room")!);
+  await btn(b, "입장").click();
+  const admission = b.getByRole("dialog", { name: "초대받은 방에 입장" });
+  await admission.getByLabel("닉네임").fill("망고");
+  await admission
+    .getByRole("button", { name: "입장하기", exact: true })
+    .click();
+  await expect(b.locator(".roomTitle")).toBeVisible();
   await btn(a, "게임 시작").click();
   await btn(a, "주사위 굴리기").click();
   const dice = a.locator(".dice button");

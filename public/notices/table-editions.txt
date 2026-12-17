@@ -1,0 +1,13 @@
+TABLE NO. 5 cover photography
+Original generated editorial still lifes supplied for this project: a wooden
+dice tray, engraved playing cards, yut sticks and chess knights.
+Photography decorates the game collection only. The game boards, playing card
+ranks, legal moves and visible/hidden state are rendered by the game itself.
+The repository's previously supplied hero remains the title backdrop.
+
+TABLE NO. 5 embedded type
+T5 Press uses the SIL OFL Fraunces Bold outline. T5 Print KR uses the SIL OFL
+Gowun Batang Bold outline. Both are renamed, hinting-free WOFF2 subsets.
+The Korean subset is limited to common shelf headings, roster headings and the
+14 printed game names. Other glyphs fall back to installed system fonts.
+See fraunces-OFL.txt and gowun-batang-OFL.txt for project copyright and terms.

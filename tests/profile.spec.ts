@@ -45,8 +45,11 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await button(user, "계정 창 닫기").click();
 
     await user.getByRole("button", { name: "오목 2인" }).click();
-    await user.getByLabel("닉네임").fill("민트");
-    await button(user, "방 만들고 초대하기").click();
+    await user.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await user
+      .getByRole("dialog")
+      .getByRole("button", { name: "방 만들기", exact: true })
+      .click();
     await expect(user.locator(".roomTitle")).toBeVisible();
     await guest.goto(user.url());
     await guest.getByLabel("닉네임").fill("망고");

@@ -50,8 +50,16 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     await phone.screenshot({ path: info.outputPath("phone-friends.png") });
     for (const p of [page, phone]) await button(p, "친구 창 닫기").click();
 
-    await page.getByLabel("닉네임").fill("모카");
-    await button(page, "방 만들고 초대하기").click();
+    await page
+      .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+      .click();
+
+    await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
+
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "방 만들기", exact: true })
+      .click();
     await button(page, "친구 초대").click();
     await button(page, "초대하기").click();
     await expect(button(page, "초대 보냄")).toBeDisabled();

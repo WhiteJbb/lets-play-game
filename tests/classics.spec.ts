@@ -31,8 +31,14 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
   });
   expect(signup.status()).toBe(201);
   await a.goto("/");
-  await a.getByLabel("닉네임").fill("민트");
-  await btn(a, "방 만들고 초대하기").click();
+  await a
+    .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
+    .click();
+  await a.getByRole("dialog").getByLabel("닉네임").fill("민트");
+  await a
+    .getByRole("dialog")
+    .getByRole("button", { name: "방 만들기", exact: true })
+    .click();
   await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
   const guests: Page[] = [];
   const join = async (name: string) => {
