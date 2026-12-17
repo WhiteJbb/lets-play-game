@@ -60,6 +60,12 @@ function Home({
   busy: boolean;
   username?: string;
 }) {
+  // Select once when the title mounts. The pre-rendered picture in the
+  // static shell already negotiated the same source; avoid rebuilding a
+  // <picture> element while image enumeration is still in progress.
+  const [hero] = useState(() =>
+    window.matchMedia("(min-width: 701px)").matches ? heroWide : heroSmall,
+  );
   const [id, set] = useState<Id>("yacht");
   const [kind, filter] = useState("전체");
   const [joinRequested, join] = useState(!!invite());
@@ -109,17 +115,16 @@ function Home({
   return (
     <main className="clubLobby">
       <section className="hero titleStage" aria-labelledby="lobbyTitle">
-        <picture className="clubPhoto">
-          <source media="(min-width: 701px)" srcSet={heroWide} />
-          <source srcSet={heroSmall} />
+        <div className="clubPhoto">
           <img
+            src={hero}
             alt=""
             width="640"
             height="427"
             fetchPriority="low"
             decoding="async"
           />
-        </picture>
+        </div>
         <div className="coverCopy">
           <p className="titleKicker">친구들과 즐기는 테이블 게임</p>
           <h1 id="lobbyTitle" className="editionMark">
