@@ -3,6 +3,7 @@ import type { Tile } from "../shared/games.ts";
 
 export class Gomoku extends Game {
   grid = seq(225).map(() => 0);
+  winningLine?: number[];
   last?: number;
   legal() {
     return this.grid.flatMap((v, i) =>
@@ -21,7 +22,7 @@ export class Gomoku extends Game {
                 [1, 1],
                 [1, -1],
               ]) {
-                let count = 1;
+                const line = [i];
                 for (const d of [-1, 1]) {
                   for (let j = 1; j <= 4; j++) {
                     const a = x + dx * d * j,
@@ -34,10 +35,12 @@ export class Gomoku extends Game {
                       this.grid[a + b * 15] !== stone
                     )
                       break;
-                    count++;
+                    if (d === -1) line.unshift(a + b * 15);
+                    else line.push(a + b * 15);
                   }
                 }
-                if (count >= 5) {
+                if (line.length >= 5) {
+                  this.winningLine = line;
                   this.winners([this.turn]);
                   return;
                 }
@@ -52,6 +55,7 @@ export class Gomoku extends Game {
     return {
       headline: (this.turn === 0 ? "흑돌" : "백돌") + " 차례",
       grid: this.grid,
+      winningLine: this.winningLine,
       last: this.last,
       stats: this.stats((i) => ({ value: i === 0 ? "흑돌" : "백돌" })),
     };
