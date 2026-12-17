@@ -5,6 +5,7 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       DB_PATH: /app/data/hanpan.sqlite
+      SIGNUP_INVITE_CODE: "${SIGNUP_INVITE_CODE:-}"
       TRUST_PROXY: "${TRUST_PROXY:-}"
       ALLOW_INSECURE_LAN_LOGIN: "${ALLOW_INSECURE_LAN_LOGIN:-0}"
     volumes:

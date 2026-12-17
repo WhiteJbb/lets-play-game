@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+const testInvite = (process.env.HANPAN_TEST_INVITE ??=
+  randomBytes(32).toString("base64url"));
 export default defineConfig({
   testDir: "tests",
   testMatch: "*.spec.ts",
@@ -12,7 +15,12 @@ export default defineConfig({
   },
   webServer: {
     command: "npm start",
-    env: { PORT: "4317", HOST: "127.0.0.1", DB_PATH: ":memory:" },
+    env: {
+      PORT: "4317",
+      HOST: "127.0.0.1",
+      DB_PATH: ":memory:",
+      SIGNUP_INVITE_CODE: testInvite,
+    },
     url: "http://127.0.0.1:4317/health",
   },
 });

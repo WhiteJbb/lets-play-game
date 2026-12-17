@@ -21,10 +21,19 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
   const profile = user.getByRole("dialog");
   try {
     await user.goto("/");
+    await expect(button(user, "방 만들기")).toHaveCount(0);
     await button(user, "로그인").click();
     await button(user, "회원가입").click();
     await profile.getByLabel("아이디").fill(username);
     await profile.getByLabel("비밀번호").fill(password);
+    await profile.getByLabel("가입 초대 코드").fill("wrong_code".repeat(4));
+    await button(user, "가입하고 시작하기").click();
+    await expect(profile.getByRole("alert")).toContainText(
+      "가입 초대 코드가 맞지 않아요.",
+    );
+    await profile
+      .getByLabel("가입 초대 코드")
+      .fill(process.env.HANPAN_TEST_INVITE!);
     await button(user, "가입하고 시작하기").click();
     await expect(
       profile.getByRole("heading", { name: "내 전적" }),
@@ -46,10 +55,9 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await user.reload();
     await expect(user.locator(".roomTitle")).toBeVisible();
 
-    // A disconnect may transfer the host role; the new host starts.
-    const formerHost = button(user, "게임 시작");
-    const roomHost = (await formerHost.isVisible()) ? user : guest;
-    await button(roomHost, "게임 시작").click();
+    // With only one signed-in player, the returning host keeps the controls.
+    await expect(button(guest, "게임 시작")).toHaveCount(0);
+    await button(user, "게임 시작").click();
     await expect(user.locator(".grid button")).toHaveCount(225);
     for (const [a, b] of [
       [1, 1],

@@ -107,13 +107,27 @@ export function rooms(
     });
   };
   const transfer = (r: Room) => {
-    if (!r.host.socket || !r.players.includes(r.host))
-      r.host = r.players.find((p) => p.socket) ?? r.players[0];
+    if (r.host.socket && r.players.includes(r.host)) return;
+    const account =
+      r.players.find((p) => p.userId !== undefined && p.socket) ??
+      (r.players.includes(r.host)
+        ? r.host
+        : r.players.find((p) => p.userId !== undefined));
+    if (account) r.host = account;
   };
   const drop = (r: Room, p: Player) => {
+    if (!list.has(r.code) || !r.players.includes(p)) return;
     r.players = r.players.filter((x) => x !== p);
-    if (!r.players.length) {
+    if (!r.players.some((p) => p.userId !== undefined)) {
       list.delete(r.code);
+      for (const guest of r.players) {
+        if (guest.socket)
+          io.sockets.sockets
+            .get(guest.socket)
+            ?.emit("gone", "방을 운영할 계정이 남지 않아 방이 닫혔어요.");
+        guest.socket = undefined;
+      }
+      r.players = [];
       return;
     }
     r.notice =
@@ -213,6 +227,8 @@ export function rooms(
         }
         if (m.kind !== "create" && m.kind !== "join")
           return fail("먼저 입장해 주세요.");
+        if (m.kind === "create" && !user)
+          return fail("로그인한 계정만 방을 만들 수 있어요.");
         const name =
           typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
         if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}]/u.test(name))
@@ -271,7 +287,8 @@ export function rooms(
         )
           return fail("지금은 할 수 없는 행동이에요.");
       } else {
-        if (r.host !== p) return fail("방장만 할 수 있어요.");
+        if (r.host !== p || p.userId === undefined)
+          return fail("방장만 할 수 있어요.");
         switch (m.kind) {
           case "choose":
             if (

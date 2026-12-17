@@ -22,7 +22,11 @@ export type Profile = {
   byGame: Partial<Record<Id, Counts>>;
   recent: { game: Id; outcome: Outcome; endedAt: number }[];
 };
-export type AccountResponse = { enabled: boolean; profile: Profile | null };
+export type AccountResponse = {
+  enabled: boolean;
+  registrationOpen: boolean;
+  profile: Profile | null;
+};
 export const xpTotal = (stats: Counts) =>
   outcomes.reduce(
     (total, result) => total + stats[result] * rewards[result],

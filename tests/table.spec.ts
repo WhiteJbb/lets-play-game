@@ -28,6 +28,15 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   const pages = [a, b];
   const errors: string[] = [];
   pages.forEach((p) => p.on("pageerror", (err) => errors.push(err.message)));
+  const signup = await a.request.post("/api/register", {
+    headers: { Origin: "http://127.0.0.1:4317" },
+    data: {
+      username: "table_host",
+      password: "game smoke passphrase",
+      inviteCode: process.env.HANPAN_TEST_INVITE,
+    },
+  });
+  expect(signup.status()).toBe(201);
   await a.goto("/");
   await a.getByLabel("닉네임").fill("민트");
   await btn(a, "방 만들고 초대하기").click();

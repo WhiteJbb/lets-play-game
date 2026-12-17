@@ -43,7 +43,7 @@ export function useAccount() {
 
   async function update(
     kind: "login" | "register" | "logout",
-    values?: { username: string; password: string },
+    values?: { username: string; password: string; inviteCode?: string },
   ) {
     if (busy) return;
     setBusy(true);
@@ -207,6 +207,7 @@ export function AccountDialog({
   }, []);
   const { data, error, busy, update, clearError, refresh } = account;
   const profile = data?.profile;
+  const showRegister = register && data?.registrationOpen;
   return (
     <dialog
       ref={dialog}
@@ -267,7 +268,7 @@ export function AccountDialog({
           </p>
           <div className="tabs" aria-label="계정 모드">
             <button
-              aria-pressed={!register}
+              aria-pressed={!showRegister}
               type="button"
               disabled={busy}
               onClick={() => {
@@ -279,9 +280,9 @@ export function AccountDialog({
               로그인
             </button>
             <button
-              aria-pressed={register}
+              aria-pressed={!!showRegister}
               type="button"
-              disabled={busy}
+              disabled={busy || !data.registrationOpen}
               onClick={() => {
                 setRegister(true);
                 clearError();
@@ -291,14 +292,20 @@ export function AccountDialog({
               회원가입
             </button>
           </div>
+          {!data.registrationOpen && (
+            <p className="accountHint">지금은 회원가입이 닫혀 있어요.</p>
+          )}
           <form
             ref={form}
             onSubmit={(e) => {
               e.preventDefault();
               const values = new FormData(e.currentTarget);
-              void update(register ? "register" : "login", {
+              void update(showRegister ? "register" : "login", {
                 username: String(values.get("username") ?? ""),
                 password: String(values.get("password") ?? ""),
+                ...(showRegister && {
+                  inviteCode: String(values.get("inviteCode") ?? ""),
+                }),
               });
             }}
           >
@@ -321,17 +328,35 @@ export function AccountDialog({
               <input
                 name="password"
                 type="password"
-                autoComplete={register ? "new-password" : "current-password"}
+                autoComplete={
+                  showRegister ? "new-password" : "current-password"
+                }
                 placeholder="12자 이상"
                 minLength={12}
                 maxLength={128}
                 required
               />
             </label>
+            {showRegister && (
+              <label>
+                가입 초대 코드
+                <input
+                  name="inviteCode"
+                  type="password"
+                  autoComplete="off"
+                  maxLength={128}
+                  placeholder="운영자에게 받은 가입 초대 코드"
+                  required
+                />
+                <span className="accountHint">
+                  게임방에 입장할 때 쓰는 6자리 코드와는 달라요.
+                </span>
+              </label>
+            )}
             <button className="primary wide" disabled={busy}>
               {busy
                 ? "처리 중…"
-                : register
+                : showRegister
                   ? "가입하고 시작하기"
                   : "계정으로 로그인"}
             </button>

@@ -10,6 +10,7 @@ export function createApp(
     dbPath?: string;
     trustProxy?: string;
     allowInsecure?: boolean;
+    signupInviteCode?: string;
   } = {},
 ) {
   const app = express();
@@ -25,6 +26,7 @@ export function createApp(
     app,
     db,
     options.allowInsecure ?? process.env.ALLOW_INSECURE_LAN_LOGIN === "1",
+    options.signupInviteCode ?? process.env.SIGNUP_INVITE_CODE,
   );
   const { stop } = rooms(server, {
     grace: options.grace,

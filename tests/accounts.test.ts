@@ -1,4 +1,5 @@
 import test from "node:test";
+import { randomBytes } from "node:crypto";
 import assert from "node:assert/strict";
 import { request as http } from "node:http";
 import { once } from "node:events";
@@ -14,10 +15,16 @@ import { xpTotal } from "../shared/account.ts";
 import type { AccountResponse } from "../shared/account.ts";
 import type { Down, Reply, Request, Snapshot, Up } from "../shared/games.ts";
 
-async function listen(dbPath: string, trustProxy?: string) {
+const signupCode = randomBytes(32).toString("base64url");
+async function listen(
+  dbPath: string,
+  trustProxy?: string,
+  signupInviteCode = signupCode,
+) {
   const running = createApp({
     dbPath,
     trustProxy,
+    signupInviteCode,
     grace: 700,
     allowInsecure: false,
   });
@@ -106,7 +113,11 @@ test(
       const response = await post(
         url,
         mode,
-        { username: name, password: goodPassword },
+        {
+          username: name,
+          password: goodPassword,
+          ...(mode === "register" && { inviteCode: signupCode }),
+        },
         cookie,
       );
       assert.equal(response.status, mode === "register" ? 201 : 200);
@@ -122,12 +133,32 @@ test(
       const value = cookieOf(response);
       assert(value);
       assert(!JSON.stringify(body).includes(value.split("=")[1]));
+      assert(!JSON.stringify(body).includes(signupCode));
       return value;
     };
-    assert.deepEqual(await account(url), { enabled: true, profile: null });
+    assert.deepEqual(await account(url), {
+      enabled: true,
+      registrationOpen: true,
+      profile: null,
+    });
+    for (const inviteCode of [undefined, "x".repeat(44)]) {
+      const response = await post(url, "register", {
+        username: "denied",
+        password: goodPassword,
+        inviteCode,
+      });
+      assert.equal(response.status, 403);
+      assert(!response.headers.get("set-cookie"));
+      assert(!(await response.text()).includes(signupCode));
+    }
     assert.equal(
-      (await post(url, "register", { username: "nope", password: "short" }))
-        .status,
+      (
+        await post(url, "register", {
+          username: "nope",
+          password: "short",
+          inviteCode: signupCode,
+        })
+      ).status,
       400,
     );
     assert.equal(
@@ -161,6 +192,7 @@ test(
         await post(url, "register", {
           username: "OWNER_X",
           password: goodPassword,
+          inviteCode: signupCode,
         })
       ).status,
       409,
@@ -243,22 +275,29 @@ test(
       game: "gomoku",
       userId: 1,
     } as Request);
-    assert(other.code);
+    assert.match(other.error!, /로그인한 계정/);
     await a.req({ kind: "leave" });
+    await b.req({ kind: "sync" });
+    assert.equal(b.state.host, b.state.me);
+    const mixed = await a.req({ kind: "create", name: "민트", game: "gomoku" });
+    assert(mixed.code);
     assert(
-      (await a.req({ kind: "join", name: "새손님", code: other.code })).token,
+      (await guest.req({ kind: "join", name: "owner_x", code: mixed.code }))
+        .token,
     );
     await guest.req({ kind: "sync" });
-    assert(!(await guest.req({ kind: "start", rev: guest.state.rev })).error);
-    for (let i = 0; i < moves.length; i++) {
-      const actor = i % 2 ? a : guest;
+    assert((await guest.req({ kind: "start", rev: guest.state.rev })).error);
+    await go("start");
+    const whiteWins = [30, 0, 31, 1, 33, 2, 34, 3, 35, 4];
+    for (let i = 0; i < whiteWins.length; i++) {
+      const actor = i % 2 ? guest : a;
       await actor.req({ kind: "sync" });
       assert(
         !(
           await actor.req({
             kind: "move",
             rev: actor.state.rev,
-            key: "put:" + moves[i],
+            key: "put:" + whiteWins[i],
           })
         ).error,
       );
@@ -288,7 +327,7 @@ test(
     assert((await a.req({ kind: "sync" })).error);
     connected.forEach((p) => p.socket.close());
     await running.stop();
-    running = await listen(path);
+    running = await listen(path, undefined, "");
     assert.equal((await account(running.url, aCookie)).profile, null);
     assert.equal((await account(running.url, bCookie)).profile?.stats.loss, 1);
 
@@ -302,6 +341,34 @@ test(
     const restarted = await client(running.url, newCookie);
     connected.push(restarted);
     assert((await restarted.req({ kind: "resume", token, code })).error);
+    assert.equal((await account(running.url)).registrationOpen, false);
+    assert.equal(
+      (
+        await post(running.url, "register", {
+          username: "closed_account",
+          password: goodPassword,
+          inviteCode: signupCode,
+        })
+      ).status,
+      403,
+    );
+    const open = await restarted.req({
+      kind: "create",
+      name: "재접속",
+      game: "gomoku",
+    });
+    assert(open.code);
+    const restartedGuest = await client(running.url);
+    connected.push(restartedGuest);
+    assert(
+      (
+        await restartedGuest.req({
+          kind: "join",
+          code: open.code,
+          name: "손님",
+        })
+      ).token,
+    );
 
     const inspect = new DatabaseSync(path, { readOnly: true });
     try {
@@ -374,7 +441,11 @@ test(
       Origin: "https://" + host,
       "X-Forwarded-Proto": "https",
     };
-    const body = { username: "tlsuser", password: goodPassword };
+    const body = {
+      username: "tlsuser",
+      password: goodPassword,
+      inviteCode: signupCode,
+    };
     const throughProxy = (url: string, register: boolean) =>
       new Promise<{
         status: number | undefined;
@@ -405,6 +476,7 @@ test(
       });
     assert.deepEqual((await throughProxy(local.url, false)).body, {
       enabled: false,
+      registrationOpen: false,
       profile: null,
     });
     assert.equal((await throughProxy(local.url, true)).status, 403);
@@ -445,5 +517,37 @@ test(
     });
     assert.equal(blocked.status, 429);
     assert.equal(blocked.headers.get("retry-after"), "600");
+  },
+);
+
+test(
+  "wrong signup codes count toward the registration limit, separate from login",
+  { timeout: 10000 },
+  async (t) => {
+    const setup = await listen(":memory:");
+    t.after(() => setup.stop());
+    for (let i = 0; i < 8; i++) {
+      const failed = await post(setup.url, "register", {
+        username: "attempt_" + i,
+        password: goodPassword,
+        inviteCode: "x".repeat(44),
+      });
+      assert.equal(failed.status, 403);
+    }
+    const limited = await post(setup.url, "register", {
+      username: "valid_invite",
+      password: goodPassword,
+      inviteCode: signupCode,
+    });
+    assert.equal(limited.status, 429);
+    assert.equal(
+      (
+        await post(setup.url, "login", {
+          username: "valid_invite",
+          password: goodPassword,
+        })
+      ).status,
+      401,
+    );
   },
 );

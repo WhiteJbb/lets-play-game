@@ -59,9 +59,8 @@ function Home({
 }) {
   const [id, set] = useState<Id>("yacht");
   const [kind, filter] = useState("전체");
-  const [joining, join] = useState(
-    !!new URLSearchParams(location.search).get("room"),
-  );
+  const [joinRequested, join] = useState(!!invite());
+  const joining = !username || joinRequested;
   const [name, nick] = useState(localStorage.getItem("hanpan.name") ?? "");
   const [code, edit] = useState(invite() ?? "");
   const g = catalog[id];
@@ -89,7 +88,7 @@ function Home({
           <h1>
             오늘, <em>한판</em> 할래?
           </h1>
-          <p>방 하나 만들고 링크만 보내면 준비 끝!</p>
+          <p>초대 링크나 방 코드로 친구들과 바로 한판!</p>
         </div>
         <HeroArt />
       </section>
@@ -139,15 +138,17 @@ function Home({
           </div>
         </section>
         <aside className="panel entry" id="entry">
-          <div className="tabs">
-            <button aria-pressed={!joining} onClick={() => join(false)}>
-              <Gamepad2 size={18} />방 만들기
-            </button>
-            <button aria-pressed={joining} onClick={() => join(true)}>
-              <DoorOpen size={17} />
-              참여하기
-            </button>
-          </div>
+          {username && (
+            <div className="tabs">
+              <button aria-pressed={!joining} onClick={() => join(false)}>
+                <Gamepad2 size={18} />방 만들기
+              </button>
+              <button aria-pressed={joining} onClick={() => join(true)}>
+                <DoorOpen size={17} />
+                참여하기
+              </button>
+            </div>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -158,7 +159,13 @@ function Home({
               {joining ? (
                 <>
                   <h2>친구 방에 참여</h2>
-                  <p>친구에게 받은 6자리 코드를 입력해요.</p>
+                  <p>친구에게 받은 6자리 방 코드를 입력해요.</p>
+                  {!username && (
+                    <p>
+                      게스트는 참여만 할 수 있어요. 방 만들기는 로그인 후에
+                      가능해요.
+                    </p>
+                  )}
                 </>
               ) : (
                 <>
@@ -343,7 +350,11 @@ function Room({
             : "게임 시작"}
     </button>
   ) : (
-    <p>방장이 시작할 때까지 기다려 주세요.</p>
+    <p>
+      {players[s.host]?.online
+        ? "방장이 시작할 때까지 기다려 주세요."
+        : "방장이 돌아오면 시작할 수 있어요."}
+    </p>
   );
   return (
     <>
@@ -357,8 +368,8 @@ function Room({
       </div>
       {missing && (
         <div className="warn">
-          연결이 끊긴 친구의 자리는 2분간 유지돼요. 복귀하지 않으면 대기실로
-          돌아가요.
+          연결이 끊긴 친구의 자리는 2분간 유지돼요. 복귀하지 않으면 진행 중인
+          판은 끝나요. 방을 운영할 계정이 남지 않으면 방이 닫혀요.
         </div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}

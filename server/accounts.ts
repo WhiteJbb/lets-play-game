@@ -8,6 +8,9 @@ import type { Database } from "./database.ts";
 
 const sessionMs = 14 * 24 * 60 * 60 * 1000;
 const usernamePattern = /^[A-Za-z0-9_]{3,20}$/;
+const validInvite = (code: string) =>
+  code.length >= 32 && code.length <= 128 && !/[^A-Za-z0-9_-]/.test(code);
+const inviteHash = (code: string) => createHash("sha256").update(code).digest();
 const windowMs = 10 * 60 * 1000;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const digest = (token: string) =>
@@ -50,8 +53,17 @@ function attempts() {
   };
 }
 
-export function accounts(app: Express, db: Database, allowInsecure: boolean) {
+export function accounts(
+  app: Express,
+  db: Database,
+  allowInsecure: boolean,
+  signupInviteCode?: string,
+) {
   const limiter = attempts();
+  const inviteDigest =
+    signupInviteCode && validInvite(signupInviteCode)
+      ? inviteHash(signupInviteCode)
+      : undefined;
 
   let hashing = 0;
   const revokeListeners = new Set<(key: string) => void>();
@@ -108,17 +120,15 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
     const user = db.getSession(sessionKey(req));
     res.json({
       enabled: enabled(req),
+      registrationOpen: !!inviteDigest && enabled(req),
       profile: user ? db.profile(user) : null,
     } satisfies AccountResponse);
   });
   const sameOrigin: RequestHandler = (req, res, next) => {
     if (!enabled(req)) {
-      res
-        .status(403)
-        .json({
-          error:
-            "계정은 HTTPS 또는 이 컴퓨터의 localhost에서 사용할 수 있어요.",
-        });
+      res.status(403).json({
+        error: "계정은 HTTPS 또는 이 컴퓨터의 localhost에서 사용할 수 있어요.",
+      });
       return;
     }
     if (
@@ -137,7 +147,42 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
         res.status(415).json({ error: "입력 형식이 올바르지 않아요." });
         return;
       }
-      const { username: raw, password } = req.body ?? {};
+      const tooFast = () =>
+        res
+          .status(429)
+          .set("Retry-After", "600")
+          .json({ error: "시도 횟수가 많아요. 잠시 후 다시 시도해 주세요." });
+      const ip = req.ip ?? "unknown";
+      if (register && !limiter.hit("r:" + ip, 8)) {
+        tooFast();
+        return;
+      }
+      const { username: raw, password, inviteCode } = req.body ?? {};
+      if (register) {
+        if (!inviteDigest) {
+          res
+            .status(403)
+            .json({
+              error: "지금은 회원가입이 닫혀 있어요. 운영자에게 문의해 주세요.",
+            });
+          return;
+        }
+        const supplied =
+          typeof inviteCode === "string" ? inviteCode.trim() : "";
+        if (
+          !validInvite(supplied) ||
+          !timingSafeEqual(inviteDigest, inviteHash(supplied))
+        ) {
+          res
+            .status(403)
+            .json({
+              error: supplied
+                ? "가입 초대 코드가 맞지 않아요."
+                : "가입 초대 코드를 입력해 주세요.",
+            });
+          return;
+        }
+      }
       const typed = typeof raw === "string" ? raw.trim() : "";
       const username = typed.toLowerCase();
       if (
@@ -147,36 +192,23 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
         Buffer.byteLength(password) > 128 ||
         /\p{Cs}/u.test(password)
       ) {
-        res
-          .status(400)
-          .json({
-            error:
-              "아이디는 영문·숫자·밑줄 3~20자, 비밀번호는 12자 이상(최대 128바이트)으로 입력해 주세요.",
-          });
+        res.status(400).json({
+          error:
+            "아이디는 영문·숫자·밑줄 3~20자, 비밀번호는 12자 이상(최대 128바이트)으로 입력해 주세요.",
+        });
         return;
       }
-      const tooFast = () =>
-        res
-          .status(429)
-          .set("Retry-After", "600")
-          .json({ error: "시도 횟수가 많아요. 잠시 후 다시 시도해 주세요." });
       if (
-        !limiter.hit(
-          (register ? "r:" : "l:") + (req.ip ?? "unknown"),
-          register ? 8 : 30,
-        ) ||
-        (!register && !limiter.hit("user:" + username, 8))
+        !register &&
+        (!limiter.hit("l:" + ip, 30) || !limiter.hit("user:" + username, 8))
       ) {
         tooFast();
         return;
       }
       if (hashing >= 2) {
-        res
-          .status(503)
-          .set("Retry-After", "2")
-          .json({
-            error: "로그인 요청을 처리 중이에요. 잠시 후 다시 시도해 주세요.",
-          });
+        res.status(503).set("Retry-After", "2").json({
+          error: "로그인 요청을 처리 중이에요. 잠시 후 다시 시도해 주세요.",
+        });
         return;
       }
       hashing++;
@@ -229,12 +261,11 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
           path: "/",
           maxAge: sessionMs,
         });
-        res
-          .status(register ? 201 : 200)
-          .json({
-            enabled: true,
-            profile: db.profile(user),
-          } satisfies AccountResponse);
+        res.status(register ? 201 : 200).json({
+          enabled: true,
+          registrationOpen: !!inviteDigest,
+          profile: db.profile(user),
+        } satisfies AccountResponse);
       } finally {
         hashing--;
       }
@@ -252,7 +283,11 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
       sameSite: "strict",
       path: "/",
     });
-    res.json({ enabled: true, profile: null } satisfies AccountResponse);
+    res.json({
+      enabled: true,
+      registrationOpen: !!inviteDigest,
+      profile: null,
+    } satisfies AccountResponse);
   });
   api.use((_req, res) => res.status(404).json({ error: "잘못된 요청이에요." }));
   const safeError: ErrorRequestHandler = (error, _req, res, _next) => {
@@ -265,11 +300,9 @@ export function accounts(app: Express, db: Database, allowInsecure: boolean) {
     }
     // Don't log request bodies, cookies, database values, or parser error objects.
     console.error("한판: 계정 요청 처리 실패");
-    res
-      .status(500)
-      .json({
-        error: "계정 서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
-      });
+    res.status(500).json({
+      error: "계정 서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.",
+    });
   };
   api.use(safeError);
   app.use("/api", api);
