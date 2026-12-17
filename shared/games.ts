@@ -1,3 +1,4 @@
+import type { FriendCommand, FriendList } from "./friends.ts";
 import type { Outcome } from "./account.ts";
 
 export const catalog = {
@@ -209,7 +210,11 @@ export type Request = {
     | "choose"
     | "move"
     | "remove"
-    | "sync";
+    | "sync"
+    | "friends"
+    | "acceptInvite";
+  friend?: FriendCommand;
+  invitation?: string;
   code?: string;
   name?: string;
   token?: string;
@@ -228,6 +233,7 @@ export interface Up {
   request: (req: Request, ack: (reply: Reply) => void) => void;
 }
 export interface Down {
+  friends: (list: FriendList | null) => void;
   state: (snapshot: Snapshot) => void;
   gone: (reason: string) => void;
   reauth: (reason: string) => void;

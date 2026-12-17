@@ -1,0 +1,325 @@
+.friendTrigger {
+  font-size: 13px;
+  flex: none;
+  min-height: 40px;
+  padding: 6px 5px;
+  gap: 6px;
+  color: var(--berry-dark, var(--green));
+  position: relative;
+}
+.friendTrigger b,
+.friendTrigger i {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: #792d3d;
+  color: #fff9e9;
+  font-style: normal;
+  font-size: 11px;
+  border-radius: 99px;
+}
+.friendTrigger i {
+  background: #355940;
+}
+.friendBook,
+.friendToast {
+  --wine: var(--berry, #762d3d);
+  background: var(--paper);
+  color: var(--ink);
+  width: min(438px, calc(100vw - 24px));
+  border: 1px solid #af9878;
+  border-radius: 7px;
+  padding: 0;
+  box-shadow: 0 12px 44px #1d140d38;
+  font-size: 14px;
+}
+.friendBook {
+  max-height: min(80dvh, 730px);
+  overscroll-behavior: contain;
+  max-width: none;
+  scrollbar-width: thin;
+}
+.friendBook::backdrop {
+  background: #160f0acf;
+}
+body:has(.friendBook[open]) {
+  overflow: hidden;
+}
+.friendTitle {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px 13px 22px;
+  color: #fcebd1;
+  background: #51222c;
+}
+.friendTitle h2 {
+  font-family: "Table Five Display", "Noto Serif CJK KR", Batang, serif;
+  flex: none;
+}
+.friendTitle span {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.friendTitle button {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: auto;
+}
+.friendBody {
+  padding: 0 22px 22px;
+}
+.friendBody h3 {
+  font-size: 15px;
+  margin: 22px 0 10px;
+}
+.friendBody h3 span,
+.friendBody > p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.friendBody .friendError {
+  color: #9e3424;
+  font-weight: 700;
+  margin-top: 12px;
+}
+.friendRow,
+.friendBook form,
+.friendOffer form,
+.friendOfferTitle,
+.friendFoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.friendBook form input,
+.friendOffer form input {
+  min-width: 0;
+  font-size: 16px;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #c5b494;
+  border-radius: 3px;
+  background: #fffbf4;
+}
+.friendBody button,
+.friendToast button {
+  flex: none;
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+.friendBody .friendAction,
+.friendToast .friendAction {
+  background: var(--wine);
+  color: #fff5df;
+  padding: 8px 13px;
+}
+.friendBody button:hover:not(:disabled),
+.friendToast button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #b5976b;
+}
+.friendBody button:disabled,
+.friendToast button:disabled {
+  opacity: 0.65;
+}
+.friendRow {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.friendRow > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.friendRow strong {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+.friendRow small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.friendRow small::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  display: inline-block;
+  background: #a39a8c;
+}
+.friendRow .friendOnline {
+  color: #32533a;
+}
+.friendRow .friendOnline::before {
+  background: #468454;
+}
+.friendDanger {
+  color: #a23227;
+}
+.friendToast {
+  z-index: 4;
+  position: fixed;
+  right: max(18px, (100% - 1220px)/2);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(365px, calc(100vw - 24px));
+}
+.friendToast > button {
+  margin: 0 auto 6px;
+}
+.friendOffer {
+  background: #f5ebd7;
+  padding: 14px 16px 3px;
+  border-top: 3px solid var(--wine);
+}
+.friendBody .friendOffer {
+  margin-top: 14px;
+}
+.friendOfferTitle {
+  margin-bottom: 10px;
+}
+.friendOfferTitle small {
+  font:
+    700 10px/1.2 Georgia,
+    serif;
+  letter-spacing: 0.12em;
+  color: var(--wine);
+}
+.friendOfferTitle {
+  border-bottom: 1px dashed #b79c76;
+  padding-bottom: 10px;
+  gap: 12px;
+}
+.friendOfferTitle p {
+  line-height: 1.5;
+  margin-top: 2px;
+}
+.friendSeal,
+.friendChip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  background: var(--wine);
+  color: #ffedc9;
+  outline: 1px solid #dcb28a;
+  outline-offset: -4px;
+  font:
+    700 16px/1 Georgia,
+    serif;
+}
+.friendSeal {
+  transform: rotate(-9deg);
+  box-shadow: 0 2px #51222c;
+}
+.friendChip {
+  background: #273d2f;
+  width: 32px;
+  height: 32px;
+  color: #f6dfba;
+}
+.friendEntry {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.friendEntry > div {
+  min-width: 0;
+}
+.friendTitle h2 {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .friendTitle {
+    gap: 8px;
+    padding-inline: 13px 9px;
+  }
+  .friendTitle h2 {
+    font-size: 18px;
+  }
+  .friendEntry {
+    gap: 6px;
+  }
+}
+.friendFoot {
+  color: var(--muted);
+  font-size: 12px;
+  justify-content: space-between;
+}
+@media (max-width: 580px) {
+  header:has(.friendTrigger) .connection {
+    font-size: 0;
+    gap: 0;
+  }
+  .friendTrigger {
+    padding-inline: 4px;
+    min-height: 36px;
+    gap: 4px;
+  }
+  .friendToast {
+    right: 12px;
+  }
+  .friendBody {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 450px) {
+  .friendTrigger > svg {
+    display: none;
+  }
+  .friendRow {
+    gap: 3px;
+  }
+  .friendBody button,
+  .friendToast button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 380px) {
+  header:has(.friendTrigger) {
+    gap: 5px;
+  }
+  header:has(.friendTrigger) .accountButton svg {
+    display: none;
+  }
+  header:has(.friendTrigger) .clubBrand strong {
+    font-size: 13px;
+  }
+  .friendTrigger > span {
+    white-space: nowrap;
+  }
+  .friendBook .friendAction svg {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  header:has(.friendTrigger) .clubBrand {
+    gap: 4px;
+  }
+  header:has(.friendTrigger) .clubBrand strong {
+    font-size: 11px;
+  }
+  header:has(.friendTrigger) .accountButton {
+    padding-inline: 5px;
+  }
+  header:has(.friendTrigger) .connection:before {
+    display: none;
+  }
+  .friendTrigger {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+}

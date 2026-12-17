@@ -17,6 +17,7 @@ type Send = (m: Request) => void;
 const Room = lazy(() =>
   import("./room.tsx").then((m) => ({ default: m.Room })),
 );
+const Friends = lazy(() => import("./friends.tsx"));
 const AccountDialog = lazy(() =>
   import("./account.tsx").then((m) => ({ default: m.AccountDialog })),
 );
@@ -208,7 +209,7 @@ function Home({
   );
 }
 function App() {
-  const { state, online, busy, error, request } = useSession();
+  const { state, online, busy, error, request, friends } = useSession();
   const locked = !online || busy;
   const account = useAccount();
   const [accountOpen, setAccountOpen] = useState(false);
@@ -225,6 +226,18 @@ function App() {
         <span className={"connection " + (!online ? "offline" : "")}>
           {online ? "서버 연결됨" : "서버 연결 중…"}
         </span>
+        {friends && friends.username === profile?.username && (
+          <Suspense fallback={null}>
+            <Friends
+              key={friends.username}
+              list={friends}
+              room={state}
+              send={request}
+              locked={locked}
+              error={error}
+            />
+          </Suspense>
+        )}
         {(!state || profile) && (
           <button
             className="accountButton"

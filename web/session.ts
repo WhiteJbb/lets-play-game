@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { FriendList } from "../shared/friends.ts";
 import type { Socket } from "socket.io-client";
 import type { Request, Snapshot, Reply, Up, Down } from "../shared/games.ts";
 
@@ -22,6 +23,7 @@ export const invite = () =>
 export const renewRoomSession = () => socket?.disconnect().connect();
 export function useSession() {
   const [state, setState] = useState<LiveSnapshot>();
+  const [friends, setFriends] = useState<FriendList>();
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -88,6 +90,10 @@ export function useSession() {
                 s.code,
             );
           });
+          live.on("friends", (list) => {
+            setFriends(list ?? undefined);
+            if (!list) window.dispatchEvent(new Event("table:session-ended"));
+          });
           live.on("gone", (reason) => clear(reason));
           live.on("reauth", reauth);
           live.on("connect", () => {
@@ -110,6 +116,7 @@ export function useSession() {
           live.on("disconnect", () => {
             first = true;
             setOnline(false);
+            setFriends(undefined);
             setBusy(false);
           });
           live.connect();
@@ -125,5 +132,5 @@ export function useSession() {
       current?.off().close();
     };
   }, []);
-  return { state, online, busy, error, request };
+  return { state, online, busy, error, request, friends };
 }

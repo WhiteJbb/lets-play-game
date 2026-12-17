@@ -1,0 +1,120 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+
+async function register(page: Page, username: string) {
+  await page.goto("/");
+  await button(page, "로그인").click();
+  await button(page, "회원가입").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("아이디").fill(username);
+  await dialog.getByLabel("비밀번호").fill("local test user passphrase");
+  await dialog
+    .getByLabel("가입 초대 코드")
+    .fill(process.env.HANPAN_TEST_INVITE!);
+  await button(page, "가입하고 시작하기").click();
+  await expect(dialog.getByRole("heading", { name: "내 전적" })).toBeVisible();
+  await button(page, "계정 창 닫기").click();
+  await expect(button(page, "친구")).toBeVisible();
+}
+
+test("a desktop host invites an online mobile friend without any code or auto-join", async ({
+  browser,
+  page,
+}, info) => {
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 780 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const errors: string[] = [];
+  for (const p of [page, phone])
+    p.on("pageerror", (e) => errors.push(e.message));
+  const tag = Date.now().toString(36);
+  const host = "host_" + tag,
+    guest = "pal_" + tag;
+  try {
+    await register(page, host);
+    await register(phone, guest);
+    await button(page, "친구").click();
+    await page.getByLabel("친구 아이디").fill("@" + guest.toUpperCase());
+    await button(page, "요청 보내기").click();
+    await expect(page.getByText("보낸 친구 요청")).toBeVisible();
+    await button(phone, "친구").click();
+    await expect(phone.getByText("받은 친구 요청")).toBeVisible();
+    await expect(phone.getByText("온라인", { exact: true })).toHaveCount(0);
+    await button(phone, "수락").click();
+    await expect(phone.getByText("온라인", { exact: true })).toBeVisible();
+    await expect(page.getByText("온라인", { exact: true })).toBeVisible();
+    await phone.screenshot({ path: info.outputPath("phone-friends.png") });
+    for (const p of [page, phone]) await button(p, "친구 창 닫기").click();
+
+    await page.getByLabel("닉네임").fill("모카");
+    await button(page, "방 만들고 초대하기").click();
+    await button(page, "친구 초대").click();
+    await button(page, "초대하기").click();
+    await expect(button(page, "초대 보냄")).toBeDisabled();
+    await page.screenshot({ path: info.outputPath("host-sent.png") });
+    await button(page, "친구 창 닫기").click();
+
+    await expect(
+      phone.getByRole("region", { name: "받은 게임 초대" }),
+    ).toContainText("@" + host);
+    expect(new URL(phone.url()).search).toBe("");
+    await expect(phone.locator(".roomTitle")).toHaveCount(0);
+    expect(
+      await phone.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await phone.getByLabel("초대 입장 닉네임").fill("모카");
+    await button(phone, "수락하고 입장").click();
+    await expect(phone.getByRole("alert")).toContainText(
+      "이미 사용 중인 닉네임",
+    );
+    await phone.getByLabel("초대 입장 닉네임").fill("라떼");
+    await phone.reload();
+    await expect(
+      phone.getByRole("region", { name: "받은 게임 초대" }),
+    ).toBeVisible();
+    await phone.getByLabel("초대 입장 닉네임").fill("라떼");
+    await phone.screenshot({ path: info.outputPath("phone-invite.png") });
+    await button(phone, "수락하고 입장").click();
+    await expect(phone.locator(".roomTitle")).toBeVisible();
+    await expect(phone).toHaveURL(page.url());
+    await expect(page.locator(".roster")).toContainText("라떼");
+    await expect(page.locator(".roster")).not.toContainText(guest);
+    await expect(
+      phone.getByRole("region", { name: "받은 게임 초대" }),
+    ).toHaveCount(0);
+    await phone.reload();
+    await expect(phone.locator(".roomTitle")).toBeVisible();
+    await expect(button(page, "게임 시작")).toBeEnabled();
+    await button(page, "게임 시작").click();
+    await expect(phone.locator(".felt")).toBeVisible();
+    await expect(
+      phone.getByRole("button", { name: "친구 초대", exact: true }),
+    ).toHaveCount(0);
+    await phone.close();
+    await button(page, "친구").click();
+    await expect(page.getByText("오프라인", { exact: true })).toBeVisible();
+    await button(page, guest + " 친구 삭제").click();
+    await button(page, "삭제 확인").click();
+    await expect(page.getByText("@" + guest, { exact: true })).toHaveCount(0);
+    expect(errors).toEqual([]);
+  } finally {
+    if (!phone.isClosed()) await phone.close();
+  }
+});
+
+test("guest lobby does not load social features or offer friend controls", async ({
+  page,
+}) => {
+  const chunks: string[] = [];
+  page.on("request", (r) => chunks.push(r.url()));
+  await page.goto("/");
+  await expect(page.getByText("서버 연결됨", { exact: true })).toBeVisible();
+  await expect(button(page, "친구")).toHaveCount(0);
+  expect(chunks.filter((url) => /\/assets\/friends-/.test(url))).toEqual([]);
+});

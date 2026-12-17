@@ -27,8 +27,19 @@ export function useAccount() {
       if (document.visibilityState === "visible") void refresh();
     };
     document.addEventListener("visibilitychange", refreshVisible);
-    return () =>
+    // Other tabs share the HTTP-only cookie, not the socket handshake.
+    const changed = (e: StorageEvent) => {
+      if (e.key !== "table:account-change") return;
+      renewRoomSession();
+      void refresh();
+    };
+    window.addEventListener("table:session-ended", refresh);
+    window.addEventListener("storage", changed);
+    return () => {
       document.removeEventListener("visibilitychange", refreshVisible);
+      window.removeEventListener("table:session-ended", refresh);
+      window.removeEventListener("storage", changed);
+    };
   }, [refresh]);
 
   async function update(
@@ -59,6 +70,7 @@ export function useAccount() {
       revision.current++;
       setData(response);
       renewRoomSession();
+      localStorage.setItem("table:account-change", String(Date.now()));
     } catch {
       setError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
     } finally {

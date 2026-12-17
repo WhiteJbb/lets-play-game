@@ -169,7 +169,7 @@ test(
     // Restore the old v1 shape, with an existing user's account and result.
     const before = new DatabaseSync(path);
     before.exec(
-      "DROP INDEX users_single_admin; ALTER TABLE users DROP COLUMN role; PRAGMA user_version = 1;",
+      "DROP TABLE friendships; DROP INDEX users_single_admin; ALTER TABLE users DROP COLUMN role; PRAGMA user_version = 1;",
     );
     before.close();
     const conflict = bootstrap(path, undefined, different);

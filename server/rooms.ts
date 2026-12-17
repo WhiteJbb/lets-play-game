@@ -3,6 +3,7 @@ import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request, Reply, Up, Down } from "../shared/games.ts";
+import { friendService } from "./friends.ts";
 import { start } from "./engine.ts";
 import type { Game } from "./core.ts";
 import type { Accounts } from "./accounts.ts";
@@ -16,7 +17,8 @@ interface Player {
   userId?: number;
   sessionKey?: string;
 }
-interface Room {
+export type Seat = { r: Room; p: Player };
+export interface Room {
   code: string;
   game: Id;
   rev: number;
@@ -39,11 +41,15 @@ export function rooms(
   {
     auth,
     record,
+    contacts,
     grace = 120000,
+    invitationMs,
   }: {
     auth: Accounts;
+    contacts: Database["friends"];
     record: Database["record"];
     grace?: number;
+    invitationMs?: number;
   },
 ) {
   const io = new Server<Up, Down>(server, {
@@ -54,6 +60,7 @@ export function rooms(
       cb(null, !origin || origin === auth.origin(req));
     },
   });
+  const friends = friendService(auth, contacts, invitationMs);
   const list = new Map<string, Room>();
   const pending = new Map<string, { record: MatchRecord; room: Room }>();
   const persist = (result: MatchRecord) => {
@@ -84,6 +91,7 @@ export function rooms(
     }
   };
   const send = (r: Room) => {
+    if (!r.board || r.boardVersion === r.rev) friends.roomChanged(r);
     const players = r.players.map((p) => ({
       name: p.name,
       online: !!p.socket,
@@ -130,6 +138,7 @@ export function rooms(
         guest.socket = undefined;
       }
       r.players = [];
+      friends.roomChanged(r);
       return;
     }
     r.notice =
@@ -153,6 +162,11 @@ export function rooms(
     send(r);
   };
   const unsubscribe = auth.onRevoke((key) => {
+    try {
+      friends.forget(key);
+    } catch {
+      console.error("TABLE NO. 5: 접속 상태 정리 실패");
+    }
     for (const r of list.values())
       for (const p of r.players) if (key === p.sessionKey) revoke(r, p);
   });
@@ -174,6 +188,11 @@ export function rooms(
         }
       if (time >= retryAt) {
         retryAt = time + 5000;
+        try {
+          friends.sweep();
+        } catch {
+          console.error("TABLE NO. 5: 친구 목록 정리 실패");
+        }
         for (const [id, item] of pending) {
           if (!persist(item.record)) break;
           pending.delete(id);
@@ -187,8 +206,13 @@ export function rooms(
     Math.min(5000, grace),
   ).unref();
   io.on("connection", (socket) => {
-    let seat: { r: Room; p: Player } | undefined;
+    let seat: Seat | undefined;
     const key = auth.sessionKey(socket.request);
+    try {
+      friends.connect(socket, key);
+    } catch {
+      console.error("TABLE NO. 5: 친구 목록을 불러오지 못했어요.");
+    }
     const enter = (r: Room, p: Player) => {
       if (p.socket && p.socket !== socket.id) {
         const old = io.sockets.sockets.get(p.socket);
@@ -213,6 +237,13 @@ export function rooms(
         seat = undefined;
         return fail("다시 로그인해 주세요.");
       }
+      if (m.kind === "friends") {
+        if (!user) return fail("로그인 후 이용해 주세요.");
+        const error = friends.command(user, m.friend, seat);
+        return error ? fail(error) : {};
+      }
+      if (m.kind === "acceptInvite" && (!user || seat))
+        return fail("로그인 후 로비에서 초대를 수락해 주세요.");
       if (!seat) {
         if (m.kind === "resume") {
           const r = list.get(m.code ?? ""),
@@ -227,7 +258,11 @@ export function rooms(
             };
           return enter(r, p);
         }
-        if (m.kind !== "create" && m.kind !== "join")
+        if (
+          m.kind !== "create" &&
+          m.kind !== "join" &&
+          m.kind !== "acceptInvite"
+        )
           return fail("먼저 입장해 주세요.");
         if (m.kind === "create" && !user)
           return fail("로그인한 계정만 방을 만들 수 있어요.");
@@ -250,8 +285,17 @@ export function rooms(
           list.set(code, r);
           return enter(r, p);
         }
-        const r = list.get(m.code ?? "");
-        if (!r) return fail("방을 찾지 못했어요. 코드를 확인해 주세요.");
+        const invited = m.kind === "acceptInvite";
+        const r =
+          invited && user
+            ? friends.invitedRoom(user, m.invitation)
+            : list.get(m.code ?? "");
+        if (!r || list.get(r.code) !== r)
+          return fail(
+            invited
+              ? friends.invalid
+              : "방을 찾지 못했어요. 코드를 확인해 주세요.",
+          );
         if (r.board)
           return fail("게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.");
         if (r.players.some((t) => t.name === name))

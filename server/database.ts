@@ -1,5 +1,6 @@
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname } from "node:path";
+import { friendStore, friendSchema } from "./friend-store.ts";
 import { DatabaseSync } from "node:sqlite";
 import type { Counts, Outcome, Profile, Role } from "../shared/account.ts";
 import type { Id } from "../shared/games.ts";
@@ -38,6 +39,7 @@ const revisions = [
     CHECK(role IN ('player', 'admin'));
   CREATE UNIQUE INDEX users_single_admin ON users(role) WHERE role = 'admin';
 `,
+  friendSchema,
 ];
 
 export type MatchRecord = {
@@ -129,6 +131,7 @@ export function openDatabase(path: string) {
   const empty = (): Counts => ({ win: 0, draw: 0, loss: 0 });
 
   return {
+    friends: friendStore(db),
     adminStatus,
     bootstrapAdmin(username: string, password: string): BootstrapResult {
       return transaction(() => {

@@ -7,6 +7,7 @@ import { rooms } from "./rooms.ts";
 export function createApp(
   options: {
     grace?: number;
+    invitationMs?: number;
     dbPath?: string;
     trustProxy?: string;
     allowInsecure?: boolean;
@@ -30,8 +31,10 @@ export function createApp(
   );
   const { stop } = rooms(server, {
     grace: options.grace,
+    invitationMs: options.invitationMs,
     auth,
     record: db.record,
+    contacts: db.friends,
   });
   const maintenance = setInterval(() => {
     try {
