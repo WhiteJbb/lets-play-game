@@ -17,6 +17,7 @@ import {
   type WorldPlan,
   type WorldPresentation,
 } from "./night-market-timing.ts";
+import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
 import worldLand from "./media/market/ne-110m-land.json";
 
 export type SceneState = {
@@ -76,6 +77,7 @@ type Tile = {
   borders: T.Mesh[];
   bulbs: T.Mesh[];
   model: T.Group | null;
+  print?: T.Mesh<T.PlaneGeometry, T.MeshBasicMaterial>;
   owner: number;
   level: number;
   tween?: {
@@ -413,12 +415,6 @@ export function newNightWorld(
   const plate = physically("#26374a");
   const empty = physically("#172739");
   const plotL = physically("#30405d");
-  const plaque = new T.PlaneGeometry(1.86, 0.322).rotateX(-Math.PI / 2);
-  const tilePlaque = new T.MeshBasicMaterial({
-    color: "#132439",
-    transparent: true,
-    opacity: 0.82,
-  });
   const contourGeo = (() => {
     const q = [
       [-0.64, -0.22],
@@ -494,11 +490,6 @@ export function newNightWorld(
     physically("#152645"),
     specials.map((p) => offset(p, 0, 0.122, 0)),
   );
-  instanced(
-    plaque,
-    tilePlaque,
-    anchors.map((p) => offset(p, 0, 0.181, 0.467)),
-  );
   for (const [pts, m] of [
     [cities, physically("#53637a")],
     [specials, physically("#6280a2")],
@@ -553,6 +544,22 @@ export function newNightWorld(
     water: "cruise",
     auction: "auction",
   } as const;
+  // One texture for every small board print. A level-zero deed lights its
+  // original sheet; only real buildings replace it after construction.
+  let cityTexture: T.Texture | undefined;
+  if (cityTilesAtlas) {
+    cityTexture = new T.TextureLoader().load(cityTilesAtlas, () => {
+      if (sourcesOff) return;
+      dirty = true;
+      canvas.dataset.cityPrints = String(tiles.filter((tile) => !!tile.print).length);
+    });
+    cityTexture.colorSpace = T.SRGBColorSpace;
+    cityTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  }
+  const printMaterial = (ink: string) => new T.MeshBasicMaterial({
+    color: ink, map: cityTexture, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -1,
+  });
+  const freePrint = printMaterial("#9eb5cb"), ownedPrint = printMaterial("#fff1da");
   for (const sp of nightSpaces) {
     const spot = tileAt(sp),
       obj = new T.Group();
@@ -582,6 +589,20 @@ export function newNightWorld(
       -0.118,
     );
     badge.visible = false;
+    let print: Tile["print"];
+    const cell = cityPrintCell(sp.id);
+    if (cityTexture && cell) {
+      const paper = new T.PlaneGeometry(1.82, 1.01).rotateX(-Math.PI / 2);
+      const uv = paper.attributes.uv;
+      const pad = 0.009; // Trim just the cell edge; native atlas rows start at the top.
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (cell.col + pad + uv.getX(i) * (1 - 2 * pad)) / 5,
+          (3 - cell.row + pad + uv.getY(i) * (1 - 2 * pad)) / 4);
+      }
+      print = new T.Mesh(paper, freePrint);
+      print.position.set(0, 0.154, -0.102);
+      obj.add(print);
+    }
     if (sp.kind === "city") {
       const p = cityPin.get(sp.id)!;
       const mk = new T.Group();
@@ -662,6 +683,7 @@ export function newNightWorld(
       borders,
       bulbs,
       model: null,
+      print,
       owner: -1,
       level: -1,
     });
@@ -1295,6 +1317,10 @@ export function newNightWorld(
         o = title?.owner ?? -1,
         l = title?.level ?? -1;
       const fresh = plot.owner !== o || plot.level !== l;
+      if (plot.print) {
+        plot.print.visible = l <= 0;
+        plot.print.material = o < 0 ? freePrint : ownedPrint;
+      }
       if (fresh) {
         renderer.shadowMap.needsUpdate = true;
         if (plot.tween?.older) {
@@ -1418,6 +1444,9 @@ export function newNightWorld(
       });
       for (const m of [...models, neutral])
         for (const slot of Object.values(m)) mats.add(slot);
+      mats.add(freePrint);
+      mats.add(ownedPrint);
+      if (cityTexture) textures.add(cityTexture);
       geometry.forEach((g) => g.dispose());
       mats.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());

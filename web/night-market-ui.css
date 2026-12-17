@@ -1206,3 +1206,252 @@ dialog.nightSheet.shellSheet {
     max-width: 108px;
   }
 }
+
+/* Paper cash, readable action on the board, and full-size city deeds. */
+@media (min-width: 900px) {
+  .nightSeatDock {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, .84fr);
+  }
+  .nightWallet {
+    grid-template-columns: clamp(142px, 23%, 175px) minmax(0, 1fr);
+  }
+  .nightWalletOpen .nightNoteStacks {
+    grid-template-columns: repeat(5, minmax(0, 116px));
+    justify-content: space-between;
+    gap: 5px;
+  }
+  .nightWalletOpen .nightNotePile { aspect-ratio: 1.91; }
+  .nightWalletOpen .nightNoteWell { padding: 0 1px; gap: 4px; }
+  .nightWalletOpen .nightNotePrint b { font-size: clamp(13px, 1.16vw, 17px); }
+  .nightWalletOpen .nightNoteCount b { font-size: 13px; }
+}
+dialog.nightSheet.shellSheet:has(.nightWalletHeadline) {
+  width: min(920px, calc(100% - 20px));
+}
+.nightMoneyNote {
+  width: clamp(58px, 6vw, 88px);
+  height: auto;
+  aspect-ratio: 1.92;
+}
+.nightMoneyTicket { font-size: 13px; font-weight: 830; }
+.nightCenterRoll {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: min(338px, calc(100% - 28px));
+  min-height: 71px;
+  padding: 9px 15px;
+  color: #312516;
+  text-align: left;
+  border: 1px solid #ffdcab;
+  border-radius: 8px;
+  background: #f0c982;
+  box-shadow: 0 5px 0 #775332, 0 12px 28px #07121de0;
+}
+.nightCenterRoll:hover:not(:disabled) { background: #ffe1a8; }
+.nightCenterRoll:focus-visible { outline: 3px solid #f9f2dc; outline-offset: 4px; }
+.nightCenterRoll:disabled {
+  box-shadow: none;
+  background: #d4bf9b;
+  cursor: progress;
+}
+.nightCenterRoll small {
+  display: block;
+  font-size: 12px;
+  font-weight: 780;
+}
+.nightCenterRoll strong {
+  display: block;
+  font-size: clamp(17px, 2vw, 25px);
+  font-weight: 860;
+  letter-spacing: -.035em;
+  line-height: 1.16;
+}
+.nightCenterRollDice { display: flex; gap: 4px; padding-inline-start: 3px; }
+.nightCenterRollDice i {
+  display: block;
+  width: 26px;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  border: 1px solid #a57c52;
+  background:
+    radial-gradient(circle at 26% 26%, #31251a 0 11%, transparent 13%),
+    radial-gradient(circle at 50% 50%, #31251a 0 11%, transparent 13%),
+    radial-gradient(circle at 74% 74%, #31251a 0 11%, transparent 13%),
+    #fff1d6;
+  transform: rotate(-11deg);
+  box-shadow: 0 2px 0 #a4784d;
+}
+.nightCenterRollDice i + i { transform: rotate(9deg); }
+.nightCenterDeed > .nightPrintedMark { width: 40px; }
+.nightPrintedMark {
+  display: inline-grid;
+  flex: none;
+  width: 1.38em;
+  aspect-ratio: 1;
+  place-items: center;
+  background-image: var(--mark-image);
+  background-size: 400% 200%;
+  background-position: var(--mark-x) var(--mark-y);
+  background-repeat: no-repeat;
+}
+dialog.nightCitySheet.shellSheet {
+  width: min(666px, calc(100% - 24px));
+  max-height: calc(100dvh - 22px);
+  background: #111d2b;
+  border-color: #bc9862;
+}
+.nightCitySheet::backdrop { background: #06101ab8; }
+.nightCitySheet .nightSheetCard { padding: clamp(11px, 2vw, 19px); }
+.nightCitySheet h2 {
+  color: #fff2d8;
+  font: 760 clamp(22px, 3vw, 31px)/1.13 var(--type-print, serif);
+  margin: 0;
+}
+/* The document title receives focus for announcement, but is not a control. */
+.nightCitySheet h2:focus { outline: none; }
+.nightCityDeed {
+  display: grid;
+  gap: 9px;
+}
+.nightCityHero {
+  min-height: 165px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #b49267;
+  border-radius: 5px;
+  isolation: isolate;
+}
+.nightCityArtwork {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  background: radial-gradient(at 56% 30%, #36526a, #182938 58%, #101a2a);
+  color: #d9bc8d;
+}
+.nightCityArtwork > .nightPrintedMark { width: clamp(40px, 9vw, 100px); }
+.nightCityHero > .nightCityArtwork {
+  min-height: 165px;
+  height: clamp(165px, 30dvh, 257px);
+}
+.nightCityArtwork img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.nightCityHero::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 32% 0 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 1%, #07111a 93%);
+}
+.nightCityHeroCaption {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 16px;
+  bottom: 12px;
+  color: #ffedcd;
+  display: grid;
+  gap: 2px;
+}
+.nightCitySerial { font-size: 11px; letter-spacing: .06em; }
+.nightCityHeroCaption strong { font: 770 clamp(29px, 5vw, 46px)/1.07 var(--type-print, serif); }
+.nightCityHeroCaption > span:last-child { font-size: 13px; color: #e9d2af; }
+.nightDeedExplanation { color: #e4ebf4; font-size: 14px; }
+.nightDeedExplanation strong { color: #fff0cc; }
+.nightDeedFacts {
+  margin: 0;
+  padding: 9px 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  border-block: 1px solid #657085;
+}
+.nightDeedFacts div > dt { color: #d2dce9; font-size: 12px; }
+.nightDeedFacts div > dd {
+  margin: 3px 0 0;
+  font-size: clamp(14px, 2vw, 21px);
+  font-weight: 840;
+  color: #ffe6b7;
+}
+.nightDeedActions {
+  display: flex;
+  justify-content: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nightDeedActions button { min-height: 46px; }
+.nightInspectDeed {
+  display: block;
+  width: 100%;
+  min-height: 35px;
+  margin-top: 5px;
+  color: #fae2b5;
+  text-align: start;
+  border-bottom: 1px solid #b39363;
+  font-size: 13px;
+  font-weight: 790;
+}
+.nightOwnedArt {
+  display: block;
+  width: clamp(70px, 12vw, 108px);
+  aspect-ratio: 1.78;
+  flex: none;
+  border-radius: 4px;
+  border: 1px solid #6a7b8a;
+  padding: 0;
+  overflow: hidden;
+}
+.nightOwnedArt .nightCityArtwork { height: 100%; }
+.nightAirportReceipt {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  top: 13px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff0c8;
+  border: 1px solid #c9a474;
+  border-radius: 5px;
+  background: #19283a;
+  box-shadow: 0 5px 18px #09121c9e;
+  padding: 7px 12px;
+  max-width: calc(100% - 20px);
+}
+.nightAirportReceipt .nightPrintedMark { width: 31px; }
+.nightAirportReceipt span:not(.nightPrintedMark) { display: grid; min-width: 0; }
+.nightAirportReceipt strong { font-size: 15px; }
+.nightAirportReceipt small { font-size: 12px; }
+.nightAirportReceipt b { margin-inline-start: 3px; font-size: clamp(16px, 2vw, 23px); white-space: nowrap; }
+@media (max-height: 500px) and (min-width: 620px) {
+  .nightCityDeed {
+    grid-template: "visual explanation" auto "visual data" 1fr "visual actions" auto / minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+  .nightCityHero { grid-area: visual; }
+  .nightDeedExplanation { grid-area: explanation; }
+  .nightDeedFacts { grid-area: data; }
+  .nightDeedActions { grid-area: actions; }
+  .nightCenterRoll { min-height: 58px; width: min(287px, calc(100% - 24px)); }
+}
+@media (max-width: 410px) {
+  .nightCenterRoll { min-height: 61px; gap: 7px; padding: 6px 9px; }
+  .nightCenterRollDice i { width: 19px; }
+  .nightAirportReceipt { gap: 5px; padding: 6px 8px; }
+}
+
+.nightLookAtPreview { margin-inline-end: auto; }
+.nightCenterRoll > svg { flex: none; }
+.nightAirportReceipt small { font-weight: 750; }

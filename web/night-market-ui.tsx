@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronUp,
-  Dices,
   Landmark,
   MapPin,
   Plane,
@@ -29,6 +28,8 @@ import {
   nightRoutes,
   type NightMarketView,
 } from "../shared/night-market.ts";
+import { CityArtwork, CityDeed, WorldMark } from "./night-city-deed.tsx";
+import { airportCredit, currentCityDeal } from "./night-city-choices.ts";
 import NightMarketScene from "./night-market-scene.tsx";
 import type { WorldPresentation } from "./night-market-timing.ts";
 import { marketSeatColors } from "./night-market-colors.ts";
@@ -42,6 +43,7 @@ import "./night-market-ui.css";
 
 type Transfer = {
   id: string;
+  kind: string;
   from?: number;
   to?: number;
   amount: number;
@@ -69,8 +71,10 @@ function DetailSheet({
   title,
   children,
   close,
+  city = false,
 }: {
   title: string;
+  city?: boolean;
   children: ReactNode;
   close: () => void;
 }) {
@@ -89,7 +93,7 @@ function DetailSheet({
   }, []);
   return (
     <dialog
-      className="nightSheet shellSheet"
+      className={city ? "nightSheet shellSheet nightCitySheet" : "nightSheet shellSheet"}
       aria-labelledby={id}
       ref={dialog}
       onCancel={(e) => {
@@ -102,13 +106,13 @@ function DetailSheet({
     >
       <div className="nightSheetCard">
         <header>
-          <h2 id={id}>{title}</h2>
+          <h2 id={id} tabIndex={city ? -1 : undefined} data-night-autofocus={city || undefined}>{title}</h2>
           <button
             type="button"
             className="nightClose"
             onClick={close}
             aria-label="닫기"
-            data-night-autofocus
+            data-night-autofocus={city ? undefined : true}
           >
             <X size={21} />
           </button>
@@ -163,10 +167,12 @@ function WalletSheet({
   s,
   view,
   close,
+  openCity,
 }: {
   s: Snapshot;
   view: NightMarketView;
   close: () => void;
+  openCity: (id: number) => void;
 }) {
   const [tab, setTab] = useState<"notes" | "assets">("notes");
   return (
@@ -206,13 +212,13 @@ function WalletSheet({
           <CashLog view={view} s={s} />
         </>
       ) : (
-        <TitleList s={s} view={view} />
+        <TitleList s={s} view={view} openCity={openCity} />
       )}
     </DetailSheet>
   );
 }
 
-function TitleList({ s, view }: { s: Snapshot; view: NightMarketView }) {
+function TitleList({ s, view, openCity }: { s: Snapshot; view: NightMarketView; openCity: (id: number) => void }) {
   const owned = nightSpaces.filter(
     (tile) => tile.kind === "city" && view.titles[tile.id]?.owner === s.me,
   );
@@ -243,13 +249,9 @@ function TitleList({ s, view }: { s: Snapshot; view: NightMarketView }) {
             );
             return (
               <li key={tile.id}>
-                <div
-                  className="nightDeedStamp"
-                  style={{ "--owner-ink": slotColor(s.me) } as CSSProperties}
-                >
-                  <Landmark size={18} />
-                  <small>{unit(s.me)}</small>
-                </div>
+                <button type="button" className="nightOwnedArt" aria-label={tile.name + " 증서 열기"} onClick={() => openCity(tile.id)}>
+                  <CityArtwork tile={tile.id} thumbnail />
+                </button>
                 <span>
                   <strong>{tile.name}</strong>
                   <small>
@@ -274,11 +276,13 @@ function Inspection({
   s,
   view,
   close,
+  openCity,
 }: {
   tileId: number;
   s: Snapshot;
   view: NightMarketView;
   close: () => void;
+  openCity: () => void;
 }) {
   const tile = nightSpaces[tileId];
   if (!tile) return null;
@@ -331,6 +335,7 @@ function Inspection({
               </div>
             )}
           </dl>
+          <button className="nightInspectDeed" type="button" onClick={openCity}><WorldMark kind="deed" />증서 크게 보기</button>
           {title?.owner === s.me && (
             <small>공사는 내 말이 다시 도착했을 때만 할 수 있어요.</small>
           )}
@@ -338,7 +343,7 @@ function Inspection({
       ) : (
         <p>
           {tile.kind === "airport"
-            ? "일반 이동으로 지나거나 도착하면 출발 수입을 받아요."
+            ? "주사위 이동으로 지나거나 멈추면 120만 원을 받아요. 첫 출발이나 항공 이동은 제외돼요."
             : tile.kind === "transfer"
               ? "다음 일반 턴에 주사위 합계를 한 칸 조정할 수 있어요."
               : tile.kind === "auction"
@@ -437,6 +442,8 @@ function CommandDock({
   presentation,
   presenting,
   confirmedDelta,
+  rollCentered,
+  deedCentered,
 }: {
   s: Snapshot;
   t: Table;
@@ -446,6 +453,8 @@ function CommandDock({
   presentation: WorldPresentation;
   presenting: boolean;
   confirmedDelta?: number;
+  rollCentered: boolean;
+  deedCentered: boolean;
 }) {
   const mine = t.turn === s.me;
   const actions = t.moves ?? [];
@@ -459,7 +468,12 @@ function CommandDock({
     actions.some((m) => keyOf(m).startsWith(id + ":")),
   );
   const extra = actions.filter(
-    (m) => !selector.some((prefix) => keyOf(m).startsWith(prefix + ":")),
+    (m) => {
+      const key = keyOf(m);
+      return !selector.some((prefix) => key.startsWith(prefix + ":")) &&
+        !(rollCentered && key === "roll") &&
+        !(deedCentered && /^(marketBuy|marketBuild|marketSkip)$/.test(key));
+    },
   );
   const auction = view.auction;
   const showControls = !presenting || !!auction;
@@ -645,9 +659,7 @@ function CommandDock({
                 className={quiet ? "nightSecondary" : "nightPrimary"}
                 onClick={() => onMove(move.key)}
               >
-                {base === "roll" ? (
-                  <Dices size={19} aria-hidden />
-                ) : base.startsWith("marketAdjust:") ? (
+                {base.startsWith("marketAdjust:") ? (
                   <Ticket size={15} aria-hidden />
                 ) : null}
                 {move.label}
@@ -866,6 +878,9 @@ function NightCashMotion({
   useEffect(() => () => window.clearTimeout(lifetime.current), []);
   const [flights, launch] = useState<Flight[]>([]);
   const [last, announce] = useState<Transfer>();
+  const [airport, showAirport] = useState<Transfer>();
+  const airportLifetime = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(airportLifetime.current), []);
   useLayoutEffect(() => {
     const rows = view.history;
     const ids = seen.current;
@@ -877,6 +892,8 @@ function NightCashMotion({
       window.clearTimeout(lifetime.current);
       launch([]);
       announce(undefined);
+      window.clearTimeout(airportLifetime.current);
+      showAirport(undefined);
       return;
     }
     const element = stage.current;
@@ -953,6 +970,7 @@ function NightCashMotion({
           : dest(e.actor);
       return {
         id: String(e.id),
+        kind: e.kind,
         from: e.from,
         to: e.to,
         amount: e.amount!,
@@ -974,7 +992,13 @@ function NightCashMotion({
           : undefined,
       };
     });
+    const airportFlight = next.find((e) => e.kind === "airport");
     announce(next.at(-1));
+    if (airportFlight) {
+      showAirport(airportFlight);
+      window.clearTimeout(airportLifetime.current);
+      airportLifetime.current = window.setTimeout(() => showAirport(undefined), 4400);
+    }
     if (reduced) return;
     launch(next);
     window.clearTimeout(lifetime.current);
@@ -987,6 +1011,7 @@ function NightCashMotion({
           <div
             key={f.id}
             data-money-id={f.id}
+            data-money-kind={f.kind}
             data-money-from={isRealSeat(f.from) ? f.from : "bank"}
             data-money-to={isRealSeat(f.to) ? f.to : "bank"}
             data-money-amount={f.amount}
@@ -1031,6 +1056,12 @@ function NightCashMotion({
           </div>
         ))}
       </div>
+      {airport && (
+        <div className="nightAirportReceipt" role="status" aria-atomic="true" data-airport-receipt={airport.id}>
+          <WorldMark kind="airport" />
+          <span><small>{party(s, airport.to)} · 출발 공항 보너스</small><b>+{won(airport.amount)}</b></span>
+        </div>
+      )}
       <span
         className="nightSr"
         role="status"
@@ -1040,7 +1071,7 @@ function NightCashMotion({
         data-confirmed-cash-to={last ? (last.to ?? "bank") : undefined}
         data-confirmed-cash-amount={last?.amount}
       >
-        {last
+        {last && last.kind !== "airport"
           ? party(s, last.from) +
             "에서 " +
             party(s, last.to) +
@@ -1078,6 +1109,11 @@ export default function NightMarketSession({
   const [routeOwner, setRouteOwner] = useState<number | null>(null);
   const [sheet, setSheet] = useState<"wallet" | "deeds">();
   const [resultMap, showResultMap] = useState(false);
+  const [requestedDeal, requestDeal] = useState<string>();
+  const [dismissedDeal, dismissDeal] = useState<string>();
+  const [readCity, setReadCity] = useState<number>();
+  const [pauseDeal, setPauseDeal] = useState<string>();
+  const nextAction = useRef<HTMLButtonElement>(null);
   const [stageMotion, setStageMotion] = useState<WorldPresentation>({
     phase: "ready",
   });
@@ -1098,6 +1134,28 @@ export default function NightMarketSession({
   // Auctions are timed on the server. Never make an eligible bidder wait
   // for another player's local animation before seeing the deadline/actions.
   const delayActions = presenting && view.phase !== "auction";
+  const deal = !t.result ? currentCityDeal(view, t.turn, s.me, t.moves) : undefined;
+  const roll = !t.result && !delayActions && t.turn === s.me
+    ? t.moves.find((m) => keyOf(m) === "roll") : undefined;
+  const dealId = deal?.id;
+  const airport = airportCredit(view);
+  const pauseForArrival = Boolean(dealId && airport && !s.silent);
+  useEffect(() => {
+    if (!dealId || delayActions || !pauseForArrival) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setPauseDeal(dealId);
+      return;
+    }
+    // Let the money enter the wallet before a native dialog dims the board.
+    const handle = window.setTimeout(() => setPauseDeal(dealId), 770);
+    return () => window.clearTimeout(handle);
+  }, [dealId, delayActions, pauseForArrival]);
+  const actionableDeal = Boolean(dealId && !delayActions);
+  const showDeal = Boolean(
+    actionableDeal && !sheet && readCity === undefined &&
+    (requestedDeal === dealId || (dismissedDeal !== dealId && (!pauseForArrival || pauseDeal === dealId)))
+  );
+  const detail = readCity === undefined ? undefined : nightSpaces[readCity];
   const liveBalance = view.wallets[s.me];
   const seenBalance = useRef(liveBalance);
   const [settling, setSettling] = useState<{
@@ -1168,6 +1226,7 @@ export default function NightMarketSession({
     };
   }, []);
   function close() {
+    setReadCity(undefined);
     setSheet(undefined);
     window.requestAnimationFrame(() =>
       opener.current?.focus({ preventScroll: true }),
@@ -1176,6 +1235,16 @@ export default function NightMarketSession({
   function reveal(which: "wallet" | "deeds", start?: HTMLElement) {
     opener.current = start ?? deeds.current;
     setSheet(which);
+  }
+  function openCity(id: number, from?: HTMLElement) {
+    if (from) opener.current = from;
+    setSheet(undefined);
+    setReadCity(id);
+  }
+  function hideDeed() {
+    dismissDeal(dealId);
+    requestDeal(undefined);
+    window.requestAnimationFrame(() => nextAction.current?.focus({ preventScroll: true }));
   }
   function send(key: string) {
     if (locked || delayActions || !t.moves.some((m) => m.key === key)) return;
@@ -1207,6 +1276,25 @@ export default function NightMarketSession({
             onPresentation={setStageMotion}
             silent={!!s.silent}
           />
+          {!showDeal && (roll || actionableDeal) && (
+            <div className="nightCenterControls" aria-label="내 차례 행동">
+              {roll ? (
+                <button type="button" ref={nextAction} className="nightCenterRoll"
+                  data-market-choice="roll" aria-label="주사위 굴리기" disabled={locked} onClick={() => send(roll.key)}>
+                  <span className="nightCenterRollDice" aria-hidden="true"><i /><i /></span>
+                  <span aria-hidden="true"><small>내 차례</small><strong>주사위 굴리기</strong></span>
+                  <ArrowRight size={19} aria-hidden="true" />
+                </button>
+              ) : (
+                <button type="button" ref={nextAction} className="nightCenterRoll nightCenterDeed"
+                  aria-label={deal?.city.name + " 증서 열기"} aria-haspopup="dialog" disabled={locked} onClick={() => requestDeal(dealId)}>
+                  <WorldMark kind="deed" />
+                  <span aria-hidden="true"><small>내 차례</small><strong>{deal?.city.name} 증서 열기</strong></span>
+                  <ArrowRight size={19} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
           {t.result && !resultMap && (
             <Settlement
               accounting={() => reveal("wallet")}
@@ -1239,6 +1327,7 @@ export default function NightMarketSession({
               view={view}
               s={s}
               close={() => setInspect(null)}
+              openCity={() => openCity(inspect, document.activeElement instanceof HTMLElement ? document.activeElement : undefined)}
             />
           ) : (
             <div className="nightSideNote">
@@ -1313,6 +1402,8 @@ export default function NightMarketSession({
             onMove={send}
             presentation={presentation}
             presenting={presenting}
+            rollCentered={!!roll}
+            deedCentered={Boolean(deal)}
             confirmedDelta={
               settling?.id === activeCue ? settling?.delta : undefined
             }
@@ -1325,10 +1416,20 @@ export default function NightMarketSession({
         stage={stage}
         presenting={presenting}
       />
-      {sheet === "wallet" && <WalletSheet s={s} view={view} close={close} />}
+      {sheet === "wallet" && <WalletSheet s={s} view={view} close={close} openCity={openCity} />}
       {sheet === "deeds" && (
         <DetailSheet title="내 도시 증서" close={close}>
-          <TitleList s={s} view={view} />
+          <TitleList s={s} view={view} openCity={openCity} />
+        </DetailSheet>
+      )}
+      {showDeal && deal && (
+        <DetailSheet key={deal.id} city title={deal.city.name + (deal.mode === "build" ? " 건설" : " 토지 매입")} close={hideDeed}>
+          <CityDeed city={deal.city} view={view} names={s.players.map((p) => p.name)} own={s.me} deal={deal} locked={locked} send={send} preview={hideDeed} />
+        </DetailSheet>
+      )}
+      {detail?.kind === "city" && (
+        <DetailSheet key={detail.id} city title={detail.name + " 도시 증서"} close={close}>
+          <CityDeed city={detail} view={view} names={s.players.map((p) => p.name)} own={s.me} />
         </DetailSheet>
       )}
     </section>

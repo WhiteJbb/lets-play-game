@@ -16,6 +16,8 @@ import {
   worldReadyFor,
   type WorldPresentation,
 } from "./night-market-timing.ts";
+import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
+import { WorldMark } from "./night-city-deed.tsx";
 import "./night-market-scene.css";
 
 export type NightMarketSceneProps = {
@@ -32,14 +34,6 @@ export type NightMarketSceneProps = {
   onMove?: (key: string) => void;
 };
 
-const specialMark = {
-  airport: "↗",
-  transfer: "↔",
-  travel_card: "◇",
-  expo: "✳",
-  cruise: "≈",
-  auction: "◆",
-};
 function edge(tile: NightSpace) {
   if (tile.row === 0) return "north";
   if (tile.row === 7) return "south";
@@ -188,6 +182,7 @@ export default function NightMarketScene({
       data-world-motion-id={motion.id}
       data-world-step={busy ? motion.tile : undefined}
       aria-label="세계 도시 야경 보드"
+      style={{ "--night-city-atlas": cityTilesAtlas ? `url("${cityTilesAtlas}")` : undefined } as CSSProperties}
     >
       <canvas ref={canvas} className="nightWorldCanvas" aria-hidden="true" />
       <div className="nightWorldLegend" aria-hidden="true">
@@ -260,6 +255,7 @@ export default function NightMarketScene({
             projected = mode === "three" ? layout?.tiles[sp.id] : undefined;
           const chosen = selectedTile === sp.id,
             onTurn = owners.includes(movingSeat ?? active ?? -1);
+          const print = isCity ? cityPrintCell(sp.id) : undefined;
           const seatName = (seat: number) =>
             players[seat]?.nick ?? players[seat]?.name ?? `${seat + 1}번`;
           const exact = isCity
@@ -284,6 +280,8 @@ export default function NightMarketScene({
             "--tile-width": projected ? `${projected.width}%` : undefined,
             "--tile-column": sp.col + 1,
             "--tile-row": sp.row + 1,
+            "--print-x": print ? print.col * 25 + "%" : undefined,
+            "--print-y": print ? print.row * (100 / 3) + "%" : undefined,
             "--tile-owner": title
               ? (marketSeatColors[title.owner] ?? "#e6bd80")
               : undefined,
@@ -300,6 +298,8 @@ export default function NightMarketScene({
               data-market-owner={title?.owner ?? "none"}
               data-edge={edge(sp)}
               data-active={onTurn || undefined}
+              data-own-position={(own !== null && owners.includes(own)) || undefined}
+              data-city-art={!!cityTilesAtlas && !!print && (title?.level ?? 0) === 0}
               data-motion-step={(busy && motion.tile === sp.id) || undefined}
               aria-label={resultTitle}
               title={resultTitle}
@@ -308,9 +308,7 @@ export default function NightMarketScene({
             >
               <span className="nightWorldTileName">
                 {!isCity && (
-                  <b aria-hidden="true" className="nightWorldTileMark">
-                    {specialMark[sp.kind]}
-                  </b>
+                  <WorldMark kind={sp.kind} />
                 )}
                 <span>{sp.name}</span>
                 {title && (
@@ -373,7 +371,7 @@ export default function NightMarketScene({
             : undefined
         }
       >
-        은행
+        <WorldMark kind="bank" /> 은행
       </span>
       {lost && (
         <small className="nightWorld2d" role="status">

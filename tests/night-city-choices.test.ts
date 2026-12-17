@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { NightMarket } from "../server/night-market.ts";
+import { airportCredit, currentCityDeal } from "../web/night-city-choices.ts";
+const snap = (game: NightMarket, seat: number) => game.view(seat).nightMarket!;
+test("The World Trip centre deed is tied to a legal current-seat purchase or construction", () => {
+  const g = new NightMarket(["가","나"], {die: () => 1});
+  assert.equal(currentCityDeal(snap(g,0),g.turn,0,g.view(0).moves),undefined);
+  assert(g.act(0,g.view(0).moves.find(m=>m.key.startsWith("roll@"))!.key));
+  const buyer = currentCityDeal(snap(g,0),g.turn,0,g.view(0).moves);
+  assert.equal(buyer?.city.id,2);
+  assert.equal(buyer?.mode,"purchase");
+  assert.match(buyer?.accept?.key ?? "",/^marketBuy@/);
+  assert.match(buyer?.skip?.key ?? "",/^marketSkip@/);
+  assert.equal(currentCityDeal(snap(g,1),g.turn,1,g.view(1).moves),undefined);
+  assert(g.act(0,buyer!.accept!.key));
+  assert.equal(currentCityDeal(snap(g,0),g.turn,0,g.view(0).moves),undefined);
+});
+test("Airport presentation matches the exact authoritative bank credit, never another turn or a flight", () => {
+  const g = new NightMarket(["가","나"], {die: () => 1});
+  assert.equal(airportCredit(snap(g,0)),undefined);
+  g.positions[0]=30;
+  assert(g.act(0,g.view(0).moves.find(m=>m.key.startsWith("roll@"))!.key));
+  const mine=snap(g,0), spectator=snap(g,1), receipt=airportCredit(mine)!;
+  assert.equal(receipt.amount,1200000);
+  assert.equal(receipt.from,undefined);
+  assert.equal(receipt.to,0);
+  assert.deepEqual(receipt.notes,[0,0,2,0,1]);
+  assert.equal(mine.wallets[0],7200000);
+  assert.equal(airportCredit(spectator)?.id,receipt.id);
+  assert.equal(airportCredit({...mine,movement:{...mine.movement!,kind:"flight"}}),undefined);
+  assert.equal(airportCredit({...mine,movement:{...mine.movement!,path:[30,31]}}),undefined);
+  assert.equal(mine.history.filter(row=>row.kind==="airport").length,1);
+});
