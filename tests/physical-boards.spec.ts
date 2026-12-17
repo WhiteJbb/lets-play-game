@@ -320,7 +320,7 @@ test("craft: server-verified captures, clear facing kings, and legal Yut route p
     await shot(b, "janggi-facing-390.png");
     await by(b, "빅장 수락").tap();
     await expect(a.locator(".winner")).toContainText("빅장");
-    await by(a, "대기실").click();
+    await by(a, "대기실로").click();
 
     await startGame("yut");
     await a.locator('[data-motion-square="yut5"]').click();

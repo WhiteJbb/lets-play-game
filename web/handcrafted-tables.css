@@ -269,6 +269,8 @@
   color: #603e25;
   line-height: 1;
   pointer-events: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .woodGrid .stoneFile {
   bottom: 101%;
