@@ -94,6 +94,7 @@ export abstract class Game {
       turn: this.turn,
       result: this.result,
       outcome: this.result ? this.outcomes?.[me] : undefined,
+      finalOutcomes: this.result ? this.outcomes : undefined,
       moves,
     };
   }

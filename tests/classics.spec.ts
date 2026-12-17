@@ -77,7 +77,11 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await act(b, "d8", "h4");
     await expect(a.locator(".winner")).toContainText("체크메이트");
     await a.screenshot({ path: info.outputPath("chess-result-pc.png") });
-    await expect(a.locator(".matchRecord")).toContainText("전적에 저장했어요");
+    await expect(a.locator(".matchRecord")).toHaveAttribute(
+      "data-saved",
+      "true",
+    );
+    await expect(a.locator(".matchRecord")).toHaveText("+5 XP");
     await fits(b);
     await btn(a, "대기실로").click();
     await choose("janggi");

@@ -113,7 +113,11 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
       "font-family",
       /T5 Print KR/,
     );
-    await expect(c.locator(".winner .finishVerdict h2")).toHaveText("이겼어요");
+    await expect(c.locator(".winner .finishVerdict h2")).toHaveText(
+      "누리 승리 · 21점",
+    );
+    await expect(c.locator(".finishPersonal")).toHaveText("내 결과: 승리");
+    await expect(a.locator(".finishPersonal")).toHaveText("내 결과: 패배");
     await c
       .locator(".winner")
       .screenshot({ path: info.outputPath("result-390.png") });

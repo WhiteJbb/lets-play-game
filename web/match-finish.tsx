@@ -1,46 +1,17 @@
-import { ArrowDown, ArrowUp, ChevronRight, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { useRef, useState } from "react";
-import type { ReactNode, Ref } from "react";
-import { rewards, type Outcome } from "../shared/account.ts";
+import type { Ref } from "react";
+import { outcomeLabels, rewards, type Outcome } from "../shared/account.ts";
 import type { Snapshot } from "../shared/games.ts";
 import { resultLabels } from "./table-scenes.tsx";
+import finishLaurel from "./media/finish/finish-laurel.webp";
 
 const labels: Record<Outcome, string> = {
-  win: "이겼어요",
+  win: "승리",
   draw: "무승부",
-  loss: "졌어요",
+  loss: "패배",
 };
-
-function EngravedSeal({ outcome }: { outcome?: Outcome }) {
-  return (
-    <svg
-      className="finishSeal"
-      viewBox="0 0 150 150"
-      fill="none"
-      aria-hidden="true"
-    >
-      <circle cx="75" cy="75" r="64" />
-      <circle cx="75" cy="75" r="58" strokeDasharray="1 4" />
-      <path d="M75 13v17m0 90v17m-62-62h17m90 0h17M31 31l8 8m72 72 8 8m0-88-8 8m-72 72-8 8" />
-      {outcome === "win" ? (
-        <path
-          className="finishStamp"
-          d="m48 59 14 4 13-17 13 17 14-4-7 34H55zM56 99h38M75 76v11m-6-6h12"
-        />
-      ) : outcome === "loss" ? (
-        <path
-          className="finishStamp"
-          d="M75 46a29 29 0 1 0 29 29 24 24 0 0 1-29-29Zm18 7v14m-7-7h14M60 98l22-22"
-        />
-      ) : (
-        <path
-          className="finishStamp"
-          d="M48 67h54M48 82h54m-42 16h30M60 51h30"
-        />
-      )}
-    </svg>
-  );
-}
+const finishOrder: Record<Outcome, number> = { win: 0, draw: 1, loss: 2 };
 
 export function MatchFinish({
   s,
@@ -51,7 +22,6 @@ export function MatchFinish({
   solo,
   locked,
   replayDisabled,
-  next,
   start,
   cancel,
 }: {
@@ -63,13 +33,29 @@ export function MatchFinish({
   solo: boolean;
   locked: boolean;
   replayDisabled: boolean;
-  next: ReactNode;
   start: () => void;
   cancel: () => void;
 }) {
   const t = s.table!;
   const [showBoard, toggleBoard] = useState(false);
   const review = useRef<HTMLButtonElement>(null);
+  const blackjack = s.game === "blackjack";
+  const seats = s.players
+    .map((player, i) => ({
+      player,
+      i,
+      outcome: t.finalOutcomes?.[i],
+      score: t.stats[i].value,
+    }))
+    .sort(
+      (a, b) =>
+        (a.outcome ? finishOrder[a.outcome] : 3) -
+          (b.outcome ? finishOrder[b.outcome] : 3) || a.i - b.i,
+    );
+  const statement =
+    t.result
+      ?.replace(/공동 1위 · 무승부!(?=\s|$)/gu, "공동 1위")
+      .replace(/(승리|무승부|완주시켰어요)!(?=\s|$)/gu, "$1") ?? "게임 결과";
   const jump = (open: boolean) => {
     toggleBoard(open);
     window.requestAnimationFrame(() => {
@@ -78,6 +64,7 @@ export function MatchFinish({
       target?.scrollIntoView({ block: "start" });
     });
   };
+  const scoreLabel = resultLabels[s.game];
   return (
     <section
       className="winner matchFinish"
@@ -85,86 +72,111 @@ export function MatchFinish({
       data-outcome={t.outcome}
       data-fresh={fresh && !showBoard}
       data-review={showBoard}
+      data-game={s.game}
       aria-label="게임 결과"
     >
-      {showBoard ? (
-        <>
-          <b>{t.outcome ? labels[t.outcome] : "게임 종료"}</b>
+      <div className="finishVerdict" role="status" aria-atomic="true">
+        {t.outcome === "win" && !showBoard && (
+          <img
+            className="finishLaurel"
+            src={finishLaurel}
+            width={52}
+            height={52}
+            alt=""
+          />
+        )}
+        <div className="finishTitle">
+          <h2>{statement}</h2>
+          {t.outcome && (
+            <span className="finishPersonal">내 결과: {labels[t.outcome]}</span>
+          )}
+        </div>
+      </div>
+      <div className="finishNext">
+        {mine ? (
+          <button
+            type="button"
+            className="finishPrimary"
+            disabled={replayDisabled}
+            onClick={start}
+            onKeyDown={(event) => {
+              if (event.repeat && (event.key === "Enter" || event.key === " "))
+                event.preventDefault();
+            }}
+          >
+            {blackjack ? "다음 판" : "다시 하기"}
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        ) : !showBoard ? (
+          <p>
+            {s.players[s.host]?.online
+              ? "다음 판은 방장이 시작해요."
+              : "방장 복귀 대기 중"}
+          </p>
+        ) : null}
+      </div>
+      {!showBoard && (
+        <div className="finishTally">
+          <h3>{scoreLabel}</h3>
+          <ul aria-label="참가자 최종 기록">
+            {seats.map(({ player, i, outcome, score }) => (
+              <li
+                key={i}
+                data-you={i === s.me || undefined}
+                data-seat-outcome={outcome}
+              >
+                <span className="finishPlayer">
+                  {outcome && (
+                    <abbr className="finishMark" title={labels[outcome]}>
+                      {outcomeLabels[outcome]}
+                    </abbr>
+                  )}
+                  <strong>{player.name}</strong>
+                  {i === s.me && <small>나</small>}
+                </span>
+                <b className="finishScore">{score}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="finishTools">
+        {!showBoard && s.record && (
+          <p
+            className="finishRecord matchRecord"
+            role="status"
+            data-saved={s.record.saved}
+          >
+            {s.record.saved
+              ? "+" + rewards[s.record.outcome] + " XP"
+              : "전적 저장 중 · 다시 시도하고 있어요."}
+          </p>
+        )}
+        {mine && !solo && !showBoard && (
           <button
             type="button"
             className="finishLink"
-            onClick={() => jump(false)}
+            disabled={locked}
+            onClick={cancel}
           >
-            <ArrowUp size={16} /> 결과 자세히 보기
+            대기실로
           </button>
-        </>
-      ) : (
-        <>
-          <div className="finishHeadline">
-            <EngravedSeal outcome={t.outcome} />
-            <div className="finishVerdict" role="status" aria-atomic="true">
-              <h2>{t.outcome ? labels[t.outcome] : "게임 종료"}</h2>
-              <p>{t.result}</p>
-            </div>
-          </div>
-          <div className="finishTally">
-            <h3>{resultLabels[s.game]}</h3>
-            <ul aria-label="참가자 최종 기록">
-              {s.players.map((player, i) => (
-                <li key={i} data-you={i === s.me || undefined}>
-                  <span>
-                    <strong>{player.name}</strong>
-                    {i === s.me && <small>나</small>}
-                  </span>
-                  <b>{t.stats[i].value}</b>
-                </li>
-              ))}
-            </ul>
-            {s.record && (
-              <p className="finishRecord matchRecord" role="status">
-                {s.record.saved
-                  ? "전적에 저장했어요 · +" + rewards[s.record.outcome] + " XP"
-                  : "아직 전적을 저장하지 못했어요. 다시 시도하고 있어요."}
-              </p>
-            )}
-          </div>
-          <div className="finishActions">
-            <div>
-              {mine ? (
-                <button
-                  type="button"
-                  className="finishPrimary"
-                  disabled={replayDisabled}
-                  onClick={start}
-                >
-                  <RotateCcw size={17} /> 다시 하기
-                </button>
-              ) : (
-                next
-              )}
-              {mine && !solo && (
-                <button
-                  type="button"
-                  className="finishLink"
-                  disabled={locked}
-                  onClick={cancel}
-                >
-                  대기실로 <ChevronRight size={15} />
-                </button>
-              )}
-            </div>
-            <button
-              ref={review}
-              type="button"
-              className="finishLink"
-              aria-controls={board}
-              onClick={() => jump(true)}
-            >
-              마지막 판 보기 <ArrowDown size={16} />
-            </button>
-          </div>
-        </>
-      )}
+        )}
+        <button
+          type="button"
+          ref={review}
+          className="finishLink"
+          aria-controls={board}
+          onClick={() => jump(!showBoard)}
+        >
+          {showBoard ? "결과 자세히 보기" : "마지막 판 보기"}
+          {showBoard ? (
+            <ArrowUp size={14} aria-hidden="true" />
+          ) : (
+            <ArrowDown size={14} aria-hidden="true" />
+          )}
+        </button>
+      </div>
     </section>
   );
 }

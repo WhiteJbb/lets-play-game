@@ -243,6 +243,8 @@ export type Table = {
   turn: number;
   result?: string;
   outcome?: Outcome;
+  // Public only after the hand is settled, in original seat order.
+  finalOutcomes?: readonly Outcome[];
   headline: string;
   note?: string;
   stats: Stat[];

@@ -107,8 +107,7 @@ body:has(.roomStage) {
 }
 .roomStage .waiting .waitingGuide .primary,
 .roomStage .play .dock .buttons > .gold,
-.roomStage .play[data-card-table] .felt > .dock .buttons > button.gold,
-.roomStage .play .winner.matchFinish .finishPrimary {
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.gold {
   color: var(--room-primary-ink);
   background: var(--room-primary);
   border: 1px solid #aac4ad;
@@ -121,20 +120,17 @@ body:has(.roomStage) {
   .felt
   > .dock
   .buttons
-  > button.gold:hover:not(:disabled),
-.roomStage .play .winner.matchFinish .finishPrimary:hover:not(:disabled) {
+  > button.gold:hover:not(:disabled) {
   background: #f0f7ea;
 }
-.roomStage .waiting .waitingGuide .primary:disabled,
-.roomStage .play .winner.matchFinish .finishPrimary:disabled {
+.roomStage .waiting .waitingGuide .primary:disabled {
   color: var(--room-muted);
   background: var(--room-raised);
   border-color: var(--room-divider);
   opacity: 1;
 }
 .roomStage .play .dock .buttons > .light,
-.roomStage .play[data-card-table] .felt > .dock .buttons > button.light,
-.roomStage .play .winner.matchFinish .finishLink {
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.light {
   color: var(--room-ink);
   background: var(--room-raised);
   border: 1px solid var(--room-edge);
@@ -146,8 +142,7 @@ body:has(.roomStage) {
   .felt
   > .dock
   .buttons
-  > button.light:hover:not(:disabled),
-.roomStage .play .winner.matchFinish .finishLink:hover:not(:disabled) {
+  > button.light:hover:not(:disabled) {
   background: #415748;
 }
 .roomStage .play[data-game] .felt > .fieldTop .turn,
@@ -217,49 +212,6 @@ body:has(.roomStage) {
   border-color: var(--room-edge);
   color: var(--room-ink);
 }
-.roomStage .play .winner.matchFinish {
-  --stamp-ink: #bbcfc1;
-  color: var(--room-ink);
-  background: var(--room-surface);
-  border: 1px solid var(--room-divider);
-  border-top: 3px solid var(--stamp-ink);
-}
-.roomStage .play .winner.matchFinish[data-outcome="win"] {
-  --stamp-ink: #bce5bb;
-}
-.roomStage .play .winner.matchFinish[data-outcome="draw"] {
-  --stamp-ink: #c8d5c6;
-}
-.roomStage .play .winner.matchFinish[data-outcome="loss"] {
-  --stamp-ink: #f3bebb;
-}
-.roomStage .play .winner.matchFinish .finishVerdict h2 {
-  color: var(--room-ink);
-  font-family: var(--type-print);
-  font-weight: 700;
-}
-.roomStage
-  .play
-  .winner.matchFinish
-  :is(.finishVerdict p, .finishTally li small, .finishRecord) {
-  color: var(--room-muted);
-}
-.roomStage .play .winner.matchFinish .finishTally li,
-.roomStage .play .winner.matchFinish .finishActions {
-  border-color: var(--room-divider);
-}
-.roomStage .play .winner.matchFinish .finishTally li[data-you="true"] {
-  color: var(--room-ink);
-  background: var(--room-raised);
-}
-.roomStage .play .winner.matchFinish .finishTally li b {
-  color: var(--room-ink);
-  font-variant-numeric: tabular-nums;
-}
-.roomStage .play .winner.matchFinish .finishLink {
-  white-space: normal;
-}
-.roomStage .play .winner.matchFinish :is(button, summary):focus-visible,
 .roomStage .play :is(.dock button, .suitTile):focus-visible,
 .roomStage .waiting :is(button, select, summary):focus-visible {
   outline: 2px solid #dcf1d9;
@@ -316,10 +268,6 @@ body:has(.roomStage) {
   color: #ffc9c2;
 }
 @media (max-width: 600px) {
-  .roomStage .play .winner.matchFinish .finishActions > div {
-    width: 100%;
-  }
-  .roomStage .play .winner.matchFinish .finishActions .finishPrimary,
   .roomStage .waiting .waitingGuide .primary {
     flex: 1 1 125px;
     min-height: 44px;
@@ -338,13 +286,4 @@ body:has(.roomStage) {
   .buttons
   > button.gold:active:not(:disabled) {
   background: #bdd5bf;
-}
-.roomStage .play .winner.matchFinish .finishTally li > span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 5px;
-}
-.roomStage .play .winner.matchFinish .finishTally li > span small {
-  margin-inline-start: 0;
 }

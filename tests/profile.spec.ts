@@ -72,9 +72,15 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
       await button(guest, `${b}열 3행`).click();
     }
     await button(user, "5열 1행").click();
-    await expect(user.locator(".winner")).toContainText("민트 승리!");
-    await expect(user.getByRole("heading", { name: "이겼어요" })).toBeVisible();
-    await expect(guest.getByRole("heading", { name: "졌어요" })).toBeVisible();
+    await expect(user.locator(".winner")).toContainText("민트 승리");
+    await expect(
+      user.getByRole("heading", { name: "민트 승리" }),
+    ).toBeVisible();
+    await expect(user.locator(".finishPersonal")).toHaveText("내 결과: 승리");
+    await expect(
+      guest.getByRole("heading", { name: "민트 승리" }),
+    ).toBeVisible();
+    await expect(guest.locator(".finishPersonal")).toHaveText("내 결과: 패배");
     await expect(button(guest, "다시 하기")).toHaveCount(0);
     await expect(user.locator(".finishTally li")).toHaveCount(2);
     await button(user, "마지막 판 보기").click();
@@ -82,9 +88,7 @@ test("mobile signup, a mixed account and guest match, private XP, logout and log
     await expect(user.locator(".grid [data-hit=true]").first()).toBeVisible();
     await button(user, "결과 자세히 보기").click();
     await expect(button(user, "마지막 판 보기")).toBeFocused();
-    await expect(user.locator(".matchRecord")).toHaveText(
-      "전적에 저장했어요 · +12 XP",
-    );
+    await expect(user.locator(".matchRecord")).toHaveText("+12 XP");
     await expect(guest.locator(".matchRecord")).toHaveCount(0);
     await expect(guest.getByText("@" + username)).toHaveCount(0);
 

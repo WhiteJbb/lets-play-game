@@ -141,7 +141,9 @@ test("result card uses the real viewer outcome; rematch and motion setting stay 
   const verdict = page.getByRole("region", { name: "게임 결과" });
   await expect(verdict).toHaveAttribute("data-outcome", /^(win|draw|loss)$/);
   await expect(verdict).toContainText(/승리|무승부/);
-  await expect(verdict).toContainText(/이겼어요|졌어요|무승부/);
+  await expect(verdict.locator(".finishPersonal")).toHaveText(
+    /내 결과: (승리|패배|무승부)/,
+  );
   await expect(verdict).toHaveCSS("animation-name", "none");
   await page
     .locator(".play")

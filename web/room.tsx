@@ -7,7 +7,6 @@ import {
   Minimize,
   Users,
   Play,
-  RotateCcw,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -34,6 +33,7 @@ import "./studio-tables.css";
 import "./session-stage.css";
 import "./club-surfaces.css";
 import "./card-hints.css";
+import "./match-finish.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
@@ -167,6 +167,32 @@ export function Room({
   }, [s]);
   const activeCue = event?.id === s.rev ? event : undefined;
   const verdict = useRef<HTMLElement>(null);
+  const quickStart = useRef<{ code: string; version: number } | undefined>(
+    undefined,
+  );
+  const roundVersion = s.boardVersion ?? s.rev;
+  useEffect(() => {
+    const next = quickStart.current;
+    if (!next) return;
+    if (next.code !== s.code || s.host !== me || !t || reconnecting || error) {
+      quickStart.current = undefined;
+      return;
+    }
+    if (next.version === roundVersion || locked) return;
+    quickStart.current = undefined;
+    // This viewer explicitly started the next hand. Do not move anyone else's
+    // focus when the host deals, or steal focus from a dialog opened meanwhile.
+    if (
+      document.activeElement !== document.body ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    const target = t.result
+      ? verdict.current?.querySelector<HTMLButtonElement>(".finishPrimary")
+      : document.getElementById(board);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "nearest" });
+  }, [board, error, locked, me, reconnecting, roundVersion, s.code, s.host, t]);
   useEffect(() => {
     if (!activeCue?.finish) return;
     const id = window.requestAnimationFrame(() => {
@@ -204,32 +230,33 @@ export function Room({
     if (!active || confirm("지금 판을 끝내고 모두 대기실로 돌아갈까요?"))
       send({ kind: "cancel" });
   };
-  const start = () => send({ kind: "start" });
+  const start = () => {
+    if (!mine || more > 0 || missing || locked || active) return;
+    if (game === "blackjack" && t?.result)
+      quickStart.current = { code: s.code, version: roundVersion };
+    send({ kind: "start" });
+  };
   const leave = () => {
     if (!active || confirm("나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
       send({ kind: "leave" });
   };
-  const next = mine ? (
+  const waitingNext = mine ? (
     <button
       className="primary"
       disabled={more > 0 || missing || locked}
       onClick={start}
     >
-      {t ? <RotateCcw size={17} /> : <Play size={17} />}
-      {t
-        ? "다시 하기"
-        : more > 0
-          ? more + "명 더 필요해요"
-          : missing
-            ? "복귀 대기 중"
-            : "게임 시작"}
+      <Play size={17} aria-hidden="true" />
+      {more > 0
+        ? more + "명 더 필요해요"
+        : missing
+          ? "복귀 대기 중"
+          : "게임 시작"}
     </button>
   ) : (
     <p>
       {players[s.host]?.online
-        ? t
-          ? "방장이 다음 판을 열 수 있어요."
-          : "방장이 게임을 시작할 수 있어요."
+        ? "방장이 게임을 시작하면 함께 플레이해요."
         : "방장이 돌아오면 시작할 수 있어요."}
     </p>
   );
@@ -363,7 +390,6 @@ export function Room({
                   solo={solo}
                   locked={locked}
                   replayDisabled={more > 0 || missing || locked}
-                  next={next}
                   start={start}
                   cancel={cancel}
                 />
@@ -409,7 +435,7 @@ export function Room({
                   </select>
                 </label>
               )}
-              {next}
+              {waitingNext}
             </div>
           </section>
         )}

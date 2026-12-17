@@ -126,7 +126,7 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     await expect(p.locator(".streetTrack [aria-current=step]")).toHaveText("4");
   } else if (id === "blackjack") {
     for (let i = 0; i < 5 && (await p.locator(".winner").count()); i++)
-      await button(p, "다시 하기").click();
+      await button(p, "다음 판").click();
     await expect(p.locator(".tableSeats .card.back").first()).toBeVisible();
     await expect(p.locator(".tableSeats .card[data-rank]")).toHaveCount(0);
     for (let i = 0; i < 2 && !(await p.locator(".winner").count()); i++) {
