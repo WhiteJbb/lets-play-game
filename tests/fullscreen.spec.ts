@@ -62,7 +62,7 @@ test("native fullscreen in a multiplayer game: rules, turns, browser exit and re
   await mode(host, "native");
   await button(host, "전체 화면 종료").click();
   await mode(host, "normal");
-  expect(await isNative(host)).toBe(false);
+  await expect.poll(() => isNative(host)).toBe(false);
 
   await button(host, "전체 화면").click();
   await mode(host, "native");
@@ -70,7 +70,7 @@ test("native fullscreen in a multiplayer game: rules, turns, browser exit and re
   await button(host, "현재 판 중단하기").click();
   await expect(button(host, "게임 시작")).toBeVisible();
   await mode(host, "normal");
-  expect(await isNative(host)).toBe(false);
+  await expect.poll(() => isNative(host)).toBe(false);
   expect(errors).toEqual([]);
   await guest.close();
 });

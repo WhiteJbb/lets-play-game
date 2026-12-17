@@ -9,35 +9,17 @@
   gap: 12px;
 }
 .duelFrame {
-  max-width: min(470px, max(330px, 56dvh));
   container-type: inline-size;
-}
-.janggiFrame {
-  max-width: min(430px, max(324px, 53dvh));
 }
 .woodRim,
 .yutBoard {
   width: 100%;
-  border-radius: 9px;
-  padding: 1.9%;
-  background:
-    repeating-linear-gradient(3deg, #3113050c 0 1px, transparent 1px 4px),
-    linear-gradient(35deg, #62301b, #9f673d 45%, #784422 77%, #542812);
-  box-shadow:
-    inset 0 1px 3px #f7cf85,
-    0 4px 0 #381b10,
-    0 10px 16px #07171190;
 }
 .duelGrid {
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   aspect-ratio: 1;
-  box-shadow: 0 0 0 1px #4c2c18;
-  border-radius: 2px;
-  background:
-    repeating-linear-gradient(2deg, #5e310909 0 1px, transparent 1px 3px),
-    linear-gradient(140deg, #ffe7bc, #ebc488);
 }
 .janggiFrame .duelGrid {
   grid-template-columns: repeat(9, 1fr);
@@ -66,19 +48,7 @@
   z-index: 2;
 }
 .chessFrame .cedar {
-  background-color: #896140;
   color: #ffefd1;
-}
-.duelCell.trail {
-  box-shadow: inset 0 0 0 100px #ecd74659;
-}
-.duelCell.selected {
-  box-shadow:
-    inset 0 0 0 3px #fbcb54,
-    inset 0 0 0 100px #edaa4057;
-}
-.duelCell.danger {
-  background: radial-gradient(#e45145, #eb655d55 67%, transparent 72%);
 }
 .duelCell.target::after {
   content: "";
@@ -202,23 +172,12 @@
   color: #f2dfbe;
 }
 .yutArea {
-  max-width: 640px;
-  grid-template-columns: minmax(0, 1fr) 172px;
   gap: 16px;
 }
 .yutBoard {
   position: relative;
   aspect-ratio: 1;
   container-type: inline-size;
-  box-shadow:
-    inset 0 0 0 2px #744319,
-    inset 0 0 0 4px #ffc877,
-    inset 0 0 0 7px #a26a39,
-    0 4px 0 #381b10,
-    0 10px 16px #07171190;
-  background:
-    repeating-linear-gradient(4deg, #7354350c 0 1px, transparent 1px 3px),
-    linear-gradient(35deg, #deb472, #ffe5b6 45%, #e4b97e);
 }
 .yutBoard svg {
   position: absolute;
@@ -468,7 +427,7 @@
   display: block;
   line-height: 0;
 }
-.maidFan button:active .drawBack {
+.maidFan button:not(:disabled):active .drawBack {
   scale: 0.94;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -481,5 +440,678 @@
   from {
     opacity: 0;
     transform: translate(-14px, -8px) rotate(-9deg);
+  }
+}
+
+/* Four objects on the club's shared felt. They use distinct materials and stage
+   the action differently, but don't own common turn, room or result chrome. */
+:is(.duelFrame, .yutArea, .maidStage) {
+  --etched-border: #b79b6b;
+  --etched-sub: #dcc292;
+  --etched-text: #f7e8c6;
+}
+:is(.duelPlate, .duelNotation, .yutCourseHead, .maidMarquee) > div {
+  min-width: 0;
+}
+:is(.duelPlate, .duelNotation, .yutCourseHead, .maidMarquee) small {
+  font:
+    700 10px/1.3 ui-monospace,
+    monospace;
+  letter-spacing: 0.085em;
+  color: var(--etched-sub);
+}
+.duelPlate,
+.duelNotation {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 39px;
+  width: 100%;
+  padding-inline: 7px;
+  text-align: left;
+}
+.duelPlate > div,
+.duelNotation > div {
+  display: grid;
+}
+.duelPlate strong,
+.duelNotation strong {
+  color: var(--etched-text);
+  font-size: 14px;
+}
+.duelWarning {
+  margin-left: auto;
+  font-size: 12px;
+  color: #fff0d0;
+  background: #7a3432;
+  border: 1px solid #a35e4e;
+  padding: 4px 8px;
+  border-radius: 3px;
+}
+.duelNotation {
+  border-top: 1px solid #baa17274;
+  padding: 5px 7px 0;
+}
+.duelNotation > div {
+  flex: none;
+}
+.duelNotation strong {
+  font-family: ui-monospace, monospace;
+}
+.duelNotation .positionHelp {
+  margin-left: auto;
+  text-align: right;
+  color: #f4dfb6;
+  font-size: 12px;
+}
+.duelSeal {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 30px;
+  aspect-ratio: 1;
+  flex: none;
+  color: #594022;
+  background: #dcc493;
+  border-radius: 50%;
+  border: 1px solid var(--etched-border);
+  box-shadow: 0 1px 0 #131d18;
+}
+.duelSeal svg {
+  width: 68%;
+  fill: #f4ead2;
+  stroke: #3b2b21;
+}
+.duelSeal.reverse {
+  background: #2b251e;
+  color: #ead8a7;
+}
+.duelSeal.reverse svg {
+  fill: #2e2c27;
+  stroke: #dfc99d;
+}
+
+.chessFrame {
+  max-width: min(475px, max(285px, 50dvh));
+}
+.chessFrame .woodRim {
+  position: relative;
+  padding: 3.2%;
+  border-radius: 4px;
+  background:
+    repeating-linear-gradient(7deg, #150a0714 0 2px, transparent 2px 5px),
+    linear-gradient(156deg, #714531, #462719 47%, #341d16 100%);
+  box-shadow:
+    0 1px 0 #d09762,
+    inset 0 0 0 3px #4c2c1a,
+    inset 0 0 0 4px #b37f50,
+    0 4px 0 #2b1911,
+    0 11px 19px #172018a0;
+}
+.chessFrame .duelGrid {
+  border-radius: 0;
+  box-shadow:
+    0 0 0 1px #ffca8e80,
+    0 0 0 3px #2b1911;
+  background: linear-gradient(126deg, #f2e1be, #e6c9a0);
+}
+.chessFrame .cedar {
+  background: linear-gradient(126deg, #886047, #765240);
+}
+.chessFrame .maple {
+  background:
+    repeating-linear-gradient(12deg, #44250e0b 0 1px, transparent 1px 5px),
+    linear-gradient(142deg, #f3e2c2, #dcc098);
+}
+.chessFrame .duelCell.trail {
+  box-shadow: inset 0 0 0 100px #ffc75b5c;
+}
+.chessFrame .duelCell.selected {
+  box-shadow:
+    inset 0 0 0 3px #fff8df,
+    inset 0 0 0 100px #bc822b95;
+}
+.chessFrame .duelCell.danger {
+  background:
+    radial-gradient(#b84430b5, #9c4b3d55 67%, transparent 72%), #c78e78;
+}
+.chessFrame .duelCell.target:not(.occupied)::after {
+  width: 28%;
+  height: 28%;
+  background: #4c6841;
+  box-shadow: 0 0 0 2px #fdf4d4cb;
+}
+.chessBorder {
+  position: absolute;
+  pointer-events: none;
+  inset: 1.2%;
+}
+.chessBorder > * {
+  position: absolute;
+  width: 6%;
+  height: 6%;
+  border: 2px solid #ddbb83;
+}
+.chessBorder > b:first-child {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+.chessBorder > i:nth-child(2) {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+.chessBorder > b:nth-child(3) {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+.chessBorder > i:last-child {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+}
+.chessFrame .man svg {
+  filter: drop-shadow(0 1px 0 #241e1c87) drop-shadow(0 2px 2px #29180b53);
+}
+.chessFrame .darkArmy svg {
+  fill: #22201f;
+  stroke: #f0d6ac;
+  stroke-width: 1.4;
+}
+.chessFrame .lightArmy svg {
+  fill: #fff6df;
+  stroke: #2c2116;
+}
+.chessFrame .promotion button {
+  min-width: 54px;
+  flex-direction: column;
+  gap: 2px;
+}
+.chessFrame .promotion .man {
+  position: static;
+  aspect-ratio: 1;
+  width: 26px;
+}
+
+.janggiFrame {
+  max-width: min(423px, max(286px, 51dvh));
+}
+.janggiFrame .woodRim {
+  border-radius: 9px;
+  padding: 1.9%;
+  background:
+    repeating-linear-gradient(8deg, #37170d26 0 1px, transparent 1px 5px),
+    linear-gradient(128deg, #96684a, #774b37);
+  box-shadow:
+    inset 0 1px #deae72,
+    0 2px #51301e,
+    0 6px #573323,
+    0 11px 20px #1023179e;
+}
+.janggiFrame .duelGrid {
+  background:
+    repeating-linear-gradient(4deg, #60280a10 0 1px, transparent 1px 4px),
+    linear-gradient(91deg, #d7aa76, #e8c692 30%, #dbb57d 58%, #d8a66f);
+  box-shadow:
+    0 0 0 1px #73482d,
+    inset 0 0 11px #613b2d3b;
+}
+.janggiLines {
+  stroke: #63422d;
+}
+.janggiLines .palaceWash {
+  fill: #b3613030;
+  stroke: none;
+}
+.janggiLines .boardFold {
+  stroke: #7d4d36a6;
+  stroke-width: 0.7;
+  stroke-dasharray: 2 1.3;
+}
+.janggiFrame .duelCell.trail {
+  box-shadow: none;
+  background: radial-gradient(circle, #fff4be7a 53%, transparent 56%);
+}
+.janggiFrame .duelCell[data-step="origin"]::before {
+  content: "";
+  position: absolute;
+  width: 35%;
+  aspect-ratio: 1;
+  border: 1px dashed #6c3a23;
+}
+.janggiFrame .duelCell.selected {
+  box-shadow: inset 0 0 0 2px #fff1bc;
+  border-radius: 7px;
+}
+.janggiFrame .duelCell.danger {
+  background: radial-gradient(#f3846f9e, #b53a2280 62%, transparent 67%);
+}
+.janggiFrame .duelSeal {
+  clip-path: polygon(
+    29% 0,
+    71% 0,
+    100% 29%,
+    100% 71%,
+    71% 100%,
+    29% 100%,
+    0 71%,
+    0 29%
+  );
+  border-radius: 0;
+  background: #e4cc9d;
+  color: #27554a;
+  font-family: serif;
+  font-weight: 900;
+}
+.janggiFrame .duelSeal.reverse {
+  color: #962e26;
+  background: #f2d4a3;
+}
+.janggiFrame .man {
+  background: linear-gradient(150deg, #c38b52, #795235 45%, #452718);
+}
+.janggiFrame .man b {
+  background: linear-gradient(140deg, #fff5d6, #d6b585);
+  inset: 4% 5% 13%;
+  text-shadow: 0 1px 0 #fff6ce;
+}
+.janggiFrame .man:has(b) {
+  filter: drop-shadow(1px 2px 0 #502918);
+}
+
+.yutArea {
+  max-width: min(660px, max(493px, calc(48dvh + 180px)));
+  grid-template-columns: minmax(0, 1fr) minmax(156px, 196px);
+}
+.yutCourseHead {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2px 3px;
+  text-align: left;
+}
+.yutCourseHead > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.yutCourseHead > div > span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  aspect-ratio: 1;
+  background: #ead6ad;
+  color: #673d32;
+  border: 2px double #8f5d42;
+  border-radius: 2px;
+  font:
+    800 18px/1 Georgia,
+    serif;
+}
+.yutCourseHead strong,
+.maidMarquee strong {
+  display: block;
+  color: #fff0cb;
+  font-size: 14px;
+}
+.tableBody .yutCourseHead p {
+  font-size: 12px;
+  color: #ebdab2;
+}
+.yutBoard {
+  border-radius: 4px;
+  border: 0;
+  background:
+    repeating-linear-gradient(125deg, #9a704740 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(55deg, #f5d69c24 0 2px, transparent 2px 5px),
+    #9e3935;
+  box-shadow:
+    inset 0 0 0 1px #d58b5e,
+    inset 0 0 0 4px #8b3c34,
+    0 4px 0 #562722,
+    0 10px 17px #1918109c;
+}
+.yutPaper {
+  fill: #f5dfb0;
+  stroke: #cfa979;
+  stroke-width: 0.7;
+}
+.yutInlay {
+  fill: none;
+  stroke: #8b4540;
+  stroke-width: 0.42;
+}
+.yutWind {
+  fill: none;
+  stroke: #99704c;
+  stroke-width: 0.65;
+  opacity: 0.42;
+}
+.yutBoard svg {
+  background: repeating-linear-gradient(
+    11deg,
+    #61432808 0 1px,
+    transparent 1px 3px
+  );
+}
+.yutNode i {
+  background: radial-gradient(circle at 34% 26%, #fff2d0, #e3be89);
+  border-color: #986e49;
+}
+.yutNode.major i {
+  outline-color: #986c46;
+  box-shadow:
+    inset 0 0 0 2px #edcb9d,
+    inset 0 0 0 3px #a97c51,
+    0 1px 1px #5e36134d;
+}
+.yutNode .bluePawn {
+  background: radial-gradient(circle at 33% 27%, #547e88, #225261);
+  box-shadow:
+    0 2px 0 #193a46,
+    0 4px 6px #28150869;
+}
+.yutNode .redPawn {
+  background: radial-gradient(circle at 33% 27%, #b45541, #8b3329);
+  box-shadow:
+    0 2px 0 #562e25,
+    0 4px 6px #28150872;
+}
+.throwPanel {
+  align-self: stretch;
+  padding: 10px 7px;
+  width: 100%;
+  min-width: 0;
+  border-top: 1px solid #d0ae735e;
+  border-bottom: 1px solid #d0ae735e;
+  border-radius: 0;
+}
+.throwStation {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  color: #ebd4aa;
+}
+.throwStation > small {
+  font-size: 10px;
+}
+.throwTray {
+  width: 100%;
+  min-height: 106px;
+  background:
+    repeating-linear-gradient(35deg, #d0ac8120 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse, #543c26, #392c21);
+  border: 1px solid #b18050;
+  border-radius: 30px 30px 15px 15px;
+  box-shadow:
+    inset 0 2px 8px #24190f,
+    0 2px 0 #392417;
+}
+.throwTray i {
+  height: 75px;
+}
+.throwPanel :is(.gold, .light) {
+  border-radius: 5px;
+}
+.throwPanel .gold {
+  background: #8d4039;
+  color: #fff0d6;
+  border: 1px solid #b87858;
+  box-shadow: 0 2px 0 #482622;
+}
+.yutHome {
+  display: grid;
+  grid-column: 1/-1;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+.yutHome > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #192a23;
+  color: #f1d7a6;
+  padding: 7px clamp(6px, 2vw, 12px);
+  border: 1px solid #a687546d;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.yutHome .homeBlue {
+  border-left: 3px solid #7293a5;
+  --home-color: #82a5b6;
+}
+.yutHome .homeRed {
+  border-left: 3px solid #ad6853;
+  --home-color: #c1846e;
+}
+.yutHome strong {
+  white-space: nowrap;
+}
+.yutHome span {
+  display: flex;
+  gap: 4px;
+}
+.yutHome span i {
+  width: clamp(9px, 2.6vw, 15px);
+  aspect-ratio: 1;
+  border: 1px solid #aa936d;
+  border-radius: 50%;
+  background: #0c1c14;
+  box-shadow: inset 0 1px 2px #040e09;
+}
+.yutHome span i.homePiece {
+  background: var(--home-color);
+  border-color: #e5cd9b;
+  box-shadow: 0 1px 0 #050f09;
+}
+.yutHome small {
+  color: #dec8a1;
+}
+.maidStage {
+  display: grid;
+  gap: 9px;
+  width: min(100%, 630px);
+  min-width: 0;
+  border-radius: 8px;
+  padding: 8px clamp(8px, 2vw, 18px) 13px;
+  border: 1px solid #b98b61;
+  background: linear-gradient(166deg, #623538, #40272b 82%);
+  box-shadow:
+    inset 0 0 0 3px #633b37,
+    0 3px 0 #29181a,
+    0 9px 17px #1a161e62;
+}
+.maidMarquee {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.maidMarquee .maidCrest {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  flex: none;
+  width: 32px;
+  aspect-ratio: 1;
+  border: 3px double #e6c88d;
+  background: #4e2a34;
+  color: #ffe2a0;
+  border-radius: 5px;
+  font:
+    bold 19px/1 Georgia,
+    serif;
+  transform: rotate(-7deg);
+}
+.maidMarquee .maidEscaped {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #f1dcae;
+  font-size: 11px;
+}
+.maidPickBay {
+  min-height: 116px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  border: 1px solid #ae81636b;
+  padding: 12px 6px;
+  background:
+    repeating-linear-gradient(118deg, #ebcf9410 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse, #663a45, #452831);
+  box-shadow: inset 0 3px 8px #331b23;
+}
+.maidFan {
+  gap: 11px 7px;
+}
+.maidFan .card.back {
+  width: clamp(44px, 10vw, 57px);
+  box-shadow:
+    0 1px 0 1px #bd9e76,
+    0 3px 0 #774a41,
+    0 5px 6px #2d1924a0;
+  border: 2px solid #edd4a0;
+  border-radius: 8%;
+}
+.maidFan button small {
+  border-top: 1px solid #d1a87871;
+  width: 77%;
+  padding-top: 4px;
+  font:
+    800 10px/1.1 ui-monospace,
+    monospace;
+  color: #fff0c1;
+}
+.maidFan button:not(:disabled):focus-visible .card.back {
+  outline: 2px solid #fff5d5;
+  outline-offset: 2px;
+}
+.maidCurtain {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 8px;
+}
+.maidCurtain p {
+  color: #f2dcb8;
+  font-size: 13px;
+  text-align: left;
+}
+.maidCardCase {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 58px;
+  height: 49px;
+  isolation: isolate;
+}
+.maidCardCase .card.back {
+  width: 32px;
+  height: 45px;
+  transform: rotate(12deg) translate(-3px, -1px);
+}
+.maidCardCase .card.back:first-child {
+  transform: rotate(-13deg) translate(4px, 3px);
+}
+.maidFan .drawBack {
+  animation: none;
+}
+.felt[data-game="oldmaid"] .privateReceipt {
+  width: fit-content;
+  margin: 6px auto 0;
+  padding: 5px 8px;
+  border: 1px solid #baa3777b;
+  background: #213021cc;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .felt[data-cue="place"] .duelCell[data-step="arrival"] .man.landed {
+    animation: duel-glide 0.26s cubic-bezier(0.24, 0.75, 0.24, 1) both;
+    z-index: 2;
+  }
+  .felt[data-cue="place"] .duelCell[data-step="arrival"] {
+    z-index: 2;
+  }
+  .felt:is([data-cue="deal"], [data-cue="draw"]) .maidFan .drawBack {
+    animation: draw-fan 0.22s ease-out backwards;
+    animation-delay: min(100ms, calc(var(--ordinal) * 16ms));
+  }
+}
+@keyframes duel-glide {
+  from {
+    transform: translate(
+        calc(var(--travel-x) * 1.1),
+        calc(var(--travel-y) * 1.1)
+      )
+      scale(1.03);
+    opacity: 0.72;
+  }
+  87% {
+    transform: translate(0, -3px) scale(1.02);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+@media (max-width: 710px), (max-width: 1120px) and (min-width: 906px) {
+  .yutArea {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .yutCourseHead {
+    padding-block: 0;
+  }
+  .throwPanel {
+    justify-content: flex-start;
+    align-content: center;
+    padding: 5px 0;
+    gap: 8px;
+  }
+  .throwStation {
+    width: auto;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 7px;
+  }
+  .throwStation > small {
+    display: none;
+  }
+  .throwTray {
+    width: 75px;
+    min-height: 48px;
+    padding: 3px 6px;
+    border-radius: 14px 14px 7px 7px;
+  }
+  .throwTray i {
+    height: 33px;
+    width: 10px;
+  }
+  .yutHome {
+    gap: 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 380px) {
+  .duelNotation > p {
+    max-width: 120px;
+  }
+  .yutHome > div {
+    gap: 4px;
+  }
+  .maidStage {
+    padding-inline: 7px;
+  }
+  .maidMarquee {
+    gap: 6px;
+  }
+  .maidMarquee strong {
+    font-size: 13px;
   }
 }
