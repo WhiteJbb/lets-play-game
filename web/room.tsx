@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  CircleCheck,
-  Copy,
   Crown,
-  Link,
   LogOut,
   Maximize,
   Minimize,
@@ -18,6 +15,7 @@ import { outcomeLabels, rewards } from "../shared/account.ts";
 import { catalog, ids, playerCounts } from "../shared/games.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
+import { Share } from "./room-share.tsx";
 import { Playfield } from "./playfield.tsx";
 import { between } from "./cues.ts";
 import type { ActiveCue } from "./cues.ts";
@@ -33,46 +31,6 @@ import "./room-fullscreen.css";
 import "./waiting-room.css";
 import "./studio-tables.css";
 type Send = (m: Request) => void;
-function Share({ code }: { code: string }) {
-  const [notice, show] = useState("");
-  useEffect(() => {
-    const t = setTimeout(() => show(""), 2200);
-    return () => clearTimeout(t);
-  }, [notice]);
-  async function copy(link: boolean) {
-    const value = link
-      ? location.origin + location.pathname + "?room=" + code
-      : code;
-    try {
-      await navigator.clipboard.writeText(value);
-      show(link ? "링크 복사 완료" : "코드 복사 완료");
-    } catch {
-      window.prompt("아래를 복사해 친구에게 보내세요.", value);
-    }
-  }
-  return (
-    <div className="share">
-      <button className="copy" onClick={() => copy(false)} title="방 코드 복사">
-        <span>방 코드</span>
-        <b>{code}</b>
-        <Copy size={16} />
-      </button>
-      <button className="invite" onClick={() => copy(true)}>
-        {notice ? (
-          <>
-            <CircleCheck size={17} />
-            {notice}
-          </>
-        ) : (
-          <>
-            <Link size={17} />
-            초대 링크 복사
-          </>
-        )}
-      </button>
-    </div>
-  );
-}
 const colors = [
   "#ffe09a",
   "#abd8c7",

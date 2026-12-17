@@ -60,6 +60,22 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();
+    await page.evaluate(() =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: () => Promise.reject(new Error("Clipboard unavailable")),
+        },
+      }),
+    );
+    const share = button(page, "초대 링크 복사");
+    await share.click();
+    const manual = page.getByRole("dialog", { name: "초대 링크 복사" });
+    await expect(
+      manual.getByRole("textbox", { name: "초대 링크" }),
+    ).toHaveValue(page.url());
+    await page.keyboard.press("Escape");
+    await expect(share).toBeFocused();
     await button(page, "친구 초대").click();
     await button(page, "초대하기").click();
     await expect(button(page, "초대 보냄")).toBeDisabled();
@@ -76,6 +92,11 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await expect(phone.getByLabel("초대 입장 닉네임")).toHaveCount(0);
+    const inviteBanner = phone.getByRole("region", { name: "받은 게임 초대" });
+    const bannerSize = await inviteBanner.boundingBox();
+    expect(bannerSize?.height).toBeLessThan(92);
+    await button(phone, "초대 보기").click();
     await phone.getByLabel("초대 입장 닉네임").fill("모카");
     await button(phone, "수락하고 입장").click();
     await expect(phone.getByRole("alert")).toContainText(
@@ -86,6 +107,7 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     await expect(
       phone.getByRole("region", { name: "받은 게임 초대" }),
     ).toBeVisible();
+    await button(phone, "초대 보기").click();
     await phone.getByLabel("초대 입장 닉네임").fill("라떼");
     await phone.screenshot({ path: info.outputPath("phone-invite.png") });
     await button(phone, "수락하고 입장").click();

@@ -138,13 +138,13 @@ export function AccountDialog({
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
-  const { data, error, busy, update, clearError, refresh } = account;
+  const { data, error, busy, checking, update, clearError, refresh } = account;
   const profile = data?.profile;
   const showRegister = register && data?.registrationOpen;
   return (
     <dialog
       ref={dialog}
-      className="panel accountDialog"
+      className="accountDialog shellSheet"
       aria-labelledby="accountHeading"
       onCancel={(e) => {
         e.preventDefault();
@@ -153,7 +153,6 @@ export function AccountDialog({
     >
       <div className="accountHead">
         <div>
-          <small>TABLE NO. 5</small>
           <h2 id="accountHeading">
             {profile ? "내 전적" : "TABLE NO. 5 계정"}
           </h2>
@@ -166,7 +165,7 @@ export function AccountDialog({
         </div>
         <button
           type="button"
-          className="ghost accountClose"
+          className="sheetClose"
           aria-label="계정 창 닫기"
           onClick={close}
         >
@@ -192,9 +191,15 @@ export function AccountDialog({
           )}
         </>
       ) : !data ? (
-        <button className="light" onClick={() => void refresh()}>
-          계정 상태 다시 불러오기
-        </button>
+        checking ? (
+          <p className="accountHint" role="status">
+            계정 상태 확인 중…
+          </p>
+        ) : (
+          <button className="sheetAction" onClick={() => void refresh()}>
+            계정 상태 다시 불러오기
+          </button>
+        )
       ) : !data.enabled ? (
         <p className="accountHint">
           로그인은 HTTPS 주소나 이 컴퓨터의 localhost에서 사용해 주세요.
@@ -237,6 +242,7 @@ export function AccountDialog({
           )}
           <form
             ref={form}
+            aria-describedby={error ? "accountFormError" : undefined}
             onSubmit={(e) => {
               e.preventDefault();
               const values = new FormData(e.currentTarget);
@@ -252,6 +258,7 @@ export function AccountDialog({
             <label>
               아이디
               <input
+                className="sheetField"
                 name="username"
                 autoComplete="username"
                 autoCapitalize="none"
@@ -266,6 +273,7 @@ export function AccountDialog({
             <label>
               비밀번호
               <input
+                className="sheetField"
                 name="password"
                 type="password"
                 autoComplete={
@@ -281,6 +289,7 @@ export function AccountDialog({
               <label>
                 가입 초대 코드
                 <input
+                  className="sheetField"
                   name="inviteCode"
                   type="password"
                   autoComplete="off"
@@ -293,7 +302,12 @@ export function AccountDialog({
                 </span>
               </label>
             )}
-            <button className="primary wide" disabled={busy}>
+            {error && (
+              <p id="accountFormError" className="sheetError" role="alert">
+                {error}
+              </p>
+            )}
+            <button className="sheetAction wide" disabled={busy}>
               {busy
                 ? "처리 중…"
                 : showRegister
@@ -303,10 +317,10 @@ export function AccountDialog({
           </form>
         </>
       )}
-      {error && (
-        <div className="error" role="alert">
+      {error && (!data?.enabled || profile) && (
+        <p className="sheetError" role="alert">
           {error}
-        </div>
+        </p>
       )}
     </dialog>
   );

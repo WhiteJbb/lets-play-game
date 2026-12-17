@@ -1,13 +1,8 @@
 .accountDialog {
-  width: min(560px, calc(100% - 24px));
-  max-height: calc(100dvh - 32px);
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 15px clamp(13px, 4vw, 25px) 18px;
   overflow: auto;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  padding: clamp(16px, 4vw, 24px);
-}
-.accountDialog::backdrop {
-  background: #102821a6;
 }
 .accountHead,
 .profileLists li {
@@ -17,49 +12,67 @@
   gap: 10px;
 }
 .accountHead {
-  margin-bottom: 13px;
+  align-items: center;
+  margin-bottom: 8px;
 }
-.accountHead small {
-  font-size: 10px;
-  font-weight: 800;
-  color: var(--muted);
-  letter-spacing: 0.15em;
+.accountHead h2 {
+  font-size: clamp(22px, 4vw, 29px);
 }
-.accountClose {
-  width: 44px;
-  height: 44px;
-  padding: 8px;
-}
-.accountHead p {
+.accountHead p,
+.accountDialog .accountHint {
+  color: var(--sheet-muted);
   font-size: 13px;
-  color: var(--muted);
 }
-.accountDialog .tabs,
-.accountDialog form .primary,
-.accountDialog .error {
-  margin-top: 13px;
+.accountDialog .tabs {
+  display: flex;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1px solid var(--sheet-divider);
+  padding: 0;
+  gap: 14px;
+  margin: 9px 0 11px;
+}
+.accountDialog .tabs button {
+  min-height: 43px;
+  padding: 4px 7px;
+  border-radius: 0;
+  color: var(--sheet-muted);
+}
+.accountDialog .tabs button[aria-pressed="true"] {
+  color: var(--sheet-ink);
+  background: transparent;
+  box-shadow: inset 0 -2px var(--sheet-accent);
+}
+.accountDialog .tabs button:disabled {
+  opacity: 0.65;
+}
+.accountDialog form {
+  display: grid;
+  gap: 10px;
 }
 .accountDialog label {
   display: grid;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 4px;
 }
 .accountDialog input {
-  width: 100%;
+  margin: 0;
+}
+.accountDialog form .sheetAction {
+  margin-top: 6px;
 }
 .tierCard {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 8px 14px;
+  gap: 7px 14px;
   align-items: center;
-  background: #124c3f;
-  color: var(--paper);
-  padding: 15px 17px;
-  border-radius: 15px;
+  background: var(--sheet-raised);
+  color: var(--sheet-ink);
+  padding: 12px 14px;
+  border-radius: 5px;
 }
 .tierCard h3 {
-  color: var(--gold);
-  font-size: 24px;
+  color: var(--sheet-accent);
+  font-size: 23px;
 }
 .tierLabel {
   display: flex;
@@ -70,7 +83,7 @@
 .tierCard > p {
   grid-column: 1 / -1;
   width: 100%;
-  accent-color: var(--gold);
+  accent-color: var(--sheet-accent);
 }
 .tierCard p,
 .profileLists p,
@@ -80,15 +93,17 @@
 }
 .profileTotals {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-  margin: 12px 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 11px 0;
+  margin: 3px 0 9px;
+  border-bottom: 1px solid var(--sheet-divider);
 }
 .profileTotals div {
-  background: #f2f2df;
-  border-radius: 11px;
-  padding: 10px 4px;
+  padding: 0 4px;
   text-align: center;
+}
+.profileTotals div + div {
+  border-left: 1px solid var(--sheet-divider);
 }
 .profileTotals strong,
 .profileTotals span,
@@ -96,10 +111,13 @@
   display: block;
 }
 .profileTotals strong {
-  font-size: 19px;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
 }
-.profileTotals span {
-  color: var(--muted);
+.profileTotals span,
+.profileLists li small,
+.profileLists p {
+  color: var(--sheet-muted);
   font-size: 12px;
 }
 .profileLists {
@@ -109,45 +127,51 @@
 }
 .profileLists h3 {
   font-size: 15px;
+  margin-bottom: 6px;
 }
 .profileLists ul {
   list-style: none;
   padding: 0;
-  margin: 8px 0;
+  margin: 0;
 }
 .profileLists li {
   font-size: 13px;
   align-items: center;
-  border-top: 1px solid var(--line);
-  padding: 6px 0;
+  border-top: 1px solid var(--sheet-divider);
+  padding: 5px 0;
 }
 .profileLists li b {
   flex: none;
 }
-.profileLists li small {
-  color: var(--muted);
-}
 .profileLists .outcome-win {
-  color: #087153;
+  color: #c1e6c3;
 }
 .profileLists .outcome-loss {
-  color: #9a442e;
+  color: var(--sheet-error);
 }
-.tierRules {
+.accountDialog .tierRules {
   margin-top: 12px;
+  border-color: var(--sheet-divider);
 }
 .tierRules ul {
   margin-bottom: 0;
-  padding-left: 24px;
+  padding-left: 23px;
 }
-.accountLogout {
-  margin-top: 12px;
+.accountDialog .accountLogout {
+  color: var(--sheet-accent);
+  min-height: 44px;
+  border-radius: 5px;
+  margin-top: 8px;
 }
-.accountLogout:disabled {
-  opacity: 0.6;
+.accountDialog .accountLogout:hover:not(:disabled) {
+  background: var(--sheet-raised);
+}
+.accountDialog .accountLogout:disabled {
+  color: var(--sheet-muted);
 }
 @media (max-width: 420px) {
   .profileLists {
     grid-template-columns: 1fr;
+    gap: 10px;
   }
 }

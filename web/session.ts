@@ -35,15 +35,22 @@ export function useSession() {
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [errorSource, setErrorSource] = useState<"table" | "friends">("table");
   function clear(reason = "") {
     sessionStorage.removeItem(cache);
     setState(undefined);
+    setErrorSource("table");
     setError(reason);
     history.replaceState(null, "", location.pathname);
     updateTitle("TABLE NO. 5 · 친구들과 즐기는 테이블 게임");
   }
   function request(msg: Request) {
     if (!socket?.connected || busy) return;
+    setErrorSource(
+      msg.kind === "friends" || msg.kind === "acceptInvite"
+        ? "friends"
+        : "table",
+    );
     setError("");
     setBusy(true);
     const rev = state?.rev;
@@ -75,6 +82,7 @@ export function useSession() {
   function reauth(reason: string) {
     setState(undefined);
     setBusy(false);
+    setErrorSource("table");
     setError(reason);
   }
   useEffect(() => {
@@ -130,8 +138,10 @@ export function useSession() {
           live.connect();
         })
         .catch(() => {
-          if (!cancelled)
+          if (!cancelled) {
+            setErrorSource("table");
             setError("연결을 시작하지 못했어요. 페이지를 새로고침해 주세요.");
+          }
         });
     });
     return () => {
@@ -140,5 +150,5 @@ export function useSession() {
       current?.off().close();
     };
   }, []);
-  return { state, online, busy, error, request, friends };
+  return { state, online, busy, error, errorSource, request, friends };
 }

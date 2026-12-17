@@ -6,10 +6,20 @@ import { books } from "./rulebook-content.ts";
 import { seats } from "./rules.tsx";
 import "./rulebook.css";
 
-function List({ title, items }: { title: string; items: readonly string[] }) {
+function List({
+  title,
+  items,
+  index,
+}: {
+  title: string;
+  items: readonly string[];
+  index?: string;
+}) {
   return (
     <section className="ruleSection">
-      <h3>{title}</h3>
+      <h3 data-rule-section={index} tabIndex={index ? -1 : undefined}>
+        {title}
+      </h3>
       <ul>
         {items.map((item, i) => (
           <li key={i}>{item}</li>
@@ -30,6 +40,7 @@ export default function Reader({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLElement>(null);
   const headingId = useId();
   const g = catalog[game];
   const entry = books[game];
@@ -42,10 +53,23 @@ export default function Reader({
     };
   }, []);
 
+  function jump(section: string) {
+    const pane = body.current;
+    const heading = pane?.querySelector<HTMLElement>(
+      '[data-rule-section="' + section + '"]',
+    );
+    if (!pane || !heading) return;
+    pane.scrollTop +=
+      heading.getBoundingClientRect().top -
+      pane.getBoundingClientRect().top -
+      12;
+    heading.focus({ preventScroll: true });
+  }
+
   return (
     <dialog
       ref={dialog}
-      className="ruleReader"
+      className="ruleReader shellSheet"
       aria-labelledby={headingId}
       onCancel={(event) => {
         event.preventDefault();
@@ -73,25 +97,51 @@ export default function Reader({
             ref={closer}
             type="button"
             aria-label="게임 방법 닫기"
-            className="ruleClose"
+            className="ruleClose sheetClose"
             onClick={close}
           >
             <X size={21} aria-hidden="true" />
           </button>
         </header>
-        <article className="ruleBody" tabIndex={0} aria-label="게임 규칙 본문">
+        {entry && (
+          <nav className="ruleContents" aria-label="룰북 목차">
+            {[
+              ["setup", "준비"],
+              ["turn", "차례"],
+              ["actions", "특수 행동"],
+              ["scoring", "승패"],
+              ["example", "예시"],
+            ].map(([section, label]) => (
+              <button key={section} type="button" onClick={() => jump(section)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+        <article
+          ref={body}
+          className="ruleBody"
+          tabIndex={0}
+          aria-label="게임 규칙 본문"
+        >
           {entry ? (
             <>
               <div className="ruleObjective">
                 <strong>이렇게 이겨요</strong>
                 <p>{entry.objective}</p>
               </div>
-              <List title="준비" items={entry.setup} />
-              <List title="내 차례" items={entry.turn} />
-              <List title="특수 행동과 제한" items={entry.actions} />
-              <List title="승패와 동률" items={entry.scoring} />
+              <List index="setup" title="준비" items={entry.setup} />
+              <List index="turn" title="내 차례" items={entry.turn} />
+              <List
+                index="actions"
+                title="특수 행동과 제한"
+                items={entry.actions}
+              />
+              <List index="scoring" title="승패와 동률" items={entry.scoring} />
               <div className="ruleExample">
-                <h3>예시</h3>
+                <h3 data-rule-section="example" tabIndex={-1}>
+                  예시
+                </h3>
                 <p>{entry.example}</p>
               </div>
             </>
@@ -111,7 +161,7 @@ export default function Reader({
               ? "팝업을 읽는 동안에도 게임은 계속돼요."
               : "TABLE NO. 5의 현재 플레이 기준"}
           </span>
-          <button type="button" onClick={close}>
+          <button type="button" className="sheetAction" onClick={close}>
             {inPlay ? "테이블로 돌아가기" : "닫기"}
           </button>
         </footer>

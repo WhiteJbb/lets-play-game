@@ -165,3 +165,53 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Seat list and lobby controls share the dim finish of the invitation panels. */
+.roomStage .waiting .rosterPanel {
+  background: var(--sheet);
+  color: var(--sheet-ink);
+  border-color: var(--sheet-edge);
+  box-shadow: 0 2px #17201b85;
+}
+.roomStage .waiting .rosterPanel h3 span,
+.roomStage .waiting .seat span,
+.roomStage .waiting .seat strong small {
+  color: var(--sheet-muted);
+}
+.roomStage .waiting .seat {
+  border-color: var(--sheet-divider);
+}
+.roomStage .waiting .seat .openToken {
+  border-color: var(--sheet-edge);
+}
+.roomStage .waiting .rosterPanel .ruleTrigger,
+.roomStage .waiting .seat .ghost {
+  color: var(--sheet-accent);
+  border-color: var(--sheet-edge);
+}
+.roomStage .waiting .rosterPanel .ruleTrigger:hover,
+.roomStage .waiting .seat .ghost:hover {
+  background: var(--sheet-raised);
+}
+.roomStage .waiting .seat .avatar {
+  color: #252921;
+}
+.roomStage .waiting .waitingGuide select {
+  color-scheme: dark;
+  color: var(--sheet-ink);
+  background: var(--sheet-inset);
+  border-color: var(--sheet-edge);
+}
+.roomStage .waiting .waitingGuide .primary {
+  color: var(--sheet-accent-ink);
+  background: var(--sheet-accent);
+  box-shadow: none;
+}
+.roomStage .waiting .waitingGuide .primary:hover:not(:disabled) {
+  background: #ebf2e8;
+}
+.roomStage .waiting .waitingGuide .primary:disabled {
+  color: var(--sheet-muted);
+  background: var(--sheet-raised);
+  opacity: 1;
+}

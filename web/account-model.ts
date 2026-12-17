@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AccountResponse } from "../shared/account.ts";
 import { renewRoomSession } from "./session.ts";
+function deadline(ms: number) {
+  const abort = new AbortController();
+  const timer = window.setTimeout(() => abort.abort(), ms);
+  return { signal: abort.signal, clear: () => window.clearTimeout(timer) };
+}
 export function useAccount() {
   const [data, setData] = useState<AccountResponse>();
   const [error, setError] = useState("");
+  const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const revision = useRef(0);
 
   const refresh = useCallback(async () => {
     const id = ++revision.current;
+    setChecking(true);
+    const request = deadline(8000);
     try {
-      const res = await fetch("/api/account", { cache: "no-store" });
+      const res = await fetch("/api/account", {
+        cache: "no-store",
+        signal: request.signal,
+      });
       if (!res.ok) throw new Error();
       const data = (await res.json()) as AccountResponse;
       if (id === revision.current) {
@@ -19,6 +30,9 @@ export function useAccount() {
       }
     } catch {
       if (id === revision.current) setError("계정 정보를 불러오지 못했어요.");
+    } finally {
+      request.clear();
+      if (id === revision.current) setChecking(false);
     }
   }, []);
   useEffect(() => {
@@ -48,11 +62,14 @@ export function useAccount() {
   ) {
     if (busy) return;
     setBusy(true);
+    setChecking(false);
     setError("");
     revision.current++;
+    const request = deadline(12000);
     try {
       const res = await fetch("/api/" + kind, {
         method: "POST",
+        signal: request.signal,
         ...(values
           ? {
               headers: { "Content-Type": "application/json" },
@@ -68,15 +85,25 @@ export function useAccount() {
         return;
       }
       revision.current++;
+      setChecking(false);
       setData(response);
       renewRoomSession();
       localStorage.setItem("table:account-change", String(Date.now()));
     } catch {
       setError("서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
     } finally {
+      request.clear();
       setBusy(false);
     }
   }
-  return { data, error, busy, refresh, update, clearError: () => setError("") };
+  return {
+    data,
+    error,
+    busy,
+    checking,
+    refresh,
+    update,
+    clearError: () => setError(""),
+  };
 }
 export type Account = ReturnType<typeof useAccount>;

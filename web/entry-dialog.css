@@ -1,119 +1,90 @@
 .entryDialog {
-  width: min(480px, calc(100% - 24px));
-  max-width: none;
-  max-height: 88dvh;
-  border: 1px solid #806c4d;
-  border-radius: 5px;
+  width: min(516px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
   padding: 0;
-  background: #f3e6ce;
-  color: #2d281e;
-  overscroll-behavior: contain;
-  box-shadow: 0 16px 54px #10171187;
-}
-.entryDialog::backdrop {
-  background: #111c16b8;
-}
-body:has(.entryDialog[open]) {
-  overflow: hidden;
 }
 .entryCard {
-  padding: 17px 21px 20px;
+  padding: 16px 22px 20px;
 }
 .entryDialogHead {
   display: flex;
   align-items: center;
-  gap: 12px;
   justify-content: space-between;
-  border-bottom: 1px solid #c5ae88;
-  padding-bottom: 7px;
-  margin-bottom: 15px;
+  gap: 10px;
+  margin-bottom: 11px;
 }
 .entryDialogHead h2 {
   font-family: var(--type-print);
-  font-size: clamp(21px, 5.7vw, 28px);
+  font-size: clamp(24px, 5.3vw, 32px);
   line-height: 1.2;
-}
-.entryDialogHead button {
-  flex: none;
-  width: 40px;
-  min-height: 40px;
-  color: #663640;
-  border: 1px solid #bba482;
-  border-radius: 3px;
-}
-.entryDialogHead button:hover {
-  background: #f9eed8;
 }
 .entryGame {
   display: grid;
-  grid-template-columns: clamp(112px, 34%, 158px) minmax(0, 1fr);
-  gap: 15px;
+  grid-template-columns: clamp(104px, 36%, 166px) minmax(0, 1fr);
+  gap: 17px;
   align-items: center;
   margin-bottom: 15px;
 }
+.entryGame .gameJacket {
+  box-shadow:
+    inset 4px 0 #0004,
+    0 4px 8px #151b17d6;
+}
 .entrySummary > p {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 .entrySummary > p:focus {
   outline: none;
 }
 .entrySummary .entryGameMeta {
-  font-weight: 750;
-  color: #683841;
   font-size: 12px;
-  margin-bottom: 4px;
+  color: var(--sheet-muted);
+  margin-bottom: 6px;
+  font-weight: 650;
+}
+.shellSheet .ruleTrigger {
+  color: var(--sheet-accent);
+  border: 1px solid var(--sheet-edge);
+  border-radius: 5px;
+}
+.shellSheet .ruleTrigger:hover {
+  background: var(--sheet-raised);
 }
 .entrySummary .ruleTrigger {
-  margin-top: 9px;
+  margin-top: 11px;
+  border: 0;
+  padding-inline: 4px 9px;
 }
 .entryHost {
   display: grid;
   gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sheet-divider);
 }
-.entryHost p {
+.entryHost > p:not(.sheetError) {
+  color: var(--sheet-muted);
   font-size: 13px;
 }
-.entryHost label {
-  color: #493a2d;
-}
 .entryHost input {
-  min-height: 42px;
   margin: 5px 0 0;
-  border-color: #bda98b;
-  border-radius: 3px;
-  background: #fffaf1;
-}
-.entryHost .primary {
-  min-height: 44px;
-  background: #772f41;
-  color: #fff5df;
-  border-radius: 4px;
-  box-shadow: 0 2px #4d2630;
-}
-.entryHost .primary:hover:not(:disabled) {
-  background: #8f3d50;
 }
 .entryCodeNote {
-  color: #574638;
+  color: var(--sheet-muted);
   font-size: 13px;
   margin-bottom: 11px;
 }
 .entryCodeNote strong {
+  color: var(--sheet-ink);
   margin-left: 5px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.095em;
 }
-.entryFailure {
-  color: #872e21;
-  font-weight: 700;
-}
 @media (max-width: 365px) {
   .entryCard {
-    padding-inline: 13px;
+    padding: 11px 14px 15px;
   }
   .entryGame {
-    grid-template-columns: minmax(92px, 38%) minmax(0, 1fr);
-    gap: 11px;
+    gap: 13px;
   }
 }

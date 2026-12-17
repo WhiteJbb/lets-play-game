@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { UserPlus, Users, X } from "lucide-react";
+import { ArrowRight, UserPlus, Users, X } from "lucide-react";
 import { catalog, type Request, type Snapshot } from "../shared/games.ts";
 import type {
   FriendCommand,
@@ -18,6 +18,7 @@ type Props = {
 
 export default function Friends({ list, room, send, locked, error }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [opened, setOpen] = useState(false);
   const [target, setTarget] = useState("");
   const [name, nickname] = useState(
@@ -76,6 +77,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
             }}
           >
             <input
+              className="sheetField"
               aria-label="초대 입장 닉네임"
               placeholder="닉네임"
               value={name}
@@ -84,7 +86,10 @@ export default function Friends({ list, room, send, locked, error }: Props) {
               required
               autoComplete="nickname"
             />
-            <button disabled={locked || !name.trim()} className="friendAction">
+            <button
+              disabled={locked || !name.trim()}
+              className="friendAction sheetAction"
+            >
               수락하고 입장
             </button>
           </form>
@@ -104,6 +109,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
   return (
     <>
       <button
+        ref={trigger}
         className="friendTrigger"
         aria-haspopup="dialog"
         onClick={show}
@@ -118,33 +124,40 @@ export default function Friends({ list, room, send, locked, error }: Props) {
         )}
       </button>
       {!opened && !room && invitation && (
-        <div
-          className="friendToast"
-          role="region"
-          aria-label="받은 게임 초대"
-          aria-live="polite"
-        >
-          {offer(invitation)}
-          {invitations.length > 1 && (
-            <button onClick={show}>
-              초대 {invitations.length}개 모두 보기
-            </button>
-          )}
-        </div>
+        <section className="friendToast" aria-label="받은 게임 초대">
+          <span className="friendSeal" aria-hidden>
+            05
+          </span>
+          <div className="friendToastNote" role="status">
+            <strong>{catalog[invitation.game].name} 초대</strong>
+            <small>
+              {invitations.length === 1
+                ? "@" + invitation.from
+                : invitations.length + "개의 초대"}
+            </small>
+          </div>
+          <button type="button" className="sheetAction" onClick={show}>
+            초대 보기 <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </section>
       )}
       <dialog
-        className="friendBook"
+        className="friendBook shellSheet"
         ref={dialog}
         aria-labelledby="friendHeading"
         onClose={() => {
           setOpen(false);
           remove("");
+          requestAnimationFrame(() =>
+            trigger.current?.focus({ preventScroll: true }),
+          );
         }}
       >
         <div className="friendTitle">
           <h2 id="friendHeading">친구 명부</h2>
           <span>내 아이디 · @{list.username}</span>
           <button
+            className="sheetClose"
             aria-label="친구 창 닫기"
             onClick={() => dialog.current?.close()}
           >
@@ -153,7 +166,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
         </div>
         <div className="friendBody">
           {requested && error && (
-            <p className="friendError" role="alert">
+            <p className="sheetError" role="alert">
               {error}
             </p>
           )}
@@ -165,7 +178,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
                 <div key={username} className="friendRow">
                   <strong>@{username}</strong>
                   <button
-                    className="friendAction"
+                    className="friendAction sheetAction"
                     disabled={locked}
                     onClick={() => command({ action: "accept", username })}
                   >
@@ -235,7 +248,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
                 <>
                   {waiting && online && !full && (
                     <button
-                      className="friendAction"
+                      className="friendAction sheetAction"
                       disabled={locked || invited}
                       onClick={() => command({ action: "invite", username })}
                     >
@@ -263,6 +276,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
             }}
           >
             <input
+              className="sheetField"
               aria-label="친구 아이디"
               value={target}
               autoCapitalize="none"
@@ -275,7 +289,7 @@ export default function Friends({ list, room, send, locked, error }: Props) {
               onChange={(e) => setTarget(e.target.value)}
             />
             <button
-              className="friendAction"
+              className="friendAction sheetAction"
               disabled={locked || !target.trim()}
             >
               <UserPlus size={16} />

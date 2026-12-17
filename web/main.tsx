@@ -19,6 +19,7 @@ import "./style.css";
 import "./lobby.css";
 import "./collection.css";
 import "./printed-type.css";
+import "./shell-surfaces.css";
 import heroWide from "./media/room05-1120.webp";
 import heroSmall from "./media/room05-640.webp";
 
@@ -349,10 +350,13 @@ function Home({
   );
 }
 function App() {
-  const { state, online, busy, error, request, friends } = useSession();
+  const { state, online, busy, error, errorSource, request, friends } =
+    useSession();
+  const tableError = errorSource === "table" ? error : "";
   const locked = !online || busy;
   const account = useAccount();
   const [accountOpen, setAccountOpen] = useState(false);
+  const accountTrigger = useRef<HTMLButtonElement>(null);
   const profile = account.data?.profile;
   const saved = state?.record?.saved;
   const refresh = account.refresh;
@@ -378,12 +382,16 @@ function App() {
               room={state}
               send={request}
               locked={locked}
-              error={error}
+              error={errorSource === "friends" ? error : ""}
             />
           </Suspense>
         )}
         {(!state || profile) && (
-          <button className="accountButton" onClick={openLogin}>
+          <button
+            ref={accountTrigger}
+            className="accountButton"
+            onClick={openLogin}
+          >
             <UserRound size={16} />
             {profile ? "내 전적" : "로그인"}
           </button>
@@ -397,6 +405,10 @@ function App() {
             close={() => {
               setAccountOpen(false);
               account.clearError();
+              requestAnimationFrame(() => {
+                if (!document.querySelector("dialog[open]"))
+                  accountTrigger.current?.focus({ preventScroll: true });
+              });
             }}
           />
         </Suspense>
@@ -407,7 +419,7 @@ function App() {
             s={state}
             send={request}
             locked={locked}
-            error={error}
+            error={tableError}
             reconnecting={!online}
           />
         </Suspense>
@@ -418,7 +430,7 @@ function App() {
           busy={busy}
           online={online}
           username={profile?.username}
-          error={error}
+          error={tableError}
           openLogin={openLogin}
           accountOpen={accountOpen}
         />

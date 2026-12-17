@@ -40,7 +40,7 @@ function Reader({
   return (
     <dialog
       ref={ref}
-      className="entryDialog"
+      className="entryDialog shellSheet"
       aria-labelledby="entryDialogTitle"
       onCancel={(event) => {
         // The rulebook opens a native modal above this one. React can bubble
@@ -53,7 +53,12 @@ function Reader({
       <div className="entryCard">
         <div className="entryDialogHead">
           <h2 id="entryDialogTitle">{title}</h2>
-          <button type="button" onClick={close} aria-label="닫기">
+          <button
+            type="button"
+            className="sheetClose"
+            onClick={close}
+            aria-label="닫기"
+          >
             <X size={20} />
           </button>
         </div>
@@ -104,7 +109,7 @@ export function EntryDialog({
             방을 만들려면 로그인해 주세요. 초대받은 방에는 게스트로도 입장할 수
             있어요.
           </p>
-          <button type="button" onClick={login} className="primary">
+          <button type="button" onClick={login} className="sheetAction">
             <UserRound size={17} />
             로그인하고 방 만들기
           </button>
@@ -120,6 +125,9 @@ export function EntryDialog({
           <label>
             닉네임
             <input
+              className="sheetField"
+              aria-invalid={!!error || undefined}
+              aria-describedby={error ? "entryError" : undefined}
               autoComplete="nickname"
               data-entry-focus={joining ? "" : undefined}
               maxLength={10}
@@ -130,11 +138,11 @@ export function EntryDialog({
             />
           </label>
           {error && (
-            <p className="entryFailure" role="alert">
+            <p className="sheetError" id="entryError" role="alert">
               {error}
             </p>
           )}
-          <button className="primary" disabled={locked || !name.trim()}>
+          <button className="sheetAction" disabled={locked || !name.trim()}>
             {joining ? <DoorOpen size={17} /> : <ArrowRight size={17} />}
             {busy ? "테이블 연결 중…" : joining ? "입장하기" : "방 만들기"}
           </button>
