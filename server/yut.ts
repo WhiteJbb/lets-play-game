@@ -8,7 +8,12 @@ import {
 } from "../shared/classics.ts";
 
 export function destinations(from: number, steps: number) {
-  return yutRoutes(from, steps).map((route) => route.at(-1) ?? DONE);
+  // An exact landing and every overshoot are one finish target, even if
+  // more than one legal route could end there. The chosen bank result is
+  // still consumed in full by the move.
+  return [
+    ...new Set(yutRoutes(from, steps).map((route) => route.at(-1) ?? DONE)),
+  ];
 }
 export class Yut extends Game {
   positions = [

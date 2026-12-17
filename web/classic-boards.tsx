@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { Flag } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Move, Snapshot, Table } from "../shared/games.ts";
 import {
@@ -377,6 +378,7 @@ const points = Array.from({ length: 29 }, (_, i) => {
 });
 function YutBoard({ s, t, locked, move, cue }: Props) {
   const { positions, sticks, bank, last } = t.yut!;
+  const area = useRef<HTMLDivElement>(null);
   const [choice, choose] = useState<{
     rev: number;
     value: number;
@@ -387,14 +389,24 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
   const active = choice?.rev === s.rev ? choice : undefined;
   const value = active?.value ?? bank[0];
   const origin = active?.origin;
-  const pick = (origin?: number) => choose({ rev: s.rev, value, origin });
-  const select = (value: number) => choose({ rev: s.rev, value });
+  function pick(origin?: number, keyboard = false) {
+    choose({ rev: s.rev, value, origin });
+    if (!keyboard || origin === undefined) return;
+    requestAnimationFrame(() => {
+      area.current
+        ?.querySelector<HTMLButtonElement>(
+          ".yutNode[data-landing]:not(:disabled), .yutFinish:not(:disabled)",
+        )
+        ?.focus({ preventScroll: true });
+    });
+  }
+  const select = (value: number) => choose({ rev: s.rev, value, origin });
   const moves = t.moves.filter(
     (m) => m.key.startsWith("put:") && dest(m) === value,
   );
   const selected = moves.filter((m) => from(m) === origin);
   const routePoint = (n: number) =>
-    n === 0 ? [91, 96] : n === YUT_DONE ? [96, 91] : points[n - 1];
+    n === 0 ? [91, 96] : n === YUT_DONE ? [90, 100] : points[n - 1];
   const paths =
     origin === undefined
       ? []
@@ -405,6 +417,15 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
   const roll = t.moves.find((m) => m.key === "roll");
   const at = (i: number) =>
     selected.find((m) => Number(m.key.split(":")[3]) === i);
+  const finish = at(YUT_DONE);
+  const completed =
+    origin === undefined
+      ? 0
+      : positions[s.me % 2].filter((n) => n === origin).length;
+  const stepLabel = value ? yutLabels[value] + " · " + value + "칸" : "";
+  const finishLabel = finish
+    ? `도착 칸 · ${stepLabel} 사용해 말 ${completed}개 완주`
+    : "도착 칸";
   const score = sticks.reduce((a, b) => a + b, 0) || 5;
   const ordered = [s.me % 2, 1 - (s.me % 2)];
   const status = t.result
@@ -417,6 +438,7 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
   return (
     <div
       className="yutArea"
+      ref={area}
       data-phase={roll ? "cast" : moves.length ? "walk" : "wait"}
     >
       <div className="yutCourseHead">
@@ -430,93 +452,130 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
         <p>
           {moves.length
             ? origin === undefined
-              ? "움직일 말을 고르세요"
-              : "갈 곳을 누르세요"
+              ? `${stepLabel} · 움직일 말을 고르세요`
+              : finish
+                ? "도착 칸을 누르면 완주해요"
+                : "표시된 칸을 고르세요"
             : status}
         </p>
       </div>
-      <div className="yutBoard" role="group" aria-label="윷판">
-        <svg viewBox="0 0 100 100" aria-hidden="true">
-          <path className="yutTrackOuter" d="M10 10H90V90H10Z" />
-          <path className="yutTrackInner" d="M10 10L90 90M90 10L10 90" />
-          <path className="yutDirection" d="M90 78V75m-1.5 1.5L90 75l1.5 1.5" />
-          {paths.map((path) => (
-            <polyline
-              key={path.join("-")}
-              className="yutRouteInk"
-              points={path.map((n) => routePoint(n).join(",")).join(" ")}
+      <div className="yutCourse">
+        <div className="yutBoard" role="group" aria-label="윷판">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path className="yutTrackOuter" d="M10 10H90V90H10Z" />
+            <path className="yutTrackInner" d="M10 10L90 90M90 10L10 90" />
+            <path
+              className="yutDirection"
+              d="M90 78V75m-1.5 1.5L90 75l1.5 1.5"
             />
-          ))}
-          <text className="yutGate" x="88" y="96.5" textAnchor="end">
-            출발 · 도착
-          </text>
-        </svg>
-        {points.map(([x, y], j) => {
-          const n = j + 1;
-          const owner = positions.findIndex((p) => p.includes(n));
-          const count = positions[owner]?.filter((v) => v === n).length;
-          const can = moves.some((m) => from(m) === n);
-          const target = at(n);
-          const label =
-            spaceName(n) +
-            (count ? " · " + team(owner) + " " + count + "개" : "");
-          return (
-            <button
-              key={n}
-              style={{ left: x + "%", top: y + "%" }}
-              data-motion-square={"yut" + n}
-              className={[
-                "yutNode",
-                n === 23 || (n <= 20 && n % 5 === 0) ? "major" : "",
-                can ? "ready" : "",
-                target ? "aim" : "",
-                last === n ? "latest" : "",
-              ].join(" ")}
-              aria-pressed={origin === n}
-              aria-label={target ? target.label : label}
-              disabled={locked || (!can && !target)}
-              onClick={() =>
-                target ? move(target.key) : pick(n === origin ? undefined : n)
-              }
-            >
-              {count ? (
-                <MovingPiece
-                  kind={cue?.yutTo === n ? "pawn" : undefined}
-                  from={cue?.yutFrom ? "yut" + cue.yutFrom : "yutHome" + owner}
-                  to={"yut" + n}
-                >
-                  <b
-                    className={owner ? "redPawn" : "bluePawn"}
-                    data-stack={(count ?? 0) > 1}
-                  >
-                    {owner ? "홍" : "청"}
-                    {(count ?? 0) > 1 && <sup>{count}</sup>}
-                  </b>
-                </MovingPiece>
-              ) : (
-                <i />
-              )}
-            </button>
-          );
-        })}
+            {paths.map((path) => (
+              <polyline
+                key={path.join("-")}
+                className="yutRouteInk"
+                points={path.map((n) => routePoint(n).join(",")).join(" ")}
+              />
+            ))}
+            <text className="yutGate" x="88" y="96.5" textAnchor="end">
+              출구
+            </text>
+          </svg>
+          {points.map(([x, y], j) => {
+            const n = j + 1;
+            const stacks = positions
+              .map((p, owner) => ({
+                owner,
+                count: p.filter((v) => v === n).length,
+              }))
+              .filter(({ count }) => count > 0);
+            const can = moves.some((m) => from(m) === n);
+            const target = at(n);
+            const label = [
+              spaceName(n),
+              ...stacks.map(
+                ({ owner, count }) => team(owner) + " 말 " + count + "개",
+              ),
+            ].join(" · ");
+            return (
+              <button
+                key={n}
+                style={{ left: x + "%", top: y + "%" }}
+                data-motion-square={"yut" + n}
+                className={[
+                  "yutNode",
+                  n === 23 || (n <= 20 && n % 5 === 0) ? "major" : "",
+                  can ? "ready" : "",
+                  target ? "aim" : "",
+                  last === n ? "latest" : "",
+                ].join(" ")}
+                aria-pressed={can ? origin === n : undefined}
+                data-stack-sides={stacks.length}
+                data-ready={can || undefined}
+                data-landing={!!target || undefined}
+                aria-label={target ? target.label + " · " + label : label}
+                disabled={locked || (!can && !target)}
+                onClick={(event) =>
+                  target
+                    ? move(target.key)
+                    : pick(n === origin ? undefined : n, event.detail === 0)
+                }
+              >
+                {stacks.length ? (
+                  stacks.map(({ owner, count }) => (
+                    <MovingPiece
+                      key={owner}
+                      kind={
+                        cue?.yutTo === n && (cue.actor ?? t.turn) % 2 === owner
+                          ? "pawn"
+                          : undefined
+                      }
+                      from={
+                        cue?.yutFrom ? "yut" + cue.yutFrom : "yutHome" + owner
+                      }
+                      to={"yut" + n}
+                    >
+                      <b
+                        className={owner ? "redPawn" : "bluePawn"}
+                        data-owner={owner}
+                        data-stack={count > 1}
+                      >
+                        <span className="yutTeamMark" aria-hidden="true">
+                          {owner ? "홍" : "청"}
+                        </span>
+                        {count > 1 && (
+                          <span className="yutStackCount" aria-hidden="true">
+                            {count}
+                          </span>
+                        )}
+                      </b>
+                    </MovingPiece>
+                  ))
+                ) : (
+                  <i />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <div className="yutGateRail">
+          <button
+            type="button"
+            className="yutFinish"
+            data-yut-finish=""
+            disabled={locked || !finish}
+            aria-label={finishLabel}
+            onClick={() => finish && move(finish.key)}
+          >
+            <Flag size={17} aria-hidden="true" />
+            <span>도착 칸</span>
+            {finish && <strong>말 {completed}개 완주</strong>}
+          </button>
+        </div>
       </div>
       <section
         className="throwPanel"
         data-station={roll ? "roll" : "move"}
         aria-label="윷가락과 이동"
       >
-        <div className="throwStation">
-          <small>던지기 판</small>
-          <YutThrow
-            sticks={sticks}
-            roll={cue?.kind === "roll" ? cue.id : undefined}
-          />
-          <strong>
-            {sticks.length
-              ? yutLabels[score] + " · " + score + "칸"
-              : "아직 안 던졌어요"}
-          </strong>
-        </div>
         <div className="earned" role="group" aria-label="사용할 결과">
           {bank.length > 1 &&
             [...new Set(bank)].map((v) => (
@@ -551,38 +610,56 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
                   className="light"
                   aria-pressed={origin === 0}
                   disabled={locked}
-                  onClick={() => pick(origin === 0 ? undefined : 0)}
+                  onClick={(event) =>
+                    pick(origin === 0 ? undefined : 0, event.detail === 0)
+                  }
                 >
                   새 말 꺼내기 · {reserve}개
                 </button>
               )}
               {origin === undefined ? (
-                <p>새 말을 꺼내거나 판 위의 말을 고르세요</p>
+                <p>
+                  {reserve
+                    ? "새 말이나 테두리 표시가 있는 말을 고르세요."
+                    : "테두리 표시가 있는 말을 고르세요."}
+                </p>
               ) : (
                 <div className="yutChoices">
-                  {selected.map((m) => (
-                    <button
-                      key={m.key}
-                      className="gold"
-                      disabled={locked}
-                      onClick={() => move(m.key)}
-                    >
-                      {yutLabels[value]} ·{" "}
-                      {Number(m.key.split(":")[3]) === YUT_DONE
-                        ? "완주하기"
-                        : selected.length > 1
+                  {selected
+                    .filter((m) => Number(m.key.split(":")[3]) !== YUT_DONE)
+                    .map((m) => (
+                      <button
+                        key={m.key}
+                        className="gold"
+                        disabled={locked}
+                        onClick={() => move(m.key)}
+                      >
+                        {yutLabels[value]} ·{" "}
+                        {selected.length > 1
                           ? Number(m.key.split(":")[3]) > 20
                             ? "지름길"
                             : "바깥길"
                           : "이동"}{" "}
-                      · {value}칸
-                    </button>
-                  ))}
+                        · {value}칸
+                      </button>
+                    ))}
                 </div>
               )}
             </>
           )
         )}
+        <div className="throwStation">
+          <small>던지기 판</small>
+          <YutThrow
+            sticks={sticks}
+            roll={cue?.kind === "roll" ? cue.id : undefined}
+          />
+          <strong>
+            {sticks.length
+              ? yutLabels[score] + " · " + score + "칸"
+              : "아직 안 던졌어요"}
+          </strong>
+        </div>
       </section>
       <div className="yutHome" aria-label="팀별 완주">
         {ordered.map((side) => {
