@@ -320,21 +320,7 @@
   color: #ede0b7;
   font-size: 11px;
 }
-.marketMap .marketTile[data-kind="start"] {
-  background: #534834;
-}
-.marketMap .marketTile[data-kind="grant"] {
-  background: #314939;
-}
-.marketMap .marketTile[data-kind="fee"] {
-  background: #483a35;
-}
-.marketMap .marketTile[data-kind="park"] {
-  background: #385037;
-}
-.marketMap .marketTile[data-active="true"] {
-  background: #465a48;
-}
+
 @media (max-width: 610px) {
   .marketPawns b {
     width: 9px;
