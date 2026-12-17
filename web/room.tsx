@@ -5,6 +5,8 @@ import {
   Crown,
   Link,
   LogOut,
+  Maximize,
+  Minimize,
   Users,
   Play,
   RotateCcw,
@@ -20,11 +22,13 @@ import { Playfield } from "./playfield.tsx";
 import { between } from "./cues.ts";
 import type { ActiveCue } from "./cues.ts";
 import type { LiveSnapshot } from "./session.ts";
+import { useRoomFullscreen } from "./use-room-fullscreen.ts";
 import { useTableSound } from "./use-table-sound.ts";
 import { Rules, seats } from "./rules.tsx";
 import "./legacy-table.css";
 import "./table.css";
 import "./after-dark-table.css";
+import "./room-fullscreen.css";
 type Send = (m: Request) => void;
 function Share({ code }: { code: string }) {
   const [notice, show] = useState("");
@@ -127,10 +131,27 @@ export type RoomViewProps = {
   send: Send;
   locked: boolean;
   solo?: boolean;
+  error?: string;
+  reconnecting?: boolean;
 };
-export function Room({ s, send, locked, solo = false }: RoomViewProps) {
+export function Room({
+  s,
+  send,
+  locked,
+  solo = false,
+  error,
+  reconnecting,
+}: RoomViewProps) {
   const { table: t, me, players, game } = s;
   const sound = useTableSound();
+  const screen = useRoomFullscreen(!!t);
+  const immersive = screen.mode !== "normal";
+  const screenLabel =
+    screen.mode === "focus"
+      ? "집중 모드 종료"
+      : immersive
+        ? "전체 화면 종료"
+        : "전체 화면";
   const previous = useRef<Snapshot | undefined>(undefined);
   const [event, setEvent] = useState<ActiveCue>();
   useEffect(() => {
@@ -182,7 +203,9 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
   );
   return (
     <div
-      className="roomStage"
+      ref={screen.ref}
+      data-fullscreen={screen.mode}
+      className={"roomStage" + (immersive ? " immersive" : "")}
       onPointerDownCapture={sound.unlock}
       onKeyDownCapture={sound.unlock}
     >
@@ -192,21 +215,57 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
           <h1>{g.name}</h1>
         </div>
         {!solo && <Share code={s.code} />}
-        <button
-          className="soundToggle"
-          type="button"
-          onClick={sound.toggle}
-          aria-pressed={sound.on}
-          aria-label={sound.on ? "효과음 끄기" : "효과음 켜기"}
-        >
-          {sound.on ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          <span>효과음</span>
-        </button>
-        <button className="ghost" onClick={leave} disabled={locked}>
-          <LogOut size={17} />
-          나가기
-        </button>
+        <div className="roomTools" role="group" aria-label="테이블 도구">
+          {t && (
+            <button
+              className="roomScreenToggle"
+              type="button"
+              onClick={screen.toggle}
+              disabled={screen.pending}
+              aria-label={screenLabel}
+              title={screenLabel}
+            >
+              {immersive ? (
+                <Minimize size={18} aria-hidden="true" />
+              ) : (
+                <Maximize size={18} aria-hidden="true" />
+              )}
+              <span>{screenLabel}</span>
+            </button>
+          )}
+          <button
+            className="soundToggle"
+            type="button"
+            onClick={sound.toggle}
+            aria-pressed={sound.on}
+            aria-label={sound.on ? "효과음 끄기" : "효과음 켜기"}
+          >
+            {sound.on ? <Volume2 size={18} /> : <VolumeX size={18} />}
+            <span>효과음</span>
+          </button>
+          <button
+            className="ghost leaveRoom"
+            type="button"
+            onClick={leave}
+            disabled={locked}
+            aria-label="나가기"
+            title="나가기"
+          >
+            <LogOut size={17} aria-hidden="true" />
+            <span>나가기</span>
+          </button>
+        </div>
       </div>
+      {error && (
+        <div className="warn" role="alert">
+          {error}
+        </div>
+      )}
+      {reconnecting && (
+        <div className="warn" role="status">
+          연결이 끊겼어요. 같은 자리로 복귀하는 중…
+        </div>
+      )}
       {missing && (
         <div className="warn">
           연결이 끊긴 친구의 자리는 2분간 유지돼요. 복귀하지 않으면 진행 중인

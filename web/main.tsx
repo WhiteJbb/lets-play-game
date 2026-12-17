@@ -263,19 +263,20 @@ function App() {
           />
         </Suspense>
       )}
-      {error && (
+      {error && !state && (
         <div className="error" role="alert">
           {error}
         </div>
       )}
-      {!online && state && (
-        <div className="error" role="status">
-          연결이 끊겼어요. 같은 자리로 복귀하는 중…
-        </div>
-      )}
       {state ? (
         <Suspense fallback={<Waiting />}>
-          <Room s={state} send={request} locked={locked} />
+          <Room
+            s={state}
+            send={request}
+            locked={locked}
+            error={error}
+            reconnecting={!online}
+          />
         </Suspense>
       ) : (
         <Home send={request} locked={locked} username={profile?.username} />

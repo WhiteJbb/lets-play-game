@@ -1,0 +1,124 @@
+.roomScreenToggle {
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid #bcaa8c;
+  border-radius: 4px;
+  color: #4f3930;
+  background: #f5ead8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.roomScreenToggle:hover:not(:disabled) {
+  background: #ead8bc;
+}
+.roomStage.immersive {
+  --table-screen: #202b23;
+  --table-header: #26342b;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  background: var(--table-screen);
+  color: #f1e4cd;
+  padding-inline: max(env(safe-area-inset-left), 16px)
+    max(env(safe-area-inset-right), 16px);
+  padding-bottom: max(env(safe-area-inset-bottom), 16px);
+  scrollbar-gutter: stable;
+  scroll-padding-top: calc(80px + env(safe-area-inset-top));
+}
+.roomStage[data-fullscreen="focus"] {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+html.roomFocusOn,
+html.roomFocusOn body {
+  overflow: hidden;
+}
+html.roomFocusOn .frame > :not(.roomStage) {
+  visibility: hidden;
+}
+.roomStage.immersive > :not(.roomTitle) {
+  max-width: 1320px;
+  margin-inline: auto;
+}
+.roomStage.immersive .roomTitle {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--table-header);
+  border: 0;
+  border-bottom: 1px solid #927858;
+  margin-inline: auto;
+  max-width: 1320px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+}
+.roomStage.immersive .roomName small {
+  color: #dcbf98;
+}
+.roomStage.immersive .roomName h1 {
+  color: #f7ead1;
+}
+.roomStage.immersive .share {
+  display: none;
+}
+.roomStage.immersive .roomScreenToggle {
+  background: #ead1a6;
+  border-color: #d5a972;
+  color: #332d22;
+}
+.roomStage.immersive .sheet {
+  color: #362e22;
+}
+.roomStage.immersive .rosterPanel h3,
+.roomStage.immersive .rosterPanel h3 span,
+.roomStage.immersive .ruleTrigger,
+.roomStage.immersive .ghost {
+  color: #f5e6c8;
+}
+.roomStage.immersive .ruleTrigger {
+  border-color: #9e885f;
+  background: transparent;
+}
+.roomStage.immersive .ruleTrigger:hover,
+.roomStage.immersive .ghost:hover:not(:disabled) {
+  background: #465344;
+}
+.roomStage.immersive .hasTable .rosterPanel {
+  border-color: #786b50;
+}
+.roomStage.immersive .play:not(.yacht) {
+  width: min(100%, 1120px);
+}
+@media (max-width: 700px) {
+  .roomScreenToggle,
+  .roomStage .roomTools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .roomScreenToggle span,
+  .roomTools .leaveRoom span {
+    display: none;
+  }
+  .roomStage.immersive {
+    padding-inline: max(env(safe-area-inset-left), 7px)
+      max(env(safe-area-inset-right), 7px);
+    scrollbar-gutter: auto;
+  }
+  .roomStage.immersive .roomTitle {
+    padding-inline: 4px;
+  }
+  .roomStage.immersive .dock {
+    padding-left: max(9px, env(safe-area-inset-left));
+    padding-right: max(9px, env(safe-area-inset-right));
+  }
+}
+.roomTools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
