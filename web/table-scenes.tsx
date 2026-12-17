@@ -13,6 +13,8 @@ import "./handcrafted-tables.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 
+import { StudChips } from "./stud-chips.tsx";
+
 export const tableLabels: Record<Id, string> = {
   yacht: "굴림과 점수 기록",
   one: "무늬 맞추기 · 순서와 공격",
@@ -530,24 +532,13 @@ export function SevenScene({ t, cue }: Props) {
   );
 }
 
-export function StudScene({ t, cue }: Props) {
+export function StudScene({ t, s, cue }: Props) {
   const { street, pot } = t.stud!;
   return (
     <section className="studScene" aria-label="모인 칩과 진행 순서">
       <div className="studHalo" aria-hidden="true" />
-      <div className="studTray" key={motion(cue, "chip")}>
-        <div
-          className="tokenStack"
-          data-stack={Math.min(5, Math.max(1, Math.ceil(pot / 4)))}
-          aria-hidden="true"
-        >
-          {Array.from(
-            { length: Math.min(5, Math.max(1, Math.ceil(pot / 4))) },
-            (_, i) => (
-              <i key={i} />
-            ),
-          )}
-        </div>
+      <div className="studTray">
+        <StudChips pot={pot} cue={cue} finished={!!t.result} revision={s.rev} />
         <div className="studLedger">
           <span>{t.result ? "판정 마감" : "모인 게임 칩"}</span>
           {!t.result && (
