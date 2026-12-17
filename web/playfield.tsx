@@ -1,8 +1,8 @@
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { lazy, Suspense, useRef, useState } from "react";
-import { ChevronDown, Dices, NotebookPen } from "lucide-react";
+import { Dices, NotebookPen } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
-import { cardName, YACHT_UPPER_TARGET } from "../shared/games.ts";
+import { cardName } from "../shared/games.ts";
 import { canTryOwnCard, supportsCardHints } from "../shared/card-hints.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
@@ -20,6 +20,7 @@ import {
 } from "./table-scenes.tsx";
 
 import { SuitPicker } from "./suit-picker.tsx";
+import { YachtScorebook } from "./yacht-scorebook.tsx";
 import "./card-table.css";
 import "./card-court.css";
 
@@ -76,115 +77,6 @@ function Bid({ moves, move }: { moves: Move[]; move: Play }) {
         선언
       </button>
     </div>
-  );
-}
-function Sheet({
-  t,
-  s,
-  move,
-  locked,
-  open,
-  toggle,
-  headingRef,
-}: {
-  t: Table;
-  s: Snapshot;
-  move: Play;
-  locked: boolean;
-  open: boolean;
-  toggle: () => void;
-  headingRef: Ref<HTMLButtonElement>;
-}) {
-  const sheet = t.sheet!;
-  const active = t.moves.some((m) => m.key.startsWith("score:"));
-  return (
-    <section className={"sheet " + (!open ? "collapsed" : "")}>
-      <button
-        className="sheetHead"
-        ref={headingRef}
-        aria-expanded={open}
-        onClick={toggle}
-      >
-        점수판 <span>{active ? "기록할 점수를 골라요" : "12개 항목"}</span>
-        <ChevronDown size={17} />
-      </button>
-      {open && (
-        <div className="sheetBody">
-          <table>
-            <thead>
-              <tr>
-                <th>조합</th>
-                {s.players.map((p, i) => (
-                  <th
-                    className={i === t.turn ? "mark" : ""}
-                    title={p.name}
-                    key={i}
-                  >
-                    {i === s.me ? "나" : p.name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sheet.labels.map((label, j) => {
-                const m = t.moves.find((m) => m.key === "score:" + j);
-                return (
-                  <tr key={label}>
-                    <th>{label}</th>
-                    {sheet.rows.map((row, i) => (
-                      <td key={i} className={i === t.turn ? "mark" : ""}>
-                        {i === s.me && m ? (
-                          <button
-                            disabled={locked}
-                            aria-label={label + " " + m.label + "점"}
-                            className={m.label === "0" ? "zero" : ""}
-                            onClick={() => {
-                              if (
-                                m.label !== "0" ||
-                                window.confirm(label + "에 0점을 기록할까요?")
-                              )
-                                move(m.key);
-                            }}
-                          >
-                            {m.label}
-                          </button>
-                        ) : (
-                          (row[j] ?? "·")
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr className="yachtSummary">
-                <th scope="row">상단 소계</th>
-                {sheet.upper.map(({ subtotal }, i) => (
-                  <td key={i}>{subtotal}</td>
-                ))}
-              </tr>
-              <tr className="yachtSummary">
-                <th scope="row">
-                  상단 보너스 <small>{YACHT_UPPER_TARGET}점 이상</small>
-                </th>
-                {sheet.upper.map(({ bonus }, i) => (
-                  <td key={i} data-bonus={bonus > 0}>
-                    {bonus > 0 ? "+" + bonus : 0}
-                  </td>
-                ))}
-              </tr>
-              <tr>
-                <th>합계</th>
-                {t.stats.map((p, i) => (
-                  <td key={i}>{p.value}</td>
-                ))}
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-      )}
-    </section>
   );
 }
 function Cards({
@@ -628,7 +520,7 @@ export function Playfield({
           )}
       </div>
       {t.sheet && (
-        <Sheet
+        <YachtScorebook
           t={t}
           s={s}
           move={move}
