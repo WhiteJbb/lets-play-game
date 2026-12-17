@@ -182,6 +182,7 @@ export type Table = {
   last?: number;
   chain?: Tile[];
   tiles?: Tile[];
+  stud?: { street: number; pot: number };
   lanes?: number[][];
   count?: number;
 };

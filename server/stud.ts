@@ -165,6 +165,7 @@ export class Stud extends Game {
         ? "최종 칩"
         : this.street + "번째 카드 · 팟 " + this.pot + "칩",
       hand: this.hands[me],
+      stud: { street: this.street, pot: this.pot },
       stats: this.stats((i) => ({
         value:
           this.chips[i] +

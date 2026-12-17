@@ -24,6 +24,7 @@ import { useTableSound } from "./use-table-sound.ts";
 import { Rules, seats } from "./rules.tsx";
 import "./legacy-table.css";
 import "./table.css";
+import "./after-dark-table.css";
 type Send = (m: Request) => void;
 function Share({ code }: { code: string }) {
   const [notice, show] = useState("");
@@ -179,7 +180,7 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
     >
       <div className="roomTitle">
         <div className="roomName">
-          <small>{solo ? "PRACTICE TABLE" : "LIVE TABLE / " + s.code}</small>
+          <small>{solo ? "연습 테이블" : "테이블 " + s.code}</small>
           <h1>{g.name}</h1>
         </div>
         {!solo && <Share code={s.code} />}
@@ -227,7 +228,10 @@ export function Room({ s, send, locked, solo = false }: RoomViewProps) {
           )}
         </div>
       )}
-      <main data-revision={s.rev} className={"room " + (!t ? "waiting" : "")}>
+      <main
+        data-revision={s.rev}
+        className={"room " + (!t ? "waiting" : "hasTable")}
+      >
         {t ? (
           <Playfield
             s={s}

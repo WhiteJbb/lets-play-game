@@ -1,23 +1,17 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  ArrowRight,
-  Check,
-  Dices,
-  DoorOpen,
-  Gamepad2,
-  Users,
-  UserRound,
-} from "lucide-react";
+import { ArrowRight, DoorOpen, Gamepad2, Users, UserRound } from "lucide-react";
 import { useAccount } from "./account-model.ts";
 import { catalog, ids } from "../shared/games.ts";
 import type { Id, Request } from "../shared/games.ts";
-import { Cover, HeroArt } from "./art.tsx";
+import { Cover } from "./art.tsx";
 import { invite, useSession } from "./session.ts";
 import { Rules, seats } from "./rules.tsx";
 import { Brand } from "./brand.tsx";
 import "./style.css";
 import "./lobby.css";
+import heroWide from "./media/room05-1120.webp";
+import heroSmall from "./media/room05-640.webp";
 
 type Send = (m: Request) => void;
 const Room = lazy(() =>
@@ -64,151 +58,145 @@ function Home({
         ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   return (
-    <>
-      <section className="hero">
-        <div>
-          <small>THE TABLE IS OPEN &nbsp; / &nbsp; 10 GAMES</small>
-          <h1>
-            오늘 밤, 같이
+    <main className="clubLobby">
+      <section className="hero" aria-labelledby="lobbyTitle">
+        <picture className="clubPhoto">
+          <source media="(min-width: 701px)" srcSet={heroWide} />
+          <img
+            src={heroSmall}
+            alt=""
+            width="640"
+            height="427"
+            fetchPriority="low"
+            decoding="async"
+          />
+        </picture>
+        <div className="coverCopy">
+          <span className="coverRule" aria-hidden="true">
+            <span>05</span>
+          </span>
+          <h1 id="lobbyTitle">
+            오늘 밤,
             <br />
-            <em>한 판 더.</em>
+            다섯 번째 테이블.
           </h1>
-          <p>카드부터 주사위까지. 친구에게 방 코드만 보내면 돼요.</p>
-          <a className="heroCta" href="#games">
-            게임 둘러보기 <ArrowRight size={15} />
+          <p>친구들과 둘러앉아 즐기는 열 가지 테이블 게임.</p>
+          <a className="heroCta" href="#entry">
+            {joining ? "방 코드로 입장" : "새 테이블 열기"}
+            <ArrowRight size={15} />
           </a>
         </div>
-        <HeroArt />
       </section>
-      <main className="home" id="games">
-        <section>
-          <div className="sectionTitle">
-            <div>
-              <small>THE GAME SHELF</small>
-              <h2>게임 고르기</h2>
-            </div>
-            <nav>
-              {["전체", "카드", "주사위", "보드"].map((k) => (
-                <button
-                  key={k}
-                  aria-pressed={k === kind}
-                  onClick={() => filter(k)}
-                >
-                  {k}
-                </button>
-              ))}
-            </nav>
-          </div>
-          <div className="games">
-            {ids
-              .filter((i) => kind === "전체" || catalog[i].kind === kind)
-              .map((i) => (
-                <button
-                  className="tile"
-                  key={i}
-                  aria-pressed={!joining && i === id}
-                  onClick={() => choose(i)}
-                >
-                  <div className="art">
-                    <Cover id={i} />
-                    {!joining && i === id && (
-                      <span className="tick">
-                        <Check size={15} strokeWidth={3} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="caption">
-                    <strong>{catalog[i].name}</strong>
-                    <span>
-                      <Users size={13} />
-                      {seats(i)}
-                    </span>
-                  </div>
-                </button>
-              ))}
-          </div>
-        </section>
-        <aside className="panel entry" id="entry">
+      <aside className="entry ticket" id="entry" aria-label="방 입장">
+        <div className="ticketHeading">
+          <h2>{joining ? "초대받았나요?" : g.name}</h2>
+          <p>{joining ? "친구가 보낸 6자리 방 코드를 입력하세요." : g.tag}</p>
           {username && (
             <div className="tabs">
               <button aria-pressed={!joining} onClick={() => join(false)}>
-                <Gamepad2 size={18} />방 만들기
+                <Gamepad2 size={16} />방 만들기
               </button>
               <button aria-pressed={joining} onClick={() => join(true)}>
-                <DoorOpen size={17} />
+                <DoorOpen size={16} />
                 참여하기
               </button>
             </div>
           )}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-          >
-            <div className="intro">
-              {joining ? (
-                <>
-                  <h2>친구 방에 참여</h2>
-                  <p>친구에게 받은 6자리 방 코드를 입력해요.</p>
-                  {!username && (
-                    <p>
-                      게스트는 참여만 할 수 있어요. 방 만들기는 로그인 후에
-                      가능해요.
-                    </p>
-                  )}
-                </>
-              ) : (
-                <>
-                  <h2>
-                    {g.name}
-                    <span className="pill">{seats(id)}</span>
-                  </h2>
-                  <p>{g.tag}</p>
-                </>
-              )}
-            </div>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <label>
+            닉네임
+            <input
+              value={name}
+              placeholder="친구들이 부를 이름"
+              autoComplete="nickname"
+              maxLength={10}
+              required
+              onChange={(e) => nick(e.target.value)}
+            />
+          </label>
+          {joining && (
             <label>
-              닉네임
+              방 코드
               <input
-                value={name}
-                placeholder="친구들이 부를 이름"
-                autoComplete="nickname"
-                maxLength={10}
+                className="code"
+                value={code}
+                placeholder="ABC123"
+                maxLength={6}
+                minLength={6}
                 required
-                onChange={(e) => nick(e.target.value)}
+                autoCapitalize="characters"
+                autoComplete="off"
+                onChange={(e) => edit(e.target.value.trim().toUpperCase())}
               />
             </label>
-            {joining && (
-              <label>
-                방 코드
-                <input
-                  className="code"
-                  value={code}
-                  placeholder="ABC123"
-                  maxLength={6}
-                  minLength={6}
-                  required
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  onChange={(e) => edit(e.target.value.trim().toUpperCase())}
-                />
-              </label>
-            )}
-            <p className="accountHint">
-              {username
-                ? "이 계정에 전적이 저장돼요."
-                : "게스트 플레이 · 전적은 저장되지 않아요."}
-            </p>
-            <button className="primary wide" disabled={locked}>
-              {joining ? "입장하기" : "방 만들고 초대하기"}
-              <ArrowRight size={19} />
-            </button>
-          </form>
-          {!joining && <Rules game={id} />}
-        </aside>
-      </main>
-    </>
+          )}
+          <button className="primary" disabled={locked}>
+            {joining ? "입장하기" : "방 만들고 초대하기"}
+            <ArrowRight size={17} />
+          </button>
+        </form>
+        {!joining && <Rules game={id} />}
+        {joining && !username && (
+          <p className="ticketHint">
+            게스트도 입장할 수 있어요. 방 만들기와 전적 저장은 계정이 필요해요.
+          </p>
+        )}
+      </aside>
+      <section
+        className="gameShelf"
+        id="games"
+        aria-labelledby="gameShelfHeading"
+      >
+        <div className="sectionTitle">
+          <h2 id="gameShelfHeading">게임 고르기</h2>
+          <nav aria-label="게임 종류">
+            {["전체", "카드", "주사위", "보드"].map((k) => (
+              <button
+                key={k}
+                aria-pressed={k === kind}
+                onClick={() => filter(k)}
+              >
+                {k}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div className="games">
+          {ids
+            .filter((i) => kind === "전체" || catalog[i].kind === kind)
+            .map((i) => (
+              <button
+                className="tile"
+                key={i}
+                data-kind={catalog[i].kind}
+                aria-pressed={!joining && i === id}
+                onClick={() => choose(i)}
+              >
+                <div className="art">
+                  <Cover id={i} />
+                </div>
+                <div className="caption">
+                  <small aria-hidden="true">
+                    {String(ids.indexOf(i) + 1).padStart(2, "0")} /{" "}
+                    {catalog[i].kind}
+                  </small>
+                  <strong>{catalog[i].name}</strong>
+                  <span>
+                    <Users size={13} />
+                    {seats(i)}
+                  </span>
+                </div>
+              </button>
+            ))}
+        </div>
+      </section>
+    </main>
   );
 }
 function App() {
@@ -229,12 +217,6 @@ function App() {
         <span className={"connection " + (!online ? "offline" : "")}>
           {online ? "서버 연결됨" : "서버 연결 중…"}
         </span>
-        {!state && (
-          <span className="classTag">
-            <Dices size={16} />
-            테이블 게임 10종
-          </span>
-        )}
         {(!state || profile) && (
           <button
             className="accountButton"

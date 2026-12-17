@@ -9,40 +9,58 @@ const stored = () => {
     return false;
   }
 };
+
 export function useTableSound() {
   const [on, change] = useState(stored);
   const ctx = useRef<AudioContext | null>(null);
-  const engine = useRef<typeof import("./sound.ts") | undefined>(undefined);
   const enabled = useRef(on);
-  const module = useRef<
-    Promise<typeof import("./sound.ts") | undefined> | undefined
-  >(undefined);
-  useEffect(
-    () => () => {
-      const audio = ctx.current;
-      ctx.current = null;
-      if (audio) void audio.close().catch(() => {});
-    },
-    [],
+  const module = useRef<Promise<typeof import("./sound.ts")> | undefined>(
+    undefined,
   );
+  const lastCue = useRef(0);
+  function close() {
+    lastCue.current++;
+    const audio = ctx.current;
+    ctx.current = null;
+    if (audio) void audio.close().catch(() => {});
+  }
+  useEffect(() => () => close(), []);
+  function preload(audio: AudioContext) {
+    module.current ??= import("./sound.ts").catch((error) => {
+      module.current = undefined;
+      throw error;
+    });
+    return module.current.then(async (engine) => {
+      const sample = await engine.prepareSound(audio);
+      return { engine, sample };
+    });
+  }
   function unlock(force = false) {
     if ((!force && !enabled.current) || !window.AudioContext) return;
     try {
       const audio = (ctx.current ??= new AudioContext());
       if (audio.state === "suspended") void audio.resume().catch(() => {});
-      module.current ??= import("./sound.ts")
-        .then((value) => (engine.current = value))
-        .catch(() => {
-          module.current = undefined;
-          return undefined;
-        });
+      void preload(audio).catch(() => {});
     } catch {
       /* Sound is optional when unsupported. */
     }
   }
   function play(type: Sound) {
-    if (!enabled.current || ctx.current?.state !== "running") return;
-    engine.current?.makeSound(ctx.current, type);
+    const audio = ctx.current;
+    if (!enabled.current || !audio) return;
+    const cue = ++lastCue.current;
+    // Drop superseded cues instead of replaying a burst after the sample loads.
+    void preload(audio)
+      .then(({ engine, sample }) => {
+        if (
+          cue === lastCue.current &&
+          enabled.current &&
+          audio === ctx.current &&
+          audio.state === "running"
+        )
+          engine.makeSound(audio, sample, type);
+      })
+      .catch(() => {});
   }
   function toggle() {
     const next = !enabled.current;
@@ -52,11 +70,7 @@ export function useTableSound() {
       localStorage.setItem(setting, next ? "on" : "off");
     } catch {}
     if (next) unlock(true);
-    else if (ctx.current) {
-      const previous = ctx.current;
-      ctx.current = null;
-      void previous.close().catch(() => {});
-    }
+    else close();
   }
   return { on, toggle, unlock: () => unlock(), play };
 }

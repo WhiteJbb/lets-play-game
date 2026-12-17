@@ -1,178 +1,342 @@
+@font-face {
+  font-family: "Table Five Display";
+  src: url("./media/table-heading.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
-  --ink: #202e26;
-  --muted: #626a5d;
-  --paper: #fffaf1;
-  --green: #214738;
-  --line: #ded8c9;
-  --gold: #f5bd73;
-  --round: 19px;
-  background: #f3eee3;
+  --ink: #28251e;
+  --muted: #625b4c;
+  --paper: #fffaee;
+  --green: #273d2f;
+  --line: #d0c2a9;
+  --gold: #d6ad76;
+  --berry: #762d3d;
+  --berry-dark: #51222c;
+  --round: 8px;
+  background: #efe8d8;
 }
 body {
-  background-image: radial-gradient(
-    ellipse at 14% 0,
-    #fffaf0 0%,
-    #f3eee3 51%,
-    #ede6d6 100%
-  );
-  background-size: auto;
+  background-image: none;
 }
 .frame {
-  width: min(1232px, 94%);
+  width: min(1220px, calc(100% - 64px));
 }
 header {
-  padding-block: 21px 19px;
-  gap: 15px;
+  padding-block: 18px;
+  gap: 16px;
 }
 .clubBrand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   white-space: nowrap;
 }
 .clubMark {
+  width: 34px;
+  height: 34px;
   display: grid;
   place-items: center;
-  width: 37px;
-  height: 37px;
-  border-radius: 9px;
-  background: #1f3e32;
-  color: #ffd098;
-  box-shadow: 0 2px #102d20;
-  transform: rotate(-6deg);
-  font:
-    800 17px/1 Georgia,
-    serif;
-}
-.clubMark > span {
-  border: 1px solid #e7ba796b;
-  padding: 4px 2px;
   border-radius: 50%;
+  border: 1px solid #92596a;
+  color: #732e3a;
+  background: #f5ecdb;
+  outline: 1px solid #92596a;
+  outline-offset: -4px;
+  font:
+    800 16px/1 Georgia,
+    serif;
 }
 .clubBrand strong {
   font:
-    800 20px/1 Georgia,
+    800 19px/1 Georgia,
     serif;
-  letter-spacing: 0.035em;
+  letter-spacing: 0.07em;
 }
 .clubBrand strong span {
-  font-size: 0.74em;
+  font-size: 0.78em;
   font-style: italic;
+  letter-spacing: 0.03em;
 }
 .accountButton {
-  background: #213e33;
-  border-radius: 8px;
-  color: #fff3dc;
+  border-radius: 4px;
+  background: transparent;
+  border: 1px solid #a88791;
+  color: #602735;
+}
+.accountButton:hover {
+  background: #f7eddd;
+  color: #51222c;
+}
+.connection {
+  font-size: 12px;
+}
+.connection::before {
+  background: #4c7558;
+  box-shadow: none;
+  width: 6px;
+  height: 6px;
+}
+.connection.offline::before {
+  background: #9b5a46;
 }
 .hero {
-  min-height: 308px;
-  padding: 33px 5.5%;
-  margin-bottom: 29px;
-  border: 1px solid #385849;
-  border-radius: 22px;
-  background: radial-gradient(
-    ellipse at 76% 48%,
-    #315d4b 0%,
-    #1a3a30 38%,
-    #152e27 78%
-  );
-  box-shadow:
-    0 5px 0 #122d23,
-    0 18px 36px #18322436;
-  color: #f8f1df;
+  min-height: 390px;
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+  color: #f7e9cf;
+  background: #121710;
+  border: 1px solid #191f14;
+  border-radius: 5px 5px 0 0;
+  box-shadow: none;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: 44px 6%;
 }
 .hero::before {
-  border: 1px solid #deba7548;
-  inset: 11px;
-  border-radius: 14px;
+  content: none;
 }
-.hero > div {
-  z-index: 1;
+.clubPhoto {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 73%;
+  height: 100%;
+  mask-image: linear-gradient(to right, transparent 0%, #000 24%);
 }
-.hero small,
-.sectionTitle small {
-  color: #efbd84;
-  font-weight: 850;
-  letter-spacing: 0.19em;
-  font-size: 10px;
+.clubPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 48% 61%;
+}
+.coverCopy {
+  width: min(55%, 485px);
+  position: relative;
+}
+.coverRule {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #bd955e;
+  border-radius: 50%;
+  color: #d6b27d;
+  font:
+    800 14px/1 Georgia,
+    serif;
 }
 .hero h1 {
-  font-size: clamp(42px, 5.8vw, 78px);
-  line-height: 0.99;
-  letter-spacing: -0.095em;
-  margin: 11px 0 14px;
-}
-.hero h1 em {
-  color: #f8c385;
+  margin: 17px 0 12px;
+  font-family: "Table Five Display", "Noto Serif CJK KR", "Batang", serif;
+  font-size: clamp(33px, 4.9vw, 64px);
+  font-weight: 700;
+  letter-spacing: -0.1em;
+  line-height: 1.13;
 }
 .hero p {
-  color: #e7e9d8;
+  color: #e3d1ac;
   font-size: 14px;
-  max-width: 31ch;
-}
-.heroArt {
-  width: 53%;
-  height: min(400px, 130%);
-  right: 2%;
-  top: 50%;
-  transform: translateY(-50%);
+  line-height: 1.55;
+  max-width: 29ch;
 }
 .heroCta {
-  background: #f3bd7c;
-  min-height: 38px;
-  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   gap: 11px;
-  margin-top: 21px;
-  padding: 8px 11px;
-  color: #3c291b;
+  min-height: 40px;
+  margin-top: 20px;
+  padding: 7px 12px;
+  border: 1px solid #ac8b60;
+  border-radius: 3px;
+  background: #e7d1a4;
+  color: #2c2015;
   text-decoration: none;
   font-size: 12px;
   font-weight: 850;
 }
 .heroCta:hover {
-  background: #ffcb90;
+  background: #f4deb2;
 }
-.sectionTitle {
-  margin-bottom: 13px;
-  gap: 5px;
+.loadingCta {
+  pointer-events: none;
 }
-.sectionTitle small {
-  color: #8a5638;
+.ticket.entry {
+  position: relative;
+  width: 100%;
+  padding: 18px 25px 11px;
+  display: grid;
+  grid-template-columns: minmax(210px, 0.9fr) minmax(0, 2fr);
+  gap: 8px 22px;
+  align-items: end;
+  border: 1px solid #c1ab8a;
+  border-top: 3px solid #9a704c;
+  border-radius: 0 0 5px 5px;
+  background: #f9f0df;
+  text-align: left;
+  box-shadow: 0 2px #d9cbb2;
+  scroll-margin-top: 12px;
+  margin-bottom: 28px;
+}
+.ticketHeading h2 {
+  font-family: "Noto Serif CJK KR", "Batang", Georgia, serif;
+  font-size: 22px;
+  letter-spacing: -0.08em;
+}
+.ticketHeading p,
+.ticketHint {
+  font-size: 12px;
+  color: #6f5945;
+}
+.ticketHint {
+  grid-column: 2;
+  margin: 0;
+}
+.ticket.entry form {
+  display: flex;
+  gap: 10px;
+  align-items: end;
+  padding: 0;
+}
+.ticket form label {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 12px;
+  color: #4d4140;
+}
+.ticket form input {
+  margin: 4px 0 0;
+  border: 1px solid #bda88c;
+  border-radius: 3px;
+  background: #fffbf1;
+  height: 44px;
+  padding: 7px 9px;
+  min-height: 0;
+  font-size: 15px;
+}
+.ticket form .primary {
+  color: #fff3dc;
+  background: var(--berry);
+  border-radius: 4px;
+  min-height: 44px;
+  box-shadow: 0 2px var(--berry-dark);
+  padding: 7px 13px;
+  font-size: 14px;
+  flex: none;
+}
+.ticket form .primary:hover {
+  background: #943f51;
+}
+.ticket form .primary:disabled {
+  opacity: 0.52;
+}
+.ticket .tabs {
+  margin: 5px 0 0;
+  padding: 0;
+  background: none;
+  gap: 6px;
+}
+.ticket .tabs button {
+  min-height: 32px;
+  padding: 3px 8px;
+}
+.ticket .tabs [aria-pressed="true"] {
+  border: 1px solid #ab7c7c;
+  box-shadow: none;
+  background: #f6e2d8;
+  border-radius: 3px;
+  color: #662938;
+}
+.ticket .rules {
+  margin: 0;
+  grid-column: 2;
+}
+.gameShelf .sectionTitle {
+  gap: 12px;
+  border-bottom: 1px solid #b39d80;
+  margin-bottom: 0;
+  min-height: 45px;
+  padding-bottom: 7px;
+}
+.gameShelf .sectionTitle h2 {
+  font-family: "Table Five Display", "Noto Serif CJK KR", "Batang", serif;
+  font-size: clamp(22px, 3vw, 29px);
+}
+.gameShelf nav {
+  gap: 4px;
+}
+.gameShelf nav button {
+  border-radius: 2px;
+  padding: 6px 9px;
+  color: #625649;
+}
+.gameShelf nav button[aria-pressed="true"] {
+  background: #eadac4;
+  color: #752637;
+  box-shadow: inset 0 -2px #8c4351;
+}
+.clubLobby .games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 26px;
+}
+.gameShelf .tile {
+  position: relative;
+  min-height: 99px;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  text-align: left;
+  gap: 11px;
+  margin: 0;
+  padding: 10px 5px;
+  align-items: center;
+  justify-content: stretch;
+  border: 0;
+  border-bottom: 1px solid #cdbb9d;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.gameShelf .tile:hover {
+  background: #faefdb;
+}
+.gameShelf .tile[aria-pressed="true"] {
+  background: #faefdb;
+  box-shadow: inset 2px 0 #8b3d4e;
+  padding-left: 7px;
+}
+.gameShelf .art {
+  border-radius: 0;
+  border: 1px solid #cdbb9f;
+  background: #e8dac1;
+  overflow: hidden;
+}
+.gameShelf .art > svg {
+  width: 100%;
+  height: 72px;
   display: block;
-  margin-bottom: 3px;
 }
-.sectionTitle h2 {
-  font-size: clamp(21px, 3vw, 29px);
+.gameShelf .caption {
+  display: grid;
+  gap: 3px;
+  padding: 0;
 }
-.tile {
-  background: #fffaf0;
-  padding: 6px;
-  border: 1px solid #ded1bd;
-  border-radius: 14px;
-  box-shadow: 0 4px 0 #dad0bd;
+.gameShelf .caption small {
+  font:
+    700 10px/1 Georgia,
+    serif;
+  letter-spacing: 0.06em;
+  color: #77503d;
 }
-.tile[aria-pressed="true"] {
-  border-color: #3c6949;
-  box-shadow: 0 4px #8b9d75;
+.gameShelf .caption strong {
+  font-size: 17px;
 }
-.tile .art {
-  border-radius: 8px;
-}
-.caption {
-  padding-inline: 4px;
-}
-.entry {
-  border: 1px solid #d8c9ae;
-  box-shadow: 0 4px 0 #d6c7ac92;
-}
-.entry .primary {
-  background: #1f4838;
-  color: #fff7e9;
-}
-.entry .primary:disabled {
-  opacity: 0.58;
+.gameShelf .caption span {
+  font-size: 11px;
+  color: #6a5e4d;
 }
 .loading {
   min-height: 220px;
@@ -184,61 +348,129 @@ header {
   scroll-margin-block-start: 12px;
 }
 @media (max-width: 700px) {
+  .frame {
+    width: calc(100% - 24px);
+  }
   header {
-    padding-block: 15px;
+    padding-block: 13px;
     gap: 8px;
   }
   .clubBrand {
-    gap: 6px;
+    gap: 7px;
   }
   .clubBrand strong {
     font-size: 16px;
   }
   .clubMark {
-    width: 30px;
-    height: 30px;
-    font-size: 14px;
-  }
-  .clubMark > span {
-    padding: 3px 2px;
-  }
-  .hero {
-    min-height: 239px;
-    padding: 22px 17px;
-    margin-bottom: 19px;
-    overflow: hidden;
-  }
-  .hero h1 {
-    font-size: clamp(35px, 8vw, 50px);
-  }
-  .hero::before {
-    inset: 7px;
-  }
-  .heroArt {
-    width: 51%;
-    right: -10%;
-    opacity: 0.9;
-  }
-  .hero p {
-    font-size: 12px;
-    max-width: 23ch;
-    line-height: 1.45;
-  }
-  .heroCta {
-    margin-top: 13px;
-  }
-  .hero small {
-    font-size: 8px;
-  }
-  .connection {
-    font-size: 11px;
-  }
-}
-@media (max-width: 350px) {
-  .clubBrand strong {
+    width: 29px;
+    height: 29px;
     font-size: 13px;
   }
   .accountButton {
+    min-height: 35px;
     padding-inline: 8px;
   }
+  .hero {
+    min-height: 263px;
+    align-items: start;
+    padding: 22px 17px 15px;
+  }
+  .coverCopy {
+    width: 100%;
+  }
+  .hero h1 {
+    margin-top: 12px;
+    font-size: clamp(28px, 8.8vw, 48px);
+  }
+  .hero p {
+    max-width: 19ch;
+    font-size: 12px;
+  }
+  .clubPhoto {
+    width: 76%;
+    height: 89%;
+    top: auto;
+    bottom: 0;
+    mask-image: linear-gradient(to right, transparent, #000 46%);
+  }
+  .clubPhoto img {
+    object-position: 65% 67%;
+    opacity: 0.78;
+  }
+  .heroCta {
+    margin-top: 12px;
+    min-height: 37px;
+  }
+  .ticket.entry {
+    padding: 13px 13px 9px;
+    display: block;
+    margin-bottom: 18px;
+  }
+  .ticketHeading h2 {
+    font-size: 19px;
+  }
+  .ticket.entry form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 7px 0 0;
+  }
+  .ticket form .primary {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .ticket form input {
+    min-height: 42px;
+    font-size: 16px;
+  }
+  .ticketHint {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+  .gameShelf .sectionTitle {
+    gap: 4px;
+  }
+  .gameShelf nav {
+    gap: 0;
+  }
+  .gameShelf nav button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .clubLobby .games {
+    column-gap: 12px;
+  }
+  .gameShelf .tile {
+    grid-template-columns: 60px minmax(0, 1fr);
+    min-height: 66px;
+    gap: 7px;
+    padding: 6px 1px;
+  }
+  .gameShelf .art > svg {
+    height: 48px;
+  }
+  .gameShelf .caption strong {
+    font-size: 13px;
+  }
+  .gameShelf .caption span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 355px) {
+  .frame {
+    width: calc(100% - 16px);
+  }
+  .clubLobby .games {
+    column-gap: 8px;
+  }
+  .gameShelf .tile {
+    grid-template-columns: 47px minmax(0, 1fr);
+  }
+  .gameShelf .art > svg {
+    height: 42px;
+  }
+}
+
+.ticket.entry {
+  top: auto;
 }

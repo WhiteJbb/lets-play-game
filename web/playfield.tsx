@@ -540,10 +540,39 @@ export function Playfield({
               ))}
             </div>
           )}
-          {s.game === "stud" && (
-            <p className="publicHint">
-              공개 패는 테이블 위에, 비공개 패는 뒷면으로 표시돼요.
-            </p>
+          {t.stud && (
+            <div className="studTray">
+              <div className="tokenStack" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="studLedger">
+                <span>{t.result ? "최종 점수" : "모인 게임 칩"}</span>
+                {!t.result && (
+                  <strong>
+                    {t.stud.pot}
+                    <small>칩</small>
+                  </strong>
+                )}
+                <div
+                  className="streetTrack"
+                  aria-label={t.stud.street + "번째 카드"}
+                >
+                  {[3, 4, 5, 6, 7].map((street) => (
+                    <span
+                      key={street}
+                      data-passed={street <= t.stud!.street}
+                      aria-current={
+                        street === t.stud!.street ? "step" : undefined
+                      }
+                    >
+                      {street}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
           <div className={"selfSeat " + (mine ? "selfActive" : "")}>
             <div className="selfTag">

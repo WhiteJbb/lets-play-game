@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY index.html tsconfig.json playwright.config.ts vite.config.ts ./
+COPY public public
 COPY web web
 COPY server server
 COPY shared shared

@@ -69,13 +69,17 @@ test("table feedback sounds only on opt-in, rolls animate, reduced motion and pe
   page,
 }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  const audioLoads: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().includes("table-foley.mp3")) audioLoads.push(req.url());
+  });
   await page.addInitScript(() => {
     const tally = { tracks: 0 };
     (
       window as Window & { tableSoundTest?: { tracks: number } }
     ).tableSoundTest = tally;
-    const start = OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start = function (...args) {
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
       tally.tracks++;
       return start.apply(this, args);
     };
@@ -89,8 +93,9 @@ test("table feedback sounds only on opt-in, rolls animate, reduced motion and pe
   await page.goto(solo);
   await btn(page, "게임 시작").click();
   expect(await tracks()).toBe(0);
+  expect(audioLoads).toEqual([]);
   const downloaded = page.waitForResponse((r) =>
-    r.url().includes("/web/sound.ts"),
+    r.url().includes("table-foley.mp3"),
   );
   await btn(page, "효과음 켜기").click();
   await downloaded;
@@ -136,9 +141,7 @@ test("lobby first paint defers room, account dialog and effects; hashed asset ca
     if (req.url().includes("/assets/")) assets.push(req.url());
   });
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: /오늘 밤, 같이/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: /오늘 밤,/ })).toBeVisible();
   await expect(page.getByText("서버 연결됨")).toBeVisible();
   expect(assets.every((url) => !/\/(?:room|account|sound)-/.test(url))).toBe(
     true,
@@ -151,9 +154,54 @@ test("lobby first paint defers room, account dialog and effects; hashed asset ca
     /max-age=31536000.*immutable/,
   );
   await page.screenshot({ path: info.outputPath("lobby.png"), fullPage: true });
+  const artwork = assets.filter((url) => /room05-/.test(url));
+  expect(artwork).toHaveLength(1);
+  expect(artwork[0]).toContain("1120");
   await btn(page, "로그인").click();
   await expect(
     page.getByRole("heading", { name: "TABLE NO. 5 계정" }),
   ).toBeVisible();
   expect(assets.some((url) => /\/account-/.test(url))).toBe(true);
+});
+
+test("title screen uses only one compact mobile image and remains readable at narrow sizes", async ({
+  browser,
+}, info) => {
+  const phone = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const arts: string[] = [];
+  phone.on("request", (req) => {
+    if (req.url().includes("room05-")) arts.push(req.url());
+  });
+  try {
+    await phone.goto("/");
+    await expect(
+      phone.getByRole("heading", { name: /다섯 번째 테이블/ }),
+    ).toBeVisible();
+    const loaded = await phone
+      .locator(".clubPhoto img")
+      .evaluate((image) =>
+        (image as HTMLImageElement)
+          .decode()
+          .then(() => (image as HTMLImageElement).naturalWidth),
+      );
+    expect(loaded).toBe(640);
+    expect(arts).toHaveLength(1);
+    expect(arts[0]).toContain("640");
+    for (const width of [320, 390, 700, 768]) {
+      await phone.setViewportSize({ width, height: 844 });
+      expect(
+        await phone.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+    await phone.setViewportSize({ width: 390, height: 844 });
+    await phone.screenshot({ path: info.outputPath("mobile-lobby.png") });
+  } finally {
+    await phone.close();
+  }
 });

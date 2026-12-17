@@ -1,0 +1,374 @@
+.roomStage .roomTitle {
+  border-color: #bba383;
+  padding-block: 10px 12px;
+}
+.roomName small {
+  color: #755147;
+  font-size: 10px;
+  letter-spacing: 0.035em;
+}
+.roomName h1 {
+  font-family: "Noto Serif CJK KR", Batang, Georgia, serif;
+  letter-spacing: -0.075em;
+}
+.roomStage .copy,
+.roomStage .invite,
+.soundToggle {
+  border-radius: 4px;
+  background: #f5ead8;
+  border: 1px solid #bcaa8c;
+  color: #4f3930;
+}
+.roomStage .copy b {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+.soundToggle[aria-pressed="true"] {
+  background: #f4e0d6;
+  border-color: #a66f71;
+  color: #722e3a;
+}
+.roomStage .lounge {
+  border: 2px solid #513729;
+  border-radius: 9px;
+  background: #26352a;
+  box-shadow: inset 0 0 0 4px #1a2a20;
+}
+.roomStage .lounge > .preview {
+  border-radius: 4px;
+  border-width: 2px;
+}
+.roomStage .room.hasTable {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.roomStage .room.hasTable .rosterPanel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-height: 48px;
+  padding: 6px 9px;
+  border: 0;
+  border-bottom: 1px solid #bba482;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.roomStage .hasTable .rosterPanel h3 {
+  font-size: 12px;
+  color: #645744;
+  flex: none;
+}
+.roomStage .hasTable .rosterPanel .rules {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  flex: 1 1 180px;
+}
+.roomStage .hasTable .rosterPanel .ghost {
+  margin: 0;
+  min-width: 0;
+  width: auto;
+  flex: none;
+}
+.roomStage .hasTable .rosterPanel .rules summary {
+  min-height: 34px;
+}
+.roomStage .hasTable .play:not(.yacht) {
+  width: min(100%, 1000px);
+  justify-self: center;
+}
+.roomStage .yacht {
+  grid-template-columns: minmax(0, 1fr) minmax(264px, 33%);
+  gap: 15px;
+  align-items: stretch;
+}
+.roomStage .yacht .sheet {
+  font-family: ui-monospace, "Noto Sans CJK KR", monospace;
+  border: 1px solid #ae9777;
+  border-left: 8px solid #bd8e72;
+  border-radius: 4px;
+  background: #f7ecd4;
+  box-shadow: 2px 3px #ddc8ac;
+}
+.roomStage .sheet .mark {
+  background: #eddbbe;
+}
+.roomStage .sheet tbody td button {
+  background: #6c3745;
+  color: #fff2d8;
+  border-radius: 4px;
+}
+.roomStage .sheet tbody td button.zero {
+  background: #e2d7bc;
+  color: #655a43;
+}
+.roomStage .felt {
+  min-height: 510px;
+  border: 8px solid #473124;
+  border-bottom-color: #33231b;
+  border-radius: 22px;
+  padding: 15px clamp(12px, 2.3vw, 25px);
+  color: #f1e3c1;
+  background: radial-gradient(
+    ellipse at 56% 42%,
+    #354b36,
+    #283b2a 65%,
+    #1d2f24
+  );
+  box-shadow:
+    inset 0 0 0 1px #a3815280,
+    inset 0 1px 9px #14231b,
+    0 3px 0 #9f7956,
+    0 6px 0 #4d3427,
+    0 15px 29px #4b35272b;
+}
+.roomStage .felt::before {
+  border-color: #c6a77757;
+  inset: 6px;
+  border-radius: 14px;
+}
+.roomStage .felt::after {
+  opacity: 0.24;
+  background:
+    repeating-linear-gradient(34deg, #ffffff13 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(118deg, #080e0660 0 1px, transparent 1px 3px);
+}
+.fieldTop strong {
+  color: #f1dbb1;
+}
+.tableSeats,
+.tableSeats.stud {
+  grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr));
+  gap: 8px;
+}
+.tableSeats .tableSeat {
+  border-radius: 5px;
+  padding: 6px 7px;
+  border: 1px solid #a1946a8f;
+  background: #26382b;
+  box-shadow:
+    0 2px #18291f,
+    inset 0 1px #eedfc11a;
+}
+.tableSeats .tableSeat.seatTurn {
+  border-color: #d2a670;
+  background: #504c32;
+  box-shadow: 0 2px #18291f;
+}
+.seatNumber {
+  border-radius: 50%;
+  background: #d0b484;
+  color: #2d251a;
+}
+.tableSeat .seatHand.publicHand {
+  flex-wrap: wrap;
+}
+.tableSeat .publicHand .card {
+  width: clamp(25px, 3.3vw, 44px);
+}
+.tableSeat .seatHand .card.back {
+  background:
+    repeating-linear-gradient(45deg, #ffffff10 0 1px, transparent 1px 4px),
+    #653040;
+  border: 1px solid #e4c692;
+}
+.card.back {
+  background:
+    repeating-linear-gradient(45deg, #f3d59826 0 1px, transparent 1px 4px),
+    #663344;
+}
+.card.back i {
+  background: #4d2a39;
+  color: #edc88e;
+}
+.feltStamp {
+  color: #d7bc8c20;
+  font-size: clamp(29px, 4vw, 50px);
+  line-height: 0.95;
+}
+.note {
+  background: #22271bdf;
+  color: #efe0b6;
+}
+.selfTag {
+  border-color: #9e835b;
+  border-radius: 4px;
+  background: #233126;
+}
+.selfActive .selfTag {
+  border-color: #ceaa78;
+}
+.roomStage .felt .die:not(.empty) {
+  color: #272921;
+  border: 1px solid #e9d3a5;
+  background: #fff0cf;
+  box-shadow:
+    0 3px #ccb487,
+    0 6px 6px #1b27183b,
+    inset 0 1px #fff9e5;
+}
+.roomStage .felt .saved {
+  border-color: #bd8661;
+  outline: 2px solid #d39c6a;
+}
+.grid {
+  background:
+    repeating-linear-gradient(94deg, #81572a16 0 2px, transparent 2px 5px),
+    #cfaa77;
+  box-shadow:
+    0 4px #876a47,
+    0 9px 15px #13201a65;
+}
+.dock {
+  border-color: #b79b707a;
+  padding-top: 12px;
+}
+.dock .gold {
+  background: #793747;
+  color: #fff0d6;
+  box-shadow: 0 2px #3a2026;
+  border: 1px solid #b27c85;
+  border-radius: 5px;
+}
+.dock .light {
+  background: #e9d4ac;
+  color: #372a21;
+  border-radius: 5px;
+  box-shadow: 0 2px #6e5841;
+}
+.turn {
+  border-radius: 4px;
+}
+.turn.your {
+  background: #ddbc86;
+  border-color: #bfa171;
+}
+.roomStage .winner {
+  animation: verdict-in 0.24s ease-out;
+  border-radius: 4px;
+  background: #f1dec0;
+  border: 1px solid #b19473;
+  color: #5b3139;
+  box-shadow: 0 2px #c5a581;
+}
+.studTray {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(230px, 100%);
+  min-height: 76px;
+  padding: 9px 13px;
+  color: #edd6ad;
+  background: #263529;
+  border: 1px solid #a48b606c;
+  border-radius: 5px;
+}
+.tokenStack {
+  display: grid;
+  flex: none;
+  padding: 0 3px 3px;
+}
+.tokenStack i {
+  display: block;
+  width: 36px;
+  height: 13px;
+  margin-top: -3px;
+  border: 1px solid #caa27b;
+  border-radius: 50%;
+  background: #804955;
+  box-shadow: 0 2px #693c40;
+}
+.tokenStack i:last-child {
+  box-shadow: 0 3px #422229;
+}
+.studLedger {
+  display: grid;
+  flex: 1;
+  text-align: left;
+  gap: 2px;
+  align-content: center;
+}
+.studLedger > span {
+  font-size: 10px;
+}
+.studLedger > strong {
+  color: #f5dbad;
+  font:
+    800 20px/1 Georgia,
+    serif;
+}
+.studLedger > strong > small {
+  font: 700 10px/1 sans-serif;
+  margin-left: 3px;
+}
+.streetTrack {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.streetTrack span {
+  width: 19px;
+  height: 17px;
+  text-align: center;
+  border-radius: 3px;
+  border: 1px solid #988665;
+  font:
+    700 10px/16px Georgia,
+    serif;
+}
+.streetTrack span[data-passed="true"] {
+  background: #67563d;
+}
+.streetTrack span[aria-current] {
+  color: #412c1c;
+  background: #f0c98c;
+}
+@media (max-width: 700px) {
+  .roomStage .felt,
+  .roomStage .yacht .felt {
+    min-height: 320px;
+    padding: 9px 10px;
+    border-width: 5px;
+    border-radius: 13px;
+  }
+  .roomStage .felt::before,
+  .roomStage .felt::after {
+    inset: 4px;
+    border-radius: 8px;
+  }
+  .roomStage .tableSeats,
+  .roomStage .tableSeats.stud {
+    grid-template-columns: repeat(auto-fit, minmax(min(102px, 100%), 1fr));
+  }
+  .roomStage .tableSeat .seatHand.publicHand .card {
+    width: clamp(20px, 6.5vw, 31px);
+  }
+  .dock {
+    background: #252b20;
+    border-color: #ad8c64;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .roomStage .room.hasTable .rosterPanel {
+    padding: 3px 4px;
+    min-height: 36px;
+  }
+  .roomStage .yacht .sheet {
+    border-left-width: 5px;
+  }
+  .tableBody .selfSeat {
+    padding-block: 3px 6px;
+  }
+}
+
+.roomStage .dock .gold:hover:not(:disabled) {
+  background: #8c4252;
+  color: #fff0d6;
+}
+.roomStage .dock .light:hover:not(:disabled) {
+  background: #f4e3be;
+  color: #372a21;
+}

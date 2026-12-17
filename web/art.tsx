@@ -122,57 +122,20 @@ function Paper({
     </g>
   );
 }
-export function HeroArt() {
-  return (
-    <svg className="heroArt" viewBox="0 0 330 150" aria-hidden="true">
-      <g
-        transform="rotate(-16 150 80)"
-        fill="none"
-        stroke="#8bc4a3"
-        opacity=".3"
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <ellipse key={i} cx="166" cy="85" rx={145 + i * 12} ry={54 + i * 6} />
-        ))}
-      </g>
-      <g transform="translate(-13 -16) scale(1.25)">
-        <Paper x={112} y={70} a={-26} r="K" s="♣" />
-        <Paper x={144} y={67} a={-4} r="A" s="♥" />
-        <Paper x={176} y={75} a={16} r="7" s="♠" />
-        <Face x={207} y={97} a={22} num={5} size={42} tone="#ffca5c" />
-        <Face x={78} y={98} a={-15} size={35} num={3} />
-      </g>
-      {[
-        [61, 50],
-        [276, 24],
-        [297, 99],
-        [104, 15],
-        [32, 119],
-      ].map(([x, y], i) => (
-        <path
-          key={i}
-          transform={`translate(${x} ${y}) scale(${i % 2 ? 0.6 : 1})`}
-          d="M0 -11 Q1 -1 10 0 Q1 1 0 11 Q-1 1 -10 0 Q-1 -1 0 -11"
-          fill="#ffcf6a"
-        />
-      ))}
-    </svg>
-  );
-}
-const palettes: Record<Id, [string, string]> = {
-  yacht: ["#bce1cd", "#569474"],
-  one: ["#f9cfb7", "#e28560"],
-  stud: ["#cbd5f4", "#869cd5"],
-  blackjack: ["#b9ded7", "#77ad9e"],
-  liar: ["#f9de9f", "#daa33d"],
-  gomoku: ["#f2d6ac", "#c69254"],
-  hearts: ["#f6c6c5", "#e78f91"],
-  sevens: ["#d4cbf2", "#9682c6"],
-  eights: ["#d0e6ac", "#8bae5b"],
-  domino: ["#bedde9", "#82abc0"],
+const palettes: Partial<Record<Id, [string, string]>> = {
+  yacht: ["#e4d3b2", "#795e42"],
+  one: ["#ead9be", "#8d4a40"],
+  stud: ["#e4d5bb", "#765738"],
+  blackjack: ["#edddc1", "#416252"],
+  liar: ["#e7d6b7", "#806841"],
+  gomoku: ["#e7dbc2", "#816042"],
+  hearts: ["#e8d8be", "#8a4150"],
+  sevens: ["#e9e0cd", "#745c59"],
+  eights: ["#e5d9bc", "#615d45"],
+  domino: ["#e9dbc0", "#58605a"],
 };
 export function Cover({ id }: { id: Id }) {
-  const [bg, accent] = palettes[id];
+  const [bg, accent] = palettes[id] ?? ["#e4d5bb", "#66583f"];
   const cards: Partial<Record<Id, string[]>> = {
     one: ["Q♠", "A♥"],
     stud: ["K♦", "K♠", "K♥"],
@@ -187,26 +150,24 @@ export function Cover({ id }: { id: Id }) {
       aria-hidden="true"
       style={{ backgroundColor: bg }}
     >
-      <g stroke={accent} strokeWidth="1.5" fill="none" opacity=".52">
-        <circle cx="92" cy="48" r="58" strokeDasharray="3 5" />
-        <path d="M24 26h14m-7 -7v14M146 78h12m-6 -6v12" />
-        <circle cx="166" cy="33" r="3" />
-        <circle cx="23" cy="70" r="2" />
+      <g stroke={accent} opacity=".35" fill="none">
+        <path d="M8 11V6h11m152 0h11v5M8 85v5h11m152 0h11v-5" />
+        <ellipse cx="95" cy="67" rx="38" ry="13" />
       </g>
       {id === "yacht" && (
         <>
           <Face x={72} y={45} a={-16} num={5} />
-          <Face x={116} y={52} a={16} num={3} tone="#ffce65" />
+          <Face x={116} y={52} a={16} num={3} tone="#bc8e58" />
         </>
       )}
       {id === "liar" && (
         <>
-          <path d="M51 67L63 15Q81 7 99 15L110 67Z" fill="#1d6052" />
+          <path d="M51 67L63 15Q81 7 99 15L110 67Z" fill="#665044" />
           <ellipse cx="81" cy="67" rx="30" ry="8" fill="#0d3028" />
           <path
             d="M58 38Q81 29 103 38"
             fill="none"
-            stroke="#efb947"
+            stroke="#b18a59"
             strokeWidth="4"
           />
           <Face x={118} y={54} a={14} num={6} size={39} />
