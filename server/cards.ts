@@ -1,0 +1,323 @@
+import { action, best, deck, Game, shuffled, sum, val } from "./core.ts";
+import { suits, cardName } from "../shared/games.ts";
+
+export class Shed extends Game {
+  one: boolean;
+  stock = deck();
+  hands: number[][];
+  discard: number[];
+  suit: number;
+  choosing = false;
+  attack = 0;
+  passes = 0;
+  direction = 1;
+  constructor(names: string[], one: boolean) {
+    super(names);
+    this.one = one;
+    this.hands = names.map(() => this.stock.splice(0, one ? 7 : 5));
+    const ix = this.stock.findIndex((c) =>
+      one ? ![0, 1, 6, 10, 11, 12].includes(c % 13) : c % 13 !== 7,
+    );
+    this.discard = this.stock.splice(ix, 1);
+    this.suit = Math.floor(this.top / 13);
+  }
+  get top() {
+    return this.discard.at(-1)!;
+  }
+  next(steps = 1) {
+    this.turn = (this.turn + steps * this.direction + this.n) % this.n;
+  }
+  legal() {
+    if (this.choosing)
+      return suits.map((s, i) =>
+        action("suit:" + i, s + " 선택", () => {
+          this.suit = i;
+          this.choosing = false;
+          this.note += " · " + s + " 선택";
+          this.next();
+        }),
+      );
+    const hand = this.hands[this.turn];
+    const wild = this.one ? 6 : 7;
+    const moves = hand
+      .filter((c) =>
+        this.attack
+          ? c % 13 <= 1
+          : c % 13 === wild ||
+            c % 13 === this.top % 13 ||
+            Math.floor(c / 13) === this.suit,
+      )
+      .map((c) =>
+        action("card:" + c, cardName(c), () => {
+          const r = c % 13;
+          hand.splice(hand.indexOf(c), 1);
+          this.passes = 0;
+          this.discard.push(c);
+          this.suit = Math.floor(c / 13);
+          this.note =
+            this.names[this.turn] +
+            " · " +
+            cardName(c) +
+            (hand.length === 1 ? " · 한 장 남음!" : "");
+          if (!hand.length) {
+            this.result = this.names[this.turn] + " 승리!";
+            return;
+          }
+          if (r === wild) {
+            this.choosing = true;
+            return;
+          }
+          if (this.one) {
+            if (r <= 1) this.attack += r === 1 ? 2 : 3;
+            if (r === 11) this.direction *= -1;
+            if (r === 10) {
+              this.note += " · 건너뛰기";
+              this.next(2);
+              return;
+            }
+            if (r === 12) {
+              this.note += " · 한 번 더";
+              return;
+            }
+          }
+          this.next();
+        }),
+      );
+    const available = this.stock.length + this.discard.length - 1;
+    if (available || !moves.length || this.attack)
+      moves.push(
+        action(
+          "draw",
+          available
+            ? this.attack
+              ? "공격 받기 · " + Math.min(available, this.attack) + "장"
+              : "한 장 뽑기"
+            : "패스",
+          () => {
+            const n = Math.min(available, this.attack || 1);
+            for (let i = 0; i < n; i++) {
+              if (!this.stock.length)
+                this.stock = shuffled(
+                  this.discard.splice(0, this.discard.length - 1),
+                );
+              hand.push(this.stock.pop()!);
+            }
+            this.note =
+              this.names[this.turn] + (n ? " · " + n + "장 받음" : " · 패스");
+            this.attack = 0;
+            this.passes = n ? 0 : this.passes + 1;
+            if (this.passes >= this.n)
+              this.result = best(
+                this.names,
+                this.hands.map((h) => h.length),
+                true,
+              );
+            this.next();
+          },
+        ),
+      );
+    return moves;
+  }
+  display(me: number) {
+    return {
+      headline: this.choosing
+        ? "다음 무늬 선택"
+        : this.attack
+          ? "공격 +" + this.attack + " · 2 또는 A로 방어"
+          : suits[this.suit] +
+            " 무늬 · " +
+            (this.direction === 1 ? "정방향" : "역방향"),
+      center: [this.top],
+      count: this.stock.length,
+      hand: this.hands[me],
+      stats: this.stats((i) => ({ value: this.hands[i].length + "장" })),
+    };
+  }
+}
+export class Sevens extends Game {
+  stock = deck();
+  hands = this.names.map((_, i) =>
+    this.stock.filter((_, j) => j % this.n === i).sort((a, b) => a - b),
+  );
+  lanes = suits.map((): number[] => []);
+  turn = this.hands.findIndex((h) => h.includes(19));
+  start = true;
+  legal() {
+    const hand = this.hands[this.turn];
+    const moves = hand
+      .filter((c) => {
+        const line = this.lanes[Math.floor(c / 13)];
+        return this.start
+          ? c === 19
+          : line.length
+            ? line[0] === c + 1 || line.at(-1) === c - 1
+            : c % 13 === 6;
+      })
+      .map((c) =>
+        action("card:" + c, cardName(c), () => {
+          this.start = false;
+          hand.splice(hand.indexOf(c), 1);
+          this.lanes[Math.floor(c / 13)].push(c);
+          this.lanes[Math.floor(c / 13)].sort((a, b) => a - b);
+          this.note = this.names[this.turn] + " · " + cardName(c);
+          if (!hand.length) this.result = this.names[this.turn] + " 승리!";
+          this.turn = (this.turn + 1) % this.n;
+        }),
+      );
+    return moves.length
+      ? moves
+      : [
+          action("pass", "패스", () => {
+            this.note = this.names[this.turn] + " · 패스";
+            this.turn = (this.turn + 1) % this.n;
+          }),
+        ];
+  }
+  display(me: number) {
+    return {
+      headline: this.start ? "♦7로 시작" : "숫자 줄 이어 붙이기",
+      lanes: this.lanes,
+      hand: this.hands[me],
+      stats: this.stats((i) => ({ value: this.hands[i].length + "장" })),
+    };
+  }
+}
+
+const penalty = (c: number) =>
+  c === 50 ? 13 : Math.floor(c / 13) === 2 ? 1 : 0;
+export class Hearts extends Game {
+  stock = deck();
+  hands = this.names.map(() => this.stock.splice(0, 13).sort((a, b) => a - b));
+  points = [0, 0, 0, 0];
+  turn = this.hands.findIndex((h) => h.includes(1));
+  trick: number[] = [];
+  broken = false;
+  round = 1;
+  legal() {
+    if (this.trick.length === 4)
+      return [
+        action("next", "다음 트릭", () => {
+          this.trick = [];
+          this.round++;
+        }),
+      ];
+    const hand = this.hands[this.turn];
+    let allowed = hand;
+    if (!this.trick.length) {
+      if (this.round === 1) allowed = [1];
+      else if (!this.broken)
+        allowed = hand.filter((c) => Math.floor(c / 13) !== 2);
+    } else {
+      allowed = hand.filter(
+        (c) => Math.floor(c / 13) === Math.floor(this.trick[0] / 13),
+      );
+      if (!allowed.length && this.round === 1)
+        allowed = hand.filter((c) => !penalty(c));
+    }
+    return (allowed.length ? allowed : hand).map((c) =>
+      action("card:" + c, cardName(c), () => {
+        hand.splice(hand.indexOf(c), 1);
+        this.trick.push(c);
+        if (Math.floor(c / 13) === 2) this.broken = true;
+        this.note = this.names[this.turn] + " · " + cardName(c);
+        this.turn = (this.turn + 1) % 4;
+        if (this.trick.length === 4) {
+          const suit = Math.floor(this.trick[0] / 13);
+          const high = this.trick.reduce((a, c) =>
+            Math.floor(c / 13) === suit && val(c) > val(a) ? c : a,
+          );
+          this.turn = (this.turn + this.trick.indexOf(high)) % 4;
+          const p = sum(this.trick.map(penalty));
+          this.points[this.turn] += p;
+          this.note =
+            this.names[this.turn] +
+            " · " +
+            cardName(high) +
+            "로 획득 · 벌점 +" +
+            p;
+          if (this.round === 13) {
+            if (this.points.includes(26)) {
+              this.points = this.points.map((n) => (n ? 0 : 26));
+              this.note += " · 독점 역전!";
+            }
+            this.result = best(this.names, this.points, true);
+          }
+        }
+      }),
+    );
+  }
+  display(me: number) {
+    return {
+      headline:
+        this.round +
+        " / 13 트릭 · " +
+        (this.broken ? "하트 열림" : "하트 잠금"),
+      center: this.trick,
+      hand: this.hands[me],
+      stats: this.stats((i) => ({
+        value: "벌점 " + this.points[i] + " · " + this.hands[i].length + "장",
+      })),
+    };
+  }
+}
+export function total(cards: number[]) {
+  let v = sum(cards.map((c) => Math.min(10, (c % 13) + 1)));
+  if (v <= 11 && cards.some((c) => c % 13 === 0)) v += 10;
+  return v;
+}
+const natural = (cards: number[]) => total(cards) === 21 && cards.length === 2;
+export class Blackjack extends Game {
+  stock = deck(6);
+  dealer = this.stock.splice(0, 2);
+  hands = this.names.map(() => this.stock.splice(0, 2));
+  outcomes: string[] = [];
+  constructor(names: string[]) {
+    super(names);
+    this.advance();
+  }
+  advance() {
+    if (!natural(this.dealer)) {
+      while (this.turn < this.n && total(this.hands[this.turn]) >= 21)
+        this.turn++;
+      if (this.turn < this.n) return;
+    }
+    while (total(this.dealer) < 17) this.dealer.push(this.stock.pop()!);
+    const d = total(this.dealer);
+    this.outcomes = this.hands.map((h) => {
+      const score = total(h);
+      if (score > 21) return "버스트";
+      if (natural(this.dealer)) return natural(h) ? "무승부" : "패";
+      if (natural(h)) return "블랙잭 승!";
+      return d > 21 || score > d ? "승" : score === d ? "무승부" : "패";
+    });
+    this.result = "딜러 " + d + "점 · 승부 종료";
+    this.turn = 0;
+  }
+  legal() {
+    return [
+      action("hit", "히트 · 한 장 더", () => {
+        this.hands[this.turn].push(this.stock.pop()!);
+        this.advance();
+      }),
+      action("stand", "스탠드", () => {
+        this.turn++;
+        this.advance();
+      }),
+    ];
+  }
+  display(me: number) {
+    return {
+      headline: this.result
+        ? "내 결과 · " + this.outcomes[me]
+        : "딜러 공개 카드",
+      center: this.result ? this.dealer : [this.dealer[0], -1],
+      hand: this.hands[me],
+      stats: this.stats((i) => ({
+        value:
+          i === me || this.result
+            ? total(this.hands[i]) + "점 " + (this.outcomes[i] ?? "")
+            : this.hands[i].length + "장",
+      })),
+    };
+  }
+}

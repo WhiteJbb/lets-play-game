@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { catalog, ids } from "../shared/games.ts";
+import { start } from "../server/engine.ts";
+import { scores, Yacht, Liar } from "../server/dice.ts";
+import { Stud, rank, seven } from "../server/stud.ts";
+import { Shed, total, Blackjack } from "../server/cards.ts";
+import { seq, sum } from "../server/core.ts";
+
+const players = ["민트", "망고"];
+for (const id of ids) {
+  test(id + " · all supported player counts finish by valid actions", () => {
+    for (let count = catalog[id].min; count <= catalog[id].max; count++) {
+      const g = start[id](seq(count).map((i) => "player" + i));
+      for (let i = 0; !g.result && i < 1500; i++) {
+        const view = g.view(g.turn);
+        assert(view.moves.length, "no legal move: " + view.headline);
+        assert.equal(g.view((g.turn + 1) % count).moves.length, 0);
+        assert(!g.act((g.turn + 1) % count, view.moves[0].key));
+        assert(!g.act(g.turn, "unknown"));
+        // Play a card/tile if possible, check/call in stud, bid low then
+        // challenge, stand in blackjack and always take the next Yacht box.
+        const m =
+          view.moves.find(
+            (a) => a.key.startsWith("score:") || a.key === "stand",
+          ) ?? view.moves[0];
+        assert(g.act(g.turn, m.key));
+      }
+      assert(g.result, id + " did not finish");
+      assert.equal(g.view(g.turn).moves.length, 0);
+      if (g instanceof Stud) assert.equal(sum(g.chips), 40 * count);
+    }
+  });
+}
+test("Yacht: full house, straights, four of a kind and keep", () => {
+  assert.deepEqual(scores([2, 2, 2, 3, 3]).slice(6), [12, 0, 12, 0, 0, 0]);
+  assert.deepEqual(scores([6, 6, 6, 6, 6]).slice(6), [30, 24, 0, 0, 0, 50]);
+  assert.equal(scores([1, 2, 3, 4, 5])[9], 30);
+  assert.equal(scores([6, 2, 3, 4, 5])[10], 40);
+  const g = new Yacht(players);
+  assert(!g.act(0, "score:0"));
+  g.act(0, "roll");
+  const n = g.dice[0];
+  g.act(0, "keep:0");
+  g.act(0, "roll");
+  g.act(0, "roll");
+  assert.equal(g.dice[0], n);
+  assert(!g.act(0, "roll"));
+});
+test("stud: straights, kickers, raises and hidden cards", () => {
+  const g = new Stud(players);
+  const straightFlush = rank([0, 1, 2, 3, 4]);
+  assert(straightFlush > rank([0, 13, 26, 39, 5]));
+  assert(rank([1, 2, 3, 4, 5]) > straightFlush);
+  assert(rank([12, 25, 5, 4, 0]) > rank([12, 25, 5, 4, 11]));
+  assert.equal(seven([0, 1, 2, 3, 4, 16, 17]), straightFlush);
+  assert.deepEqual(g.view(0).stats[1].cards, [-1, -1, g.hands[1][2]]);
+  g.act(g.turn, "raise");
+  g.act(g.turn, "raise");
+  assert(!g.act(g.turn, "raise"));
+  while (g.street < 7) g.act(g.turn, "call");
+  assert.equal(g.view(0).stats[1].cards?.[6], -1);
+  g.act(1, "fold") || g.act(0, "fold");
+  assert.equal(g.view(0).stats[1].cards?.[0], -1);
+});
+test("blackjack ace and dealer hole card", () => {
+  assert.equal(total([0, 13, 9]), 12);
+  const g = new Blackjack(players);
+  if (!g.result) assert.equal(g.view(0).center?.[1], -1);
+});
+test("One Card attack stacks and cannot be dodged using a seven", () => {
+  const g = new Shed(players, true);
+  g.hands = [
+    [1, 18],
+    [6, 13, 12],
+  ];
+  g.discard = [4];
+  g.suit = 0;
+  assert(g.act(0, "card:1"));
+  assert(!g.act(1, "card:6"));
+  assert(g.act(1, "card:13"));
+  assert.equal(g.attack, 5);
+  g.act(0, "draw");
+  assert.equal(g.hands[0].length, 6);
+});
+test("liar dice: no revealed cups until challenge; first bidder loses if wrong", () => {
+  const g = new Liar(players);
+  g.cups = [[1, 1], [3]];
+  assert.equal(g.view(0).stats[1].dice, undefined);
+  g.act(0, "bid:3:3");
+  assert(!g.act(1, "bid:3:2"));
+  g.act(1, "doubt");
+  assert.equal(g.cups[0].length, 1);
+  assert.deepEqual(g.view(1).stats[0].dice, [1, 1]);
+});

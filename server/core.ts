@@ -1,0 +1,64 @@
+import { randomInt } from "node:crypto";
+import type { Table, Stat } from "../shared/games.ts";
+
+export type Action = { key: string; label: string; run: () => void };
+export const action = (
+  key: string,
+  label: string,
+  run: () => void,
+): Action => ({ key, label, run });
+export function shuffled<T>(items: T[]) {
+  for (let n = items.length; n > 1; n--) {
+    const j = randomInt(n);
+    [items[j], items[n - 1]] = [items[n - 1], items[j]];
+  }
+  return items;
+}
+export const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+export const deck = (sets = 1) => shuffled(seq(52 * sets).map((c) => c % 52));
+export const die = () => randomInt(1, 7);
+export const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+export const val = (c: number) => (c % 13 || 13) + 1;
+export function best(names: string[], points: number[], low = false) {
+  const target = low ? Math.min(...points) : Math.max(...points);
+  return names.filter((_, i) => points[i] === target).join(" · ") + " 승리!";
+}
+// Legal moves and the public representation of those moves come from one list.
+// Internal game state, callbacks and opponent hands are never serialized.
+export abstract class Game {
+  names: string[];
+  turn = 0;
+  result?: string;
+  note = "";
+  constructor(names: string[]) {
+    this.names = names;
+  }
+  get n() {
+    return this.names.length;
+  }
+  stats(f: (i: number) => Omit<Stat, "name">) {
+    return this.names.map((name, i) => ({ name, ...f(i) }));
+  }
+  abstract legal(): Action[];
+  abstract display(me: number): Omit<Table, "moves" | "turn">;
+  view(me: number): Table {
+    const moves =
+      this.turn === me && !this.result
+        ? this.legal().map(({ key, label }) => ({ key, label }))
+        : [];
+    return {
+      ...this.display(me),
+      note: this.note,
+      turn: this.turn,
+      result: this.result,
+      moves,
+    };
+  }
+  act(me: number, key: string) {
+    if (this.result || me !== this.turn) return false;
+    const a = this.legal().find((a) => a.key === key);
+    if (!a) return false;
+    a.run();
+    return true;
+  }
+}

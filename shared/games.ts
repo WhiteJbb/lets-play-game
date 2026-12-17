@@ -1,0 +1,204 @@
+export const catalog = {
+  yacht: {
+    name: "요트 다이스",
+    kind: "주사위",
+    min: 2,
+    max: 6,
+    tag: "주사위 5개로 만드는 최고의 조합",
+    rules: [
+      "한 차례에 최대 3번까지 굴려요. 원하는 주사위를 눌러 킵하고 나머지만 다시 굴릴 수 있어요.",
+      "빈 칸 하나를 선택하면 바로 점수가 확정돼요. 조합이 안 맞으면 0점으로도 채울 수 있어요.",
+      "같은 눈 4개 이상은 그중 4개의 합, 풀하우스는 3+2의 합, 1~5는 30점, 2~6은 40점, 다섯 개가 같으면 50점. 12칸 합계로 승부해요.",
+    ],
+  },
+  one: {
+    name: "원카드",
+    kind: "카드",
+    min: 2,
+    max: 6,
+    tag: "공격을 넘기고 손패를 털어내요",
+    rules: [
+      "7장씩 받고 같은 무늬나 숫자를 내요. 없거나 내지 않으려면 한 장 받고 넘겨요. 마지막 한 장은 자동으로 알려줘요.",
+      "2는 +2, A는 +3 공격. 공격을 받으면 무늬에 관계없이 2나 A를 쌓거나 누적된 만큼 받아요.",
+      "7은 무늬 변경, J는 다음 사람 건너뛰기, Q는 방향 변경, K는 한 번 더. 조커 없이 먼저 다 내면 승리!",
+    ],
+  },
+  stud: {
+    name: "세븐 카드 스터드",
+    kind: "카드",
+    min: 2,
+    max: 6,
+    tag: "공개 패와 숨은 패의 심리전",
+    rules: [
+      "한 판 한 핸드. 칩 40개에서 앤티 1개씩 내고, 각자 비공개 2장과 공개 1장으로 시작해요. 첫 공개 카드가 가장 낮은 사람이 1칩을 추가로 내요.",
+      "4~6번째 카드는 공개, 마지막은 비공개. 이후에는 공개 조합이 가장 높은 사람이 먼저 행동해요. 동률은 자리순. 상대가 올리면 콜하거나 폴드할 수 있어요.",
+      "한 거리에서 베팅·레이즈는 합쳐 최대 2회, 증액은 3~4번째에 1칩, 이후 2칩. 7장 중 최강 5장으로 승부해요. 동점은 팟을 나누고 남은 칩은 자리순. 칩은 이번 판 점수일 뿐이에요.",
+    ],
+  },
+  blackjack: {
+    name: "블랙잭",
+    kind: "카드",
+    min: 2,
+    max: 6,
+    tag: "같은 딜러를 상대로 21에 도전",
+    rules: [
+      "두 장에서 시작해 히트로 더 받거나 스탠드로 멈춰요. 21을 넘기면 패배. A는 1 또는 11, 그림 카드는 10이에요.",
+      "공용 딜러는 17 이상이면 항상 멈춰요. 딜러보다 높거나 딜러가 넘기면 승리. 첫 두 장의 21이 일반 21을 이겨요.",
+      "6덱, 1라운드. 스플릿·더블·베팅 없이 친구들과 각자 딜러를 이겨 보세요.",
+    ],
+  },
+  liar: {
+    name: "라이어스 다이스",
+    kind: "주사위",
+    min: 2,
+    max: 6,
+    tag: "내 주사위만 보고 상대의 허세 잡기",
+    rules: [
+      "각자 주사위 5개로 시작해요. 내 눈만 보고 테이블 전체에 같은 눈이 최소 몇 개 있는지 선언해요.",
+      "개수를 늘리거나, 같은 개수에 더 높은 눈을 불러요. 1은 와일드가 아니에요. 의심되면 직전 선언에 도전!",
+      "맞는 선언이면 도전한 사람, 아니면 선언한 사람이 주사위 하나를 잃어요. 패자 또는 다음 생존자가 선. 마지막까지 살아남으면 승리.",
+    ],
+  },
+  gomoku: {
+    name: "오목",
+    kind: "보드",
+    min: 2,
+    max: 2,
+    tag: "가로, 세로, 대각선으로 다섯 돌",
+    rules: [
+      "검은 돌부터 15×15 교차점에 번갈아 놓아요.",
+      "금수 없이 가로·세로·대각선으로 5개 이상 이으면 승리. 꽉 차면 무승부예요.",
+    ],
+  },
+  hearts: {
+    name: "하트",
+    kind: "카드",
+    min: 4,
+    max: 4,
+    tag: "벌점 카드를 옆 사람에게",
+    rules: [
+      "패 교환 없이 13번 진행해요. ♣2부터 시작하고, 먼저 낸 무늬가 있다면 따라 내요. 그 무늬 중 가장 높은 카드를 낸 사람이 모두 가져가고 다음 선이 돼요.",
+      "첫 트릭에는 가급적 벌점 카드를 못 내요. 하트가 한 번 나오기 전에는 다른 무늬가 있다면 하트로 시작할 수 없어요.",
+      "하트는 장당 1점, ♠Q는 13점. 26점을 독점하면 나만 0점, 나머지는 26점! 벌점이 가장 적으면 승리.",
+    ],
+  },
+  sevens: {
+    name: "세븐스",
+    kind: "카드",
+    min: 2,
+    max: 6,
+    tag: "7을 중심으로 이어가는 숫자 줄",
+    rules: [
+      "카드를 모두 나눠 받고 ♦7부터 시작해요. 무늬마다 7로 줄을 열 수 있어요.",
+      "같은 무늬에 숫자가 이어지도록 A부터 K까지 붙여요. 못 내면 패스, 먼저 손을 비우면 승리!",
+    ],
+  },
+  eights: {
+    name: "크레이지 에이트",
+    kind: "카드",
+    min: 2,
+    max: 6,
+    tag: "8 한 장으로 뒤집는 무늬",
+    rules: [
+      "5장씩 받고 같은 숫자나 무늬를 내요. 8은 아무 때나 내고 무늬를 골라요.",
+      "한 장을 뽑으면 차례가 넘어가요. 먼저 다 내면 승리! 뽑을 카드 없이 모두가 연속으로 패스하면 손패가 가장 적은 사람이 이겨요.",
+    ],
+  },
+  domino: {
+    name: "도미노",
+    kind: "보드",
+    min: 2,
+    max: 4,
+    tag: "양 끝에 같은 숫자의 패를 연결",
+    rules: [
+      "더블식스 28개를 사용해요. 둘은 7개, 셋부터는 5개씩 받고 시작해요. 첫 사람은 아무 패나 놓아요.",
+      "왼쪽이나 오른쪽 끝에 숫자가 같게 이어 놓아요. 못 놓으면 낼 수 있을 때까지 하나씩 뽑고, 더 없으면 패스해요.",
+      "먼저 다 놓으면 승리. 전부 막히면 남은 눈 합이 가장 적은 사람이 이겨요.",
+    ],
+  },
+} as const;
+export type Id = keyof typeof catalog;
+export const ids = Object.keys(catalog) as Id[];
+export const suits = ["♣", "♦", "♥", "♠"];
+export const ranks = [
+  "A",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+];
+export const cardName = (c: number) =>
+  suits[Math.floor(c / 13)] + ranks[c % 13];
+export type Tile = [number, number];
+export type Move = { key: string; label: string };
+export type Stat = {
+  name: string;
+  value: string;
+  cards?: number[];
+  dice?: number[];
+};
+export type Table = {
+  turn: number;
+  result?: string;
+  headline: string;
+  note?: string;
+  stats: Stat[];
+  moves: Move[];
+  hand?: number[];
+  center?: number[];
+  dice?: number[];
+  kept?: number[];
+  sheet?: { labels: string[]; rows: (number | null)[][] };
+  grid?: number[];
+  last?: number;
+  chain?: Tile[];
+  tiles?: Tile[];
+  lanes?: number[][];
+  count?: number;
+};
+export type Snapshot = {
+  code: string;
+  game: Id;
+  rev: number;
+  me: number;
+  host: number;
+  players: { name: string; online: boolean }[];
+  table?: Table;
+  notice?: string;
+};
+export type Request = {
+  kind:
+    | "create"
+    | "join"
+    | "resume"
+    | "leave"
+    | "start"
+    | "cancel"
+    | "choose"
+    | "move"
+    | "remove"
+    | "sync";
+  code?: string;
+  name?: string;
+  token?: string;
+  game?: Id;
+  key?: string;
+  rev?: number;
+  seat?: number;
+};
+export type Reply = { error?: string; token?: string; code?: string };
+export interface Up {
+  request: (req: Request, ack: (reply: Reply) => void) => void;
+}
+export interface Down {
+  state: (snapshot: Snapshot) => void;
+  gone: (reason: string) => void;
+}

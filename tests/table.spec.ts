@@ -1,0 +1,116 @@
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { catalog, ids } from "../shared/games.ts";
+
+const btn = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true });
+const phone = {
+  viewport: { width: 390, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+};
+async function join(guest: Page, url: string, name: string) {
+  await guest.goto(url);
+  await guest.getByLabel("닉네임").fill(name);
+  await btn(guest, "입장하기").click();
+  await expect(guest.locator(".roomTitle")).toBeVisible();
+}
+async function fit(p: Page) {
+  expect(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+}
+test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every table", async ({
+  browser,
+  page: a,
+}, info) => {
+  const b = await browser.newPage(phone);
+  const pages = [a, b];
+  const errors: string[] = [];
+  pages.forEach((p) => p.on("pageerror", (err) => errors.push(err.message)));
+  await a.goto("/");
+  await a.getByLabel("닉네임").fill("민트");
+  await btn(a, "방 만들고 초대하기").click();
+  await expect(a.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
+  const link = a.url();
+  await join(b, link, "망고");
+  await btn(a, "게임 시작").click();
+  await btn(a, "주사위 굴리기").click();
+  const dice = a.locator(".dice button");
+  await dice.first().click();
+  await expect(dice.first()).toHaveAttribute("aria-pressed", "true");
+  await btn(a, "다시 굴리기").click();
+  await expect(a.locator(".fieldTop")).toContainText("1회 남음");
+  await b.reload();
+  await expect(b.locator(".fieldTop")).toContainText("1회 남음");
+  await expect(b.locator(".dice button").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(b.locator(".sheet td button")).toHaveCount(0);
+  await fit(a);
+  await fit(b);
+  await a.screenshot({ path: info.outputPath("pc.png") });
+  for (let j = 0; j < 24; j++) {
+    const p = pages[j % 2];
+    if (j) await btn(p, "주사위 굴리기").click();
+    if (j === 1) await p.screenshot({ path: info.outputPath("phone.png") });
+    const scores = p.locator(".sheet td button");
+    await expect(scores).toHaveCount(12 - Math.floor(j / 2));
+    if ((await scores.first().innerText()) === "0")
+      p.once("dialog", (d) => d.accept());
+    await scores.first().click();
+  }
+  for (const p of pages)
+    await expect(p.locator(".winner")).toContainText("승리");
+  await btn(a, "한 판 더").click();
+  await expect(a.locator(".winner")).toHaveCount(0);
+  await expect(b.locator(".fieldTop")).toContainText("1 / 12");
+  for (const id of [
+    ...ids.filter((i) => i !== "yacht" && i !== "hearts"),
+    "hearts",
+  ] as const) {
+    if (await a.locator(".winner").count()) await btn(a, "대기실").click();
+    else {
+      a.once("dialog", (d) => d.accept());
+      await btn(a, "현재 판 중단하기").click();
+    }
+    await a.getByLabel("게임 변경").selectOption(id);
+    await expect(b.locator(".roomTitle h1")).toHaveText(catalog[id].name);
+    if (id === "hearts")
+      for (const player of ["여울", "누리"]) {
+        const extra = await browser.newPage(phone);
+        await join(extra, link, player);
+        pages.push(extra);
+      }
+    await btn(a, "게임 시작").click();
+    await expect(b.locator(".fieldTop")).toBeVisible();
+    await expect(a.locator(".fieldTop")).toBeVisible();
+    await fit(a);
+    await fit(b);
+    if (id === "stud")
+      await b.screenshot({ path: info.outputPath("stud.png") });
+    if (id === "stud" || id === "one" || id === "blackjack") {
+      // Drive only the acting player's visible controls. Synchronize on the
+      // revision, not a fixed timeout: the same person may have two turns.
+      for (let i = 0; i < 300 && !(await a.locator(".winner").count()); i++) {
+        const actor = (await a.locator(".fieldTop .your").isVisible()) ? a : b;
+        const rev = await actor.locator("main").getAttribute("data-revision");
+        if (id === "one") {
+          const cards = actor.locator(".paper:enabled");
+          if (await cards.count()) await cards.first().click();
+          else await actor.locator(".dock button:enabled").first().click();
+        } else if (id === "blackjack") await btn(actor, "스탠드").click();
+        else await actor.getByRole("button", { name: /^(체크|콜 )/ }).click();
+        for (const p of [a, b])
+          await expect(p.locator("main")).not.toHaveAttribute(
+            "data-revision",
+            rev!,
+          );
+      }
+      await expect(a.locator(".winner")).toBeVisible();
+    }
+  }
+  expect(errors).toEqual([]);
+  for (const p of pages.slice(1)) await p.close();
+});
