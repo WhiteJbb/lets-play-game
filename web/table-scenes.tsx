@@ -31,19 +31,19 @@ export const tableLabels: Record<Id, string> = {
 
 export const resultLabels: Record<Id, string> = {
   yacht: "최종 점수",
-  one: "최종 손패",
-  stud: "마지막 스트리트",
-  blackjack: "딜러와의 승부",
-  liar: "마지막 컵",
-  gomoku: "최종 기보",
+  one: "남은 카드",
+  stud: "참가자",
+  blackjack: "최종 점수",
+  liar: "남은 주사위",
+  gomoku: "참가자",
   hearts: "최종 벌점",
   sevens: "남은 카드",
-  eights: "최종 손패",
+  eights: "남은 카드",
   domino: "잔여 눈 합산",
-  yut: "말판 결과",
-  oldmaid: "마지막 손패",
-  chess: "대국 결과",
-  janggi: "대국 결과",
+  yut: "참가자",
+  oldmaid: "남은 카드",
+  chess: "참가자",
+  janggi: "참가자",
 };
 
 const motion = (cue: ActiveCue | undefined, kind: ActiveCue["kind"]) =>

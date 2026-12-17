@@ -437,3 +437,27 @@
 .roomStage .play .winner.matchFinish .finishRecord {
   font-size: 11px;
 }
+/* Keep the room's surround as quiet as the felt. The result slip, not the
+   viewport, is the bright paper surface. Lobby and waiting colors are unchanged. */
+:root:has(.roomStage:is([data-phase="playing"], [data-phase="result"])),
+body:has(.roomStage:is([data-phase="playing"], [data-phase="result"])) {
+  background: #1a2620;
+}
+.frame:has(.roomStage:is([data-phase="playing"], [data-phase="result"]))
+  > header
+  :is(.clubBrand strong, .connection),
+.frame:has(.roomStage:is([data-phase="playing"], [data-phase="result"]))
+  > footer {
+  color: #e1d4bb;
+}
+.frame:has(.roomStage:is([data-phase="playing"], [data-phase="result"]))
+  > header
+  > .accountButton {
+  color: #f0e1c5;
+  border-color: #847559;
+}
+.frame:has(.roomStage:is([data-phase="playing"], [data-phase="result"]))
+  > header
+  > .accountButton:hover {
+  color: #34281b;
+}

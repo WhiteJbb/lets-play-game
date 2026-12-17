@@ -159,7 +159,7 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
     await b
       .locator(".gomokuScene")
       .screenshot({ path: info.outputPath("gomoku-winning-390.png") });
-    await by(a, "대기실").click();
+    await by(a, "대기실로").click();
     await a.getByLabel("게임 변경").selectOption("janggi");
     await by(a, "게임 시작").click();
     await a.evaluate(() => window.scrollTo(0, 0));

@@ -160,7 +160,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await expect(a.locator(".winner")).toContainText("민트 승리");
 
     // The very same control handles Crazy Eights without a turn or suit leak.
-    await suit(a, "대기실").click();
+    await suit(a, "대기실로").click();
     await a.getByLabel("게임 변경").selectOption("eights");
     await suit(a, "게임 시작").click();
     await suit(a, "♣8").click();
