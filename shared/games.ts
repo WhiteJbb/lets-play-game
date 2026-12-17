@@ -281,6 +281,7 @@ export type Snapshot = {
   players: { name: string; online: boolean }[];
   table?: Table;
   boardVersion?: number;
+  cardHints?: boolean;
   notice?: string;
   record?: { outcome: Outcome; saved: boolean };
 };
@@ -293,6 +294,7 @@ export type Request = {
     | "start"
     | "cancel"
     | "choose"
+    | "cardHints"
     | "move"
     | "remove"
     | "sync"
@@ -307,6 +309,7 @@ export type Request = {
   key?: string;
   rev?: number;
   seat?: number;
+  cardHints?: boolean;
 };
 export type Reply = {
   error?: string;

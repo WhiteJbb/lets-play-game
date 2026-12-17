@@ -3,6 +3,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { ChevronDown, Dices, NotebookPen } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName, YACHT_UPPER_TARGET } from "../shared/games.ts";
+import { canTryOwnCard, supportsCardHints } from "../shared/card-hints.ts";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import {
@@ -194,6 +195,10 @@ function Cards({
   cue,
   capture,
   stud = false,
+  blind = false,
+  canTry = false,
+  hintSwitch,
+  cardError,
 }: {
   hand: number[];
   moves: Move[];
@@ -202,11 +207,18 @@ function Cards({
   cue?: ActiveCue;
   capture: (node: HTMLElement) => void;
   stud?: boolean;
+  blind?: boolean;
+  canTry?: boolean;
+  hintSwitch?: ReactNode;
+  cardError?: string;
 }) {
-  const playable = moves.some((m) => m.key.startsWith("card:"));
+  const playable = blind
+    ? canTry
+    : moves.some((m) => m.key.startsWith("card:"));
   return (
     <div
       className="hand"
+      data-hints={blind ? "off" : undefined}
       data-dense={hand.length > 8}
       data-hand-size={hand.length}
     >
@@ -214,12 +226,19 @@ function Cards({
         <strong>내 손패</strong>
         <span>
           {hand.length}장{playable ? " · 낼 카드 고르기" : ""}
+          {blind && !hintSwitch && " · 힌트 꺼짐"}
         </span>
+        {hintSwitch}
       </p>
+      {cardError && (
+        <p className="cardHintError" role="alert">
+          {cardError}
+        </p>
+      )}
       <div className="cards" data-motion-anchor="hand">
         {hand.map((c, i) => {
           const key = "card:" + c;
-          const ok = moves.some((m) => m.key === key);
+          const ok = blind ? canTry : moves.some((m) => m.key === key);
           const kind =
             cue?.kind === "deal" && (!cue.street || i === hand.length - 1)
               ? "deal"
@@ -382,6 +401,8 @@ export function Playfield({
   cue,
   result,
   board,
+  hintSwitch,
+  cardError,
 }: {
   s: Snapshot;
   t: Table;
@@ -390,6 +411,8 @@ export function Playfield({
   cue?: ActiveCue;
   result?: ReactNode;
   board: string;
+  hintSwitch?: ReactNode;
+  cardError?: string;
 }) {
   const mine = s.me === t.turn && !t.result;
   const name = s.players[t.turn].name;
@@ -449,6 +472,10 @@ export function Playfield({
           move={move}
           locked={locked}
           stud={s.game === "stud"}
+          blind={s.cardHints === false && supportsCardHints(s.game)}
+          canTry={canTryOwnCard(s.game, t, s.me)}
+          hintSwitch={hintSwitch}
+          cardError={cardError}
           capture={(node) => motion.capture(node, s.rev, "play")}
           cue={cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined}
         />

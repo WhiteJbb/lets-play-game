@@ -12,6 +12,7 @@ import {
   VolumeX,
 } from "lucide-react";
 import { catalog, ids, playerCounts } from "../shared/games.ts";
+import { cardNotAllowed, supportsCardHints } from "../shared/card-hints.ts";
 import type { Id, Request, Snapshot } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
 import { Share } from "./room-share.tsx";
@@ -30,6 +31,7 @@ import "./room-fullscreen.css";
 import "./waiting-room.css";
 import "./studio-tables.css";
 import "./session-stage.css";
+import "./card-hints.css";
 type Send = (m: Request) => void;
 const colors = [
   "#ffe09a",
@@ -202,6 +204,24 @@ export function Room({
     players.length;
   const missing = players.some((p) => !p.online);
   const active = t && !t.result;
+  const cardHints = s.cardHints !== false;
+  const canChangeHints = mine && !solo && supportsCardHints(game);
+  const cardError = active && error === cardNotAllowed ? error : undefined;
+  const hintSwitch = canChangeHints ? (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={cardHints}
+      className="cardHintSwitch"
+      disabled={locked}
+      onClick={() => send({ kind: "cardHints", cardHints: !cardHints })}
+    >
+      카드 힌트{" "}
+      <span className="hintToggleTrack" aria-hidden="true">
+        <i />
+      </span>
+    </button>
+  ) : undefined;
   const cancel = () => {
     if (!active || confirm("지금 판을 끝내고 모두 대기실로 돌아갈까요?"))
       send({ kind: "cancel" });
@@ -314,7 +334,7 @@ export function Room({
           </button>
         </div>
       </div>
-      {error && (
+      {error && !cardError && (
         <div className="warn" role="alert">
           {error}
         </div>
@@ -350,6 +370,8 @@ export function Room({
             cue={activeCue}
             move={(key) => send({ kind: "move", key })}
             board={board}
+            hintSwitch={!t.result ? hintSwitch : undefined}
+            cardError={cardError}
             result={
               t.result && (
                 <MatchFinish
@@ -427,6 +449,7 @@ export function Room({
             </h3>
             <Roster s={s} send={send} />
             <Rules game={game} />
+            {hintSwitch}
           </aside>
         )}
       </main>

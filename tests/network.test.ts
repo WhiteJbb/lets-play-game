@@ -6,6 +6,7 @@ import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import type { Request, Reply, Snapshot, Up, Down } from "../shared/games.ts";
 import { createApp } from "../server/app.ts";
+import { cardNotAllowed } from "../shared/card-hints.ts";
 
 test(
   "room codes, private snapshots, replay/turn guards, reconnect and cleanup",
@@ -68,11 +69,50 @@ test(
       assert((await b.req({ kind: "join", name: "A", code })).error);
       const second = await b.req({ kind: "join", name: "B", code });
       assert(second.token);
+      assert.equal(b.state.cardHints, true);
+      assert.match(
+        (
+          await b.req({
+            kind: "cardHints",
+            rev: b.state.rev,
+            cardHints: false,
+          })
+        ).error ?? "",
+        /방장만/,
+      );
       assert((await b.req({ kind: "start", rev: b.state.rev })).error);
       await a.req({ kind: "sync" });
+      assert.equal(a.state.cardHints, true);
+      assert(
+        (
+          await a.req({
+            kind: "cardHints",
+            rev: a.state.rev,
+            cardHints: "false",
+          } as unknown as Request)
+        ).error,
+      );
+      assert(
+        !(
+          await a.req({
+            kind: "cardHints",
+            rev: a.state.rev,
+            cardHints: false,
+          })
+        ).error,
+      );
       assert(!(await a.req({ kind: "start", rev: a.state.rev })).error);
       await b.req({ kind: "sync" });
       const rev = a.state.rev;
+      assert.equal(a.state.cardHints, false);
+      assert.equal(b.state.cardHints, false);
+      assert(a.state.table?.moves.some(({ key }) => key === "draw"));
+      assert(!a.state.table?.moves.some(({ key }) => key.startsWith("card:")));
+      assert.equal(
+        (await a.req({ kind: "move", key: "card:999", rev })).error,
+        cardNotAllowed,
+      );
+      assert.equal(a.state.rev, rev);
       const hand = b.state.table!.hand;
       assert(
         hand?.length === 7 &&
@@ -89,6 +129,7 @@ test(
       );
       assert.deepEqual(c.state.table?.hand, hand);
       assert.equal(c.state.me, 1);
+      assert.equal(c.state.cardHints, false);
       assert.equal(c.state.rev, rev + 1);
       const offline = new Promise<void>((resolve) =>
         c.socket.on("state", (s) => {
