@@ -107,3 +107,8 @@
 .felt[data-side] .dominoScene .motionPiece[data-flight] .bone {
   animation: none !important;
 }
+
+/* The real hand/stock button keeps its hit target while the paper travels. */
+.motionCard[data-card-flight] {
+  pointer-events: none;
+}

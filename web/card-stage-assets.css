@@ -1,0 +1,36 @@
+/* The shared stage painter consumes one URL only when its game is active. */
+.play[data-game="one"] {
+  --stage-veil: #2c251219;
+  --stage-photo: url("./media/stages/stage-one-baize.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="blackjack"] {
+  --stage-veil: #14251a19;
+  --stage-photo: url("./media/stages/stage-blackjack-baize.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="stud"] {
+  --stage-veil: #1a222b1d;
+  --stage-photo: url("./media/stages/stage-stud-evening.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="hearts"] {
+  --stage-veil: #321b241b;
+  --stage-photo: url("./media/stages/stage-hearts-bottle-green.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="sevens"] {
+  --stage-veil: #34302222;
+  --stage-photo: url("./media/stages/stage-sevens-nap.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="eights"] {
+  --stage-veil: #162c3718;
+  --stage-photo: url("./media/stages/stage-eights-petroleum.webp?no-inline");
+  --stage-focus: center;
+}
+.play[data-game="oldmaid"] {
+  --stage-veil: #392c241a;
+  --stage-photo: url("./media/stages/stage-oldmaid-linen.webp?no-inline");
+  --stage-focus: center;
+}
