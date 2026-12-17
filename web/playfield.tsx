@@ -20,9 +20,19 @@ import {
 } from "./table-scenes.tsx";
 
 import { SuitPicker } from "./suit-picker.tsx";
+import "./card-table.css";
 
 const ClassicBoards = lazy(() => import("./classic-boards.tsx"));
 type Play = (key: string) => void;
+const cardTables = new Set([
+  "one",
+  "eights",
+  "sevens",
+  "hearts",
+  "blackjack",
+  "stud",
+  "oldmaid",
+]);
 function Bid({ moves, move }: { moves: Move[]; move: Play }) {
   const [choice, set] = useState(moves[0].key);
   const q = choice.split(":")[1],
@@ -181,9 +191,12 @@ function Cards({
 }) {
   const playable = moves.some((m) => m.key.startsWith("card:"));
   return (
-    <div className="hand">
-      <p>
-        {playable ? "낼 카드를 선택하세요" : "내 카드"} · {hand.length}장
+    <div className="hand" data-dense={hand.length > 8}>
+      <p className="handCaption">
+        <strong>내 손패</strong>
+        <span>
+          {hand.length}장{playable ? " · 낼 수 있는 패를 골라요" : ""}
+        </span>
       </p>
       <div className="cards" data-motion-anchor="hand">
         {hand.map((c, i) => {
@@ -229,6 +242,8 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
   return (
     <div
       className={"tableSeats " + (s.game === "stud" ? "stud" : "")}
+      data-opponents={order.length}
+      role="group"
       aria-label="상대 자리"
     >
       {order.map((i) => {
@@ -358,6 +373,7 @@ export function Playfield({
     <section
       className={"play " + (t.sheet ? "yacht" : "")}
       data-game={s.game}
+      data-card-table={cardTables.has(s.game) || undefined}
       data-layout={boardTable ? "board" : "table"}
       data-finished={inactive}
       data-local-turn={mine}

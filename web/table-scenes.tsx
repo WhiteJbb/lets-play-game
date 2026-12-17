@@ -347,6 +347,7 @@ export function DealerScene({ t, cue }: Props) {
 export function HeartScene({ t, s, cue }: Props) {
   const trick = t.heartTrick!;
   const round = String(trick.round).padStart(2, "0");
+  const laid = trick.seats.length;
   return (
     <section className="tableCards heartScene" aria-label="이번 트릭">
       <div className="trickTitle">
@@ -356,6 +357,7 @@ export function HeartScene({ t, s, cue }: Props) {
         <strong>
           <i aria-hidden="true">♥</i> {trick.open ? "하트 열림" : "하트 잠금"}
         </strong>
+        <small>{laid}/4장</small>
       </div>
       <div className="center trickWells">
         <span className="trickSeal" aria-hidden="true">
@@ -410,6 +412,9 @@ export function SevenScene({ t, cue }: Props) {
       <ScenePlaque>
         <ArrowLeftRight size={18} aria-hidden="true" />
         <strong>7에서 양쪽으로 이어 놓기</strong>
+        <small>
+          {t.lanes!.reduce((sum, lane) => sum + lane.length, 0)}/52장
+        </small>
       </ScenePlaque>
       <div className="lanes">
         {t.lanes!.map((lane, i) => (
@@ -423,13 +428,20 @@ export function SevenScene({ t, cue }: Props) {
                   key={r}
                   className={laid ? "laid" : ""}
                   data-anchor={j === 6}
+                  data-suit={i}
                   aria-label={cardName(id) + (laid ? " 놓임" : " 비어 있음")}
                 >
                   {laid ? (
-                    <MotionCard
-                      value={id}
-                      kind={cue?.laid === id ? "play" : undefined}
-                    />
+                    <>
+                      <MotionCard
+                        value={id}
+                        kind={cue?.laid === id ? "play" : undefined}
+                      />
+                      <i aria-hidden="true" className="laneIndex">
+                        {r}
+                        <span>{suits[i]}</span>
+                      </i>
+                    </>
                   ) : (
                     r
                   )}
@@ -482,7 +494,14 @@ export function StudScene({ t, cue }: Props) {
           </span>
         ))}
       </div>
-      <small>앞의 두 장과 마지막 장은 비공개</small>
+      <div className="studKey">
+        <span>
+          비공개 <b>1 · 2 · 7</b>
+        </span>
+        <span>
+          공개 <b>3 · 4 · 5 · 6</b>
+        </span>
+      </div>
     </section>
   );
 }

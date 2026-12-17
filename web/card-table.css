@@ -1,0 +1,616 @@
+/* The card table has three levels: other seats, movable objects, my hand.
+   Leave the scenery quiet. Helpers belong near the card, never over it. */
+.roomStage .play[data-card-table] {
+  --card-ink: #f4eee0;
+  --card-dim: #dbd0bb;
+  --card-rule: #ceb89150;
+  --card-select: #f2d6a0;
+  --card-floor: #162922;
+  --card-line: #9e87605c;
+  --rack: #172420;
+  --hand-width: clamp(62px, 7vw, 84px);
+}
+.roomStage .play[data-card-table] .felt {
+  gap: 10px;
+}
+.roomStage .play[data-card-table] .felt::after {
+  opacity: 0.34;
+}
+.roomStage .play[data-card-table] .felt > .fieldTop {
+  min-height: 44px;
+  padding-inline: 5px;
+}
+.roomStage .play[data-card-table] .tableBrief small {
+  color: var(--card-dim);
+}
+.roomStage .play[data-card-table] .felt > .tableSeats {
+  width: min(100%, 760px);
+  align-self: center;
+  justify-content: center;
+  gap: clamp(5px, 1.15vw, 14px);
+}
+.roomStage .play[data-card-table] .felt > .tableSeats:has(> :only-child) {
+  width: min(100%, 280px);
+}
+.roomStage .play[data-card-table] .tableSeats .tableSeat {
+  border-radius: 3px;
+  background: #171d1a75;
+  border: 0;
+  border-block-end: 1px solid var(--card-rule);
+  box-shadow: none;
+}
+.roomStage .play[data-card-table] .tableSeats .tableSeat.seatTurn {
+  background: #171d1abf;
+  border-block-end: 2px solid var(--card-select);
+}
+.roomStage .play[data-card-table] .seatSignal {
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  box-shadow: none;
+  rotate: 45deg;
+}
+.roomStage .play[data-card-table] .seatNumber {
+  background: #cfb88c;
+}
+.roomStage .play[data-card-table] .tableSeat .seatTop strong {
+  color: var(--card-ink);
+  overflow-wrap: anywhere;
+}
+.roomStage .play[data-card-table] .seatHand.hiddenHand {
+  padding-inline: 0;
+}
+.roomStage .play[data-card-table] .seatHand.hiddenHand .card {
+  margin-inline-end: -10px;
+}
+.roomStage
+  .play[data-card-table]
+  .seatHand.hiddenHand
+  :is(.card:last-of-type, small) {
+  margin-inline-end: 0;
+}
+.roomStage .play[data-card-table] .felt > .tableBody {
+  padding: 3px 0 0;
+  gap: 11px;
+  justify-content: center;
+  flex: 0 1 auto;
+}
+.roomStage .play[data-card-table] .felt > .note {
+  border: 0;
+  border-radius: 3px;
+  background: #19241c99;
+  margin-block: -2px 0;
+  padding: 3px 7px;
+  color: var(--card-dim);
+}
+.roomStage .play[data-card-table] .tableBody .selfSeat:has(.hand) {
+  padding: 8px 0 0;
+  border-color: var(--card-rule);
+}
+.roomStage .play[data-card-table] .selfTag {
+  min-height: 26px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 3px;
+  gap: 3px 8px;
+  background: #19221c9c;
+}
+.roomStage .play[data-card-table] .selfActive .selfTag {
+  outline: 1px solid var(--card-rule);
+}
+.roomStage .play[data-card-table] .hand {
+  margin: 0;
+}
+.roomStage .play[data-card-table] .hand .handCaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 7px;
+  margin: 0 0 6px;
+  color: var(--card-dim);
+  font-size: 12px;
+  line-height: 1.25;
+}
+.roomStage .play[data-card-table] .handCaption strong {
+  color: var(--card-ink);
+}
+.roomStage .play[data-card-table] .hand .cards {
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px clamp(4px, 1.2vw, 10px) 8px;
+  margin-inline: auto;
+  gap: 7px clamp(4px, 1.05vw, 10px);
+  align-items: start;
+  border-radius: 5px;
+  background: #101a1636;
+  border-block-end: 2px solid #11191269;
+}
+.roomStage .play[data-card-table] .hand[data-dense="true"] .cards {
+  --hand-width: clamp(49px, 5.3vw, 67px);
+  gap: 7px clamp(4px, 0.65vw, 8px);
+}
+.roomStage .play[data-card-table] .hand .paper {
+  width: var(--hand-width);
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+}
+.roomStage .play[data-card-table] .hand .paper .card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.71;
+  outline: none;
+  box-shadow:
+    0 2px #a69880,
+    0 4px 5px #12201c94;
+}
+.roomStage .play[data-card-table] .hand .paper.dim {
+  opacity: 1;
+}
+.roomStage .play[data-card-table] .hand .paper.dim .card {
+  filter: brightness(0.77) saturate(0.72);
+}
+.roomStage .play[data-card-table] .hand .paper:not(:disabled) .card {
+  outline: 1px solid var(--card-select);
+  outline-offset: 1px;
+  box-shadow:
+    0 3px #b79e71,
+    0 5px 5px #0a1c1494;
+}
+.roomStage .play[data-card-table] .hand .paper:not(:disabled):focus-visible {
+  outline: 2px solid #fff5db;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .roomStage .play[data-card-table] .hand .paper:not(:disabled) {
+    transition: translate 120ms ease-out;
+  }
+  .roomStage .play[data-card-table] .hand .paper:not(:disabled):hover {
+    translate: 0 -4px;
+  }
+}
+/* The mobile bar used to be fixed over the hand. Keep actions in flow, also
+   when fullscreen has its own scrolling stage. The turn is already above. */
+.roomStage .play[data-card-table] .felt > .dock {
+  position: static;
+  inset: auto;
+  min-height: 0;
+  max-width: 100%;
+  background: transparent;
+  box-shadow: none;
+  padding: 7px 0 2px;
+  border-color: var(--card-rule);
+}
+.roomStage .play[data-card-table] .felt > .dock .turn {
+  display: none;
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons {
+  width: fit-content;
+  max-width: 100%;
+  justify-content: center;
+  gap: 6px;
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons:has(.suitPicker) {
+  width: 100%;
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons > span {
+  color: var(--card-dim);
+  font-size: 12px;
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons > button {
+  min-height: 44px;
+  padding: 7px clamp(8px, 2vw, 13px);
+  border-radius: 4px;
+  box-shadow: 0 2px #102019b0;
+  font-size: clamp(12px, 3.5vw, 14px);
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.gold {
+  background: #e8d1a7;
+  color: #29261c;
+  border: 1px solid #bfaa82;
+}
+.roomStage
+  .play[data-card-table]
+  .felt
+  > .dock
+  .buttons
+  > button.gold:hover:not(:disabled) {
+  background: #f3e4c5;
+}
+.roomStage .play[data-card-table] .felt > .dock .buttons > button.light {
+  background: #26332a;
+  color: #f7e7cc;
+  border: 1px solid #9f8b68;
+}
+.roomStage
+  .play[data-card-table]
+  .felt
+  > .dock
+  .buttons
+  > button.light:hover:not(:disabled) {
+  background: #344337;
+}
+/* Shedding: align both piles and their captions. Show the actual active
+   card, not another panel or synthetic rank badge. */
+.roomStage .play[data-card-table] .shedScene {
+  width: min(100%, 660px);
+  gap: 8px;
+  padding: 8px clamp(4px, 1vw, 12px);
+}
+.roomStage .play[data-card-table] .oneCircle {
+  background: #482d3c;
+  border: 1px solid #ab8180;
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 0 3px #37222e,
+    0 3px #24192380;
+}
+.roomStage .play[data-card-table] .switchEight {
+  background: #1c383b;
+  border: 1px solid #829b92;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 3px #172e2f,
+    0 3px #16232180;
+}
+.roomStage .play[data-card-table] .shedScene .shedStations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  align-items: start;
+  gap: clamp(8px, 5vw, 30px);
+  justify-content: center;
+  width: 100%;
+  background: none;
+  padding: 3px;
+}
+.roomStage .play[data-card-table] .oneCircle .shedStations {
+  grid-template-columns: repeat(3, minmax(0, max-content));
+}
+.roomStage .play[data-card-table] .shedScene .stationsPocket {
+  margin: 0;
+  width: auto;
+  gap: 3px;
+}
+.roomStage .play[data-card-table] .shedScene .stationsPocket > small {
+  position: static;
+  transform: none;
+  color: var(--card-ink);
+  font-size: 11px;
+}
+.roomStage
+  .play[data-card-table]
+  .shedScene
+  .stationsPocket
+  > small:last-child:not(:first-child) {
+  color: var(--card-dim);
+}
+.roomStage .play[data-card-table] .shedScene :is(.discardPad, .stackedDeck) {
+  width: clamp(56px, 14.5vw, 87px);
+  aspect-ratio: 0.77;
+  padding: 3px 5px;
+  background: #101d1930;
+  border: 1px solid #d8c3967c;
+  border-radius: 5px;
+}
+.roomStage .play[data-card-table] .shedScene .stationsPocket .card {
+  width: clamp(45px, 11vw, 66px);
+}
+.roomStage .play[data-card-table] .shedScene .stationsDiscard .discardPad {
+  border-color: #eadfc19c;
+}
+.roomStage .play[data-card-table] .shedScene .circulation {
+  min-width: 54px;
+  max-width: 115px;
+  gap: 3px;
+  padding: 5px;
+  border-color: #ba9a786b;
+  background: #30242a;
+}
+.roomStage .play[data-card-table] .shedScene .suitRouting {
+  border: 0;
+  background: none;
+  min-height: 28px;
+  padding: 0;
+  color: var(--card-dim);
+}
+.roomStage .play[data-card-table] .shedScene .suitRouting [data-on="true"] {
+  color: #253028;
+  background: #f4e7c8;
+  border-color: #f4e7c8;
+  box-shadow: none;
+  outline: 1px solid #f3ead0;
+  outline-offset: 2px;
+}
+.roomStage
+  .play[data-card-table]
+  .shedScene
+  .suitRouting
+  [data-on="true"]:is([data-suit="1"], [data-suit="2"]) {
+  color: #8e3343;
+}
+/* Hearts: keep the compass of seats, let the cards replace the wells, and
+   read completion beside the trick rather than in a new scoreboard. */
+.roomStage .play[data-card-table] .heartScene {
+  width: min(100%, 550px);
+  border-color: #b49a876b;
+  background: #382827;
+  padding: 6px;
+}
+.roomStage .play[data-card-table] .heartScene .trickTitle {
+  justify-content: space-between;
+  padding-inline: 4px;
+  color: var(--card-ink);
+  gap: 4px 7px;
+}
+.roomStage .play[data-card-table] .heartScene .trickTitle small {
+  font-size: 11px;
+  color: var(--card-dim);
+  white-space: nowrap;
+}
+.roomStage .play[data-card-table] .heartScene .trickWells {
+  grid-template-rows: auto auto auto;
+  column-gap: 1px;
+  padding: 3px;
+  background: #543a36;
+}
+.roomStage .play[data-card-table] .heartScene .wellCard {
+  width: clamp(42px, 11.8vw, 66px);
+}
+.roomStage .play[data-card-table] .heartScene .wellCard:has(.card) {
+  border-color: transparent;
+}
+.roomStage .play[data-card-table] .heartScene .wellCard .card {
+  width: 100%;
+  max-width: 65px;
+}
+.roomStage .play[data-card-table] .heartScene .trickWell strong {
+  color: var(--card-ink);
+}
+/* Sevens: a full suit/rank rail on narrow phones remains legible when the
+   actual interactive cards live in the lower rack. */
+.roomStage .play[data-card-table] .sevenScene {
+  width: min(100%, 888px);
+  gap: 5px;
+  background: #c7af85;
+  padding: 5px;
+  border: 1px solid #e2c798;
+  box-shadow:
+    inset 0 0 0 2px #8b714c,
+    0 3px #18171291;
+}
+.roomStage .play[data-card-table] .sevenScene .scenePlaque {
+  justify-content: start;
+  padding: 3px 4px;
+  color: #312922;
+}
+.roomStage .play[data-card-table] .sevenScene .scenePlaque small {
+  margin-inline-start: auto;
+  flex: none;
+  font-size: 11px;
+}
+.roomStage .play[data-card-table] .sevenScene .lanes {
+  gap: 2px;
+}
+.roomStage .play[data-card-table] .sevenScene .lanes > div {
+  background: #a28c62;
+  gap: 2px;
+  border-bottom: 0;
+  padding: 2px;
+}
+.roomStage
+  .play[data-card-table]
+  .sevenScene
+  .lanes
+  [data-anchor="true"]:not(.laid) {
+  background: #474c3e;
+  color: #fff4d9;
+  outline: 1px solid #ede2c6;
+  outline-offset: -2px;
+}
+.roomStage .play[data-card-table] .sevenScene .lanes .laneIndex {
+  display: none;
+}
+/* Blackjack and Stud get different focal points: the open hand/score or pot
+   and street. Minimise the housing around the state they expose. */
+.roomStage .play[data-card-table] .dealerScene {
+  width: min(100%, 570px);
+  padding: 7px 7px 9px;
+}
+.roomStage .play[data-card-table] .dealerArch {
+  background: #1c362e;
+  inset: 2px 0 0;
+  border-width: 1px;
+  box-shadow:
+    inset 0 -4px #142f25,
+    inset 0 -5px #b29d767d;
+}
+.roomStage .play[data-card-table] .dealerPlaque {
+  min-height: 37px;
+  gap: 6px 12px;
+}
+.roomStage .play[data-card-table] .dealerScene .center {
+  gap: 7px;
+}
+.roomStage .play[data-card-table] .dealerScene .center .card {
+  width: clamp(51px, 14.5vw, 76px);
+}
+.roomStage .play[data-card-table] .dealerScene .dealerNote {
+  font-size: 11px;
+  color: var(--card-dim);
+}
+.roomStage .play[data-card-table] .studScene {
+  width: min(100%, 575px);
+  gap: 4px;
+}
+.roomStage .play[data-card-table] .studHalo {
+  background: #3c3547;
+  border-color: #aa929f81;
+  box-shadow: inset 0 0 0 3px #2c2936;
+}
+.roomStage .play[data-card-table] .studScene .studTray {
+  background: transparent;
+  border-color: transparent;
+  padding: 3px 6px;
+  min-height: 47px;
+}
+.roomStage .play[data-card-table] .studKey {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px 9px;
+  color: var(--card-dim);
+  font-size: 11px;
+}
+.roomStage .play[data-card-table] .studKey span {
+  border-inline-start: 2px solid #dcb788;
+  padding-inline-start: 4px;
+}
+.roomStage .play[data-card-table] .studKey span:nth-child(2) {
+  border-inline-start-color: #9fbcba;
+}
+.roomStage .play[data-card-table] .studKey b {
+  color: var(--card-ink);
+}
+/* Old Maid: one obvious, labelled draw location with equal anonymous backs. */
+.roomStage .play[data-card-table] .maidStage {
+  width: min(100%, 670px);
+  border-color: #af87816b;
+  background: #3b292e;
+  box-shadow: 0 3px #2c1a1a80;
+  gap: 7px;
+  padding: 7px 8px 9px;
+}
+.roomStage .play[data-card-table] .maidPickBay {
+  min-height: 89px;
+  border-radius: 4px;
+  background: #52373b;
+  padding: 7px 4px;
+  box-shadow: inset 0 2px 5px #281e2380;
+}
+.roomStage .play[data-card-table] .maidMarquee .maidCrest {
+  color: #f7e7c8;
+  border: 1px solid #ba9a77;
+  background: none;
+  transform: rotate(0);
+}
+.roomStage .play[data-card-table] .maidFan {
+  gap: 6px;
+}
+.roomStage .play[data-card-table] .maidFan button {
+  padding: 2px 1px;
+  min-width: 43px;
+  border-radius: 3px;
+}
+.roomStage .play[data-card-table] .maidFan .card.back {
+  border-width: 1px;
+  box-shadow:
+    0 2px #b7867b,
+    0 4px 5px #24161970;
+}
+@media (max-width: 620px) {
+  .roomStage .play[data-card-table] {
+    --hand-width: clamp(45px, 13.7vw, 58px);
+  }
+  .roomStage .play[data-card-table] .felt {
+    gap: 7px;
+  }
+  .roomStage .play[data-card-table] .felt > .fieldTop {
+    min-height: 36px;
+    padding-block: 0 4px;
+  }
+  .roomStage .play[data-card-table] .felt > .tableBody {
+    gap: 7px;
+  }
+  .roomStage .play[data-card-table] .tableBody .selfSeat:has(.hand) {
+    padding-top: 5px;
+  }
+  .roomStage .play[data-card-table] .felt > .tableSeats {
+    grid-template-columns: repeat(auto-fit, minmax(min(80px, 100%), 1fr));
+  }
+  .roomStage .play[data-card-table] .tableSeats .tableSeat {
+    padding: 3px;
+  }
+  .roomStage .play[data-card-table] .tableSeats .seatHand {
+    min-height: 25px;
+  }
+  .roomStage .play[data-card-table] .seatHand.hiddenHand .card {
+    width: clamp(13px, 4vw, 21px);
+  }
+  .roomStage .play[data-card-table] .seatHand.hiddenHand small {
+    margin-inline-start: 1px;
+  }
+  .roomStage .play[data-card-table] .hand[data-dense="true"] .cards {
+    --hand-width: clamp(37px, 10.8vw, 47px);
+    gap: 6px 4px;
+    padding-inline: 4px;
+  }
+  .roomStage .play[data-card-table] .felt > .dock .buttons > button {
+    min-width: 44px;
+  }
+  .roomStage .play[data-card-table] .heartScene .trickWells {
+    grid-template-rows: repeat(3, minmax(0, 0.65fr));
+  }
+  .roomStage .play[data-card-table] .heartScene .trickWell[data-slot="1"],
+  .roomStage .play[data-card-table] .heartScene .trickWell[data-slot="3"] {
+    grid-row: 1 / -1;
+  }
+  .roomStage .play[data-card-table] .heartScene .trickWell[data-slot="0"] {
+    grid-row: 2 / 4;
+    align-self: end;
+  }
+  .roomStage .play[data-card-table] .heartScene .trickSeal {
+    display: none;
+  }
+}
+@media (max-width: 510px) {
+  .roomStage .play[data-card-table] .sevenScene .lanes .laid > .motionCard {
+    display: none;
+  }
+  .roomStage .play[data-card-table] .sevenScene .lanes .laneIndex {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    place-content: center;
+    gap: 1px;
+    padding-block: 2px;
+    border-radius: 2px;
+    background: #f8eed8;
+    color: #252920;
+    font:
+      700 clamp(9px, 2.65vw, 13px)/1 Georgia,
+      serif;
+  }
+  .roomStage .play[data-card-table] .sevenScene .lanes .laneIndex span {
+    width: auto;
+    height: auto;
+    color: inherit;
+    border: 0;
+    background: none;
+    font: inherit;
+  }
+  .roomStage
+    .play[data-card-table]
+    .sevenScene
+    .lanes
+    [data-suit="1"]
+    .laneIndex,
+  .roomStage
+    .play[data-card-table]
+    .sevenScene
+    .lanes
+    [data-suit="2"]
+    .laneIndex {
+    color: #84293e;
+  }
+}
+@media (forced-colors: active) {
+  .roomStage .play[data-card-table] .hand .paper.dim .card {
+    filter: none;
+  }
+  .roomStage .play[data-card-table] .hand .paper:not(:disabled) .card,
+  .roomStage .play[data-card-table] .hand .paper:not(:disabled):focus-visible {
+    outline-color: Highlight;
+  }
+}
