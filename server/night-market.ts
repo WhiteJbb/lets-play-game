@@ -81,6 +81,7 @@ export class NightMarket extends Game {
   dice?: [number, number];
   landed?: number;
   movement?: NightMovement;
+  #movements: NightMovement[] = [];
   #arrivalReward?: NightArrivalReward;
   history: NightHistory[] = [];
   #serial = 0;
@@ -162,6 +163,15 @@ export class NightMarket extends Game {
   #record(item: Omit<NightHistory, "id">) {
     const id = ++this.#serial;
     this.history.push({ id, ...item });
+    if (item.kind === "bankrupt") {
+      if (this.movement && this.movement.actor === item.actor)
+        this.movement.bankruptAfter = true;
+      const reward = this.movement?.reward;
+      if (reward && reward.actor === item.actor) {
+        reward.bankrupt = true;
+        reward.pending = false;
+      }
+    }
     if (this.history.length > 80) this.history.shift();
     this.note = item.text;
     return id;
@@ -200,6 +210,14 @@ export class NightMarket extends Game {
     const notes =
       from === undefined ? nightChange(amount) : this.#debit(from, amount);
     if (to !== undefined) this.#credit(to, amount, notes);
+    if (
+      kind === "card" &&
+      from !== undefined &&
+      this.movement?.reward?.effect === "debit"
+    ) {
+      this.movement.reward.paid = (this.movement.reward.paid ?? 0) + amount;
+      this.movement.reward.pending = false;
+    }
     this.#record({
       kind,
       amount,
@@ -457,7 +475,19 @@ export class NightMarket extends Game {
       city: to,
       text: this.names[actor] + " · " + nightSpaces[to].name + " 도착",
     });
-    this.movement = { id, actor, from, to, path, kind };
+    this.movement = {
+      id,
+      actor,
+      from,
+      to,
+      path,
+      kind,
+      ...(kind === "dice" && this.dice
+        ? { dice: [...this.dice] as [number, number] }
+        : {}),
+    };
+    this.#movements.push(this.movement);
+    if (this.#movements.length > 64) this.#movements.shift();
     if (kind === "dice" && path.includes(0))
       this.#transaction(
         "airport",
@@ -467,7 +497,26 @@ export class NightMarket extends Game {
         actor,
         0,
       );
+    const movement = this.movement;
     this.#land(to);
+    const reward = this.#arrivalReward as NightArrivalReward | undefined;
+    movement.bankruptAfter = this.bankrupt[actor];
+    if (reward?.id === movement.id)
+      movement.reward = {
+        ...reward,
+        ...(reward.effect === "debit"
+          ? {
+              paid: this.history
+                .filter(
+                  (h) =>
+                    h.id > movement.id && h.kind === "card" && h.from === actor,
+                )
+                .reduce((sum, h) => sum + (h.amount ?? 0), 0),
+              bankrupt: this.bankrupt[actor],
+              pending: !!this.#debt && this.#debt.payer === actor,
+            }
+          : {}),
+      };
   }
   #land(city: number) {
     const tile = nightSpaces[city],
@@ -880,9 +929,21 @@ export class NightMarket extends Game {
       routes,
       dice: this.dice && [...this.dice],
       landed: this.landed,
+      movements: this.#movements.map((m) => ({
+        ...m,
+        path: [...m.path],
+        ...(m.reward ? { reward: { ...m.reward } } : {}),
+        ...(m.dice ? { dice: [...m.dice] as [number, number] } : {}),
+      })),
       movement: this.movement && {
         ...this.movement,
         path: [...this.movement.path],
+        ...(this.movement.reward
+          ? { reward: { ...this.movement.reward } }
+          : {}),
+        ...(this.movement.dice
+          ? { dice: [...this.movement.dice] as [number, number] }
+          : {}),
       },
       arrivalReward: this.#arrivalReward && { ...this.#arrivalReward },
       history: this.history.slice(-48).map((item) => ({

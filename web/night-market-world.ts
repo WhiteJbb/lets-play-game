@@ -18,6 +18,8 @@ import {
   worldDiceProjection,
 } from "./night-market-dice.ts";
 import { ownershipEdge } from "./night-market-ownership.ts";
+import { worldPawnPose } from "./world-movement-pose.ts";
+import { buildWorldBank } from "./world-bank-model.ts";
 import worldLand from "./media/market/ne-110m-land.json";
 
 export type SceneState = {
@@ -705,6 +707,10 @@ export function newNightWorld(
       level: -1,
     });
   }
+  const bankBuilding = buildWorldBank();
+  bankBuilding.scale.setScalar(0.82);
+  bankBuilding.position.set(0, 0.08, 3.3);
+  board.add(bankBuilding);
   // Four indicators read as airfield equipment rather than suspended light sources.
   for (const [x, z] of [
     [-10.46, -6],
@@ -993,7 +999,7 @@ export function newNightWorld(
         const p = cityPin.get(sp.id);
         return p ? project(p.x, 0.22, p.z) : { left: 0, top: 0 };
       }),
-      bank: project(0, 0.08, 4.32),
+      bank: project(0, 0.8, 3.3),
       preview: project(
         previewStage.position.x,
         0.24,
@@ -1040,6 +1046,8 @@ export function newNightWorld(
     const moving = animated?.state.phase === "travel";
     const spinning = animated?.state.phase === "dice";
     const inPresentation = !!plan;
+    const advancingPresentation =
+      inPresentation && animated?.state.phase !== "ready";
     const curveFlying = !inPresentation && pipes.length > 0 && !wallReduced;
     const anims = tiles.some((x) => x.tween);
     if (push && !wallReduced && !data.side) {
@@ -1064,34 +1072,29 @@ export function newNightWorld(
       dirty = true;
     }
     const budget = curveFlying && !moving && !spinning && !anims ? sleep : 0;
-    if (!dirty && !(inPresentation || curveFlying || anims || pushed)) return;
+    if (!dirty && !(advancingPresentation || curveFlying || anims || pushed))
+      return;
     if (!dirty && budget && t - lastPaint < budget) return;
     dirty = false;
     lastPaint = t;
     const { market } = data;
     for (const [i, pawn] of pawns.entries()) {
-      const id = market.positions[i];
+      const pose = worldPawnPose(
+        plan,
+        presentationElapsed,
+        i,
+        market.positions,
+      );
       pawn.visible =
-        id !== undefined && (!market.bankrupt[i] || plan?.actor === i);
-      if (!pawn.visible) continue;
-      let pos = tileAt(nightSpaces[id]);
-      let jump = 0;
-      if (plan && animated && i === plan.actor && plan.path.length > 0) {
-        if (plan.kind === "flight") {
-          if (moving) pawn.visible = false;
-        } else if (moving) {
-          const a = tileAt(nightSpaces[plan.path[animated.k]]);
-          const b = tileAt(nightSpaces[plan.path[animated.k + 1]]);
-          const frac = animated.fraction;
-          pos = a.lerp(b, frac * frac * (3 - 2 * frac));
-          jump =
-            Math.sin(frac * Math.PI) * (plan.kind === "cruise" ? 0.1 : 0.19);
-        }
-        if (!moving && (spinning || animated.state.phase === "windup")) {
-          pos = tileAt(nightSpaces[plan.path[0]]);
-        }
-      }
-      pawn.position.set(pos.x - 0.54 + i * 0.27, 0.169 + jump, pos.z + 0.187);
+        pose.present &&
+        (!(plan?.bankrupt ?? market.bankrupt)[i] ||
+          (plan?.actor === i && animated?.state.phase !== "ready")) &&
+        !pose.flight;
+      pawn.position.set(
+        (pose.col - 4.5) * marketWorld.dx - 0.54 + i * 0.27,
+        0.169 + pose.lift,
+        (pose.row - 3.5) * marketWorld.dz + 0.187,
+      );
     }
     for (const plot of tiles) {
       const activeTile = plan
@@ -1105,8 +1108,13 @@ export function newNightWorld(
             ? "#ffe49e"
             : (marketSeatColors[plan?.actor ?? data.active] ?? "#8fd6ff"),
         );
-      const occluded = market.positions.some(
-        (id, i) => id === plot.tile.id && !market.bankrupt[i],
+      const displayedPositions =
+        plan?.positions?.map((tile, i) =>
+          i === plan?.actor ? (animated?.state.tile ?? tile) : tile,
+        ) ?? market.positions;
+      const occluded = displayedPositions.some(
+        (id, i) =>
+          id === plot.tile.id && !(plan?.bankrupt ?? market.bankrupt)[i],
       );
       // Lower only the upper envelope of the occupied tile's tall structure.
       if (!plot.tween && plot.model && plot.level === 3)

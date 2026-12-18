@@ -218,6 +218,17 @@ for (const scenario of [
         fallback ? "fallback" : "three",
         { timeout: 45000 },
       );
+      // Both actual seats must have received the baseline before the first roll.
+      // Otherwise a slow second page correctly treats the result as a reconnect.
+      await expect(guestPage.locator(".nightWorld")).toHaveAttribute(
+        "data-market-3d",
+        fallback ? "fallback" : "three",
+        { timeout: 45000 },
+      );
+      await expect(guestPage.locator(".nightWorld")).toHaveAttribute(
+        "data-world-motion",
+        "ready",
+      );
       if (!fallback)
         await expect(world.locator("canvas")).toHaveAttribute(
           "data-night-render-ready",
@@ -274,6 +285,21 @@ for (const scenario of [
         await expect(choice).toBeVisible({ timeout: 15000 });
         await expect(guestPage.locator(".nightTransferWaiting")).toBeVisible();
         await expect(choice.getByRole("button")).toHaveCount(3);
+        const ticket = page.locator("dialog.nightBoardCard");
+        expect(
+          await ticket.evaluate(
+            (d) => getComputedStyle(d, "::backdrop").backgroundColor,
+          ),
+        ).toBe("rgba(0, 0, 0, 0)");
+        expect(
+          await ticket.evaluate(
+            (d) => getComputedStyle(d, "::backdrop").backdropFilter,
+          ),
+        ).toBe("none");
+        await page.keyboard.press("Shift+Tab");
+        expect(
+          await ticket.evaluate((d) => d.contains(document.activeElement)),
+        ).toBe(true);
         await page.screenshot({
           path: info.outputPath(`${scenario}-choice.png`),
         });

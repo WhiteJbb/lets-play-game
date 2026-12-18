@@ -21,6 +21,7 @@ import { worldReady, type WorldPresentation } from "./night-market-timing.ts";
 import { newOwnership, ownershipEdge } from "./night-market-ownership.ts";
 import { createWorldPlayback } from "./night-market-playback.ts";
 import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
+import { WorldSpecialArt } from "./world-special-art.tsx";
 import { WorldMark } from "./night-city-deed.tsx";
 import "./night-market-scene.css";
 
@@ -33,6 +34,7 @@ export type NightMarketSceneProps = {
   silent?: boolean;
   fast?: boolean;
   onPresentation?: (value: WorldPresentation) => void;
+  receiptDismissed?: number;
   routeOwner?: number | null;
   onInspect: (tile: number) => void;
   onMove?: (key: string) => void;
@@ -56,6 +58,7 @@ export default function NightMarketScene({
   silent,
   fast,
   onPresentation,
+  receiptDismissed,
 }: NightMarketSceneProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const api = useRef<ReturnType<typeof newNightWorld> | null>(null);
@@ -107,8 +110,9 @@ export default function NightMarketScene({
       market,
       active ?? -1,
       performance.now(),
-      !!silent || effectiveFast || document.hidden,
+      effectiveFast,
       window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      !!silent || document.hidden,
     );
   }, [market, active, silent, effectiveFast]);
   useEffect(() => {
@@ -130,6 +134,10 @@ export default function NightMarketScene({
       query.removeEventListener("change", hidden);
     };
   }, []);
+  useEffect(() => {
+    if (receiptDismissed !== undefined)
+      playback.current!.continueReceipt(receiptDismissed, performance.now());
+  }, [receiptDismissed]);
   const nextBuild =
     own !== null && own === active && market.phase === "build"
       ? market.construction
@@ -142,6 +150,40 @@ export default function NightMarketScene({
   }, [buildKey]);
   const mode =
     layout && drawn && !lost ? "three" : lost ? "fallback" : "loading";
+  const [flightPath, setFlightPath] = useState<{
+    x: number;
+    y: number;
+    toX: number;
+    toY: number;
+  }>();
+  useLayoutEffect(() => {
+    const root = canvas.current?.parentElement,
+      flight = motion.flight;
+    if (!root || !flight || mode === "three") {
+      setFlightPath(undefined);
+      return;
+    }
+    const measure = () => {
+      const a = root
+        .querySelector(`[data-market-world-tile="${flight.from}"]`)
+        ?.getBoundingClientRect();
+      const b = root
+        .querySelector(`[data-market-world-tile="${flight.to}"]`)
+        ?.getBoundingClientRect();
+      if (!a || !b) return;
+      const r = root.getBoundingClientRect();
+      setFlightPath({
+        x: a.left + a.width / 2 - r.left,
+        y: a.top + a.height / 2 - r.top,
+        toX: b.left + b.width / 2 - r.left,
+        toY: b.top + b.height / 2 - r.top,
+      });
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(root);
+    return () => watch.disconnect();
+  }, [motion.flight?.from, motion.flight?.to, mode]);
   const session = useRef<SceneState>({
     market,
     active: active ?? -1,
@@ -152,7 +194,11 @@ export default function NightMarketScene({
     silent,
     fast: effectiveFast,
     preview:
-      motion.phase === "ready" && showBuild && nextBuild && own !== null
+      motion.phase === "ready" &&
+      !motion.reward &&
+      showBuild &&
+      nextBuild &&
+      own !== null
         ? { city: nextBuild.city, level: nextBuild.level, owner: own }
         : undefined,
   });
@@ -195,7 +241,11 @@ export default function NightMarketScene({
       silent,
       fast: effectiveFast,
       preview:
-        motion.phase === "ready" && showBuild && nextBuild && own !== null
+        motion.phase === "ready" &&
+        !motion.reward &&
+        showBuild &&
+        nextBuild &&
+        own !== null
           ? { city: nextBuild.city, level: nextBuild.level, owner: own }
           : undefined,
     };
@@ -212,18 +262,23 @@ export default function NightMarketScene({
     nextBuild,
     showBuild,
     motion.phase,
+    motion.reward,
   ]);
 
   const busy = motion.phase !== "ready";
   const movingSeat = busy ? motion.actor : undefined;
   const positions = new Map<number, number[]>();
-  market.positions.forEach((actual, seat) => {
-    const id = seat === movingSeat ? (motion.tile ?? actual) : actual;
-    if (market.bankrupt[seat] && seat !== movingSeat) return;
-    const at = positions.get(id) ?? [];
-    at.push(seat);
-    positions.set(id, at);
-  });
+  (motion.positions ? motion.positions : market.positions).forEach(
+    (actual, seat) => {
+      if (seat === movingSeat && motion.flight) return;
+      const id = seat === movingSeat ? (motion.tile ?? actual) : actual;
+      if ((motion.bankrupt ?? market.bankrupt)[seat] && seat !== movingSeat)
+        return;
+      const at = positions.get(id) ?? [];
+      at.push(seat);
+      positions.set(id, at);
+    },
+  );
   const selected = selectedTile == null ? undefined : nightSpaces[selectedTile];
   const pin = selected && selected.kind === "city" && layout?.pins[selected.id];
   const mapPins =
@@ -357,6 +412,22 @@ export default function NightMarketScene({
             )}
           </div>
         ))}
+      {mode !== "three" && motion.flight && flightPath && (
+        <div
+          className="nightWorldFlightPiece"
+          data-world-flight-progress={motion.flight.progress.toFixed(3)}
+          style={
+            {
+              left: `${flightPath.x + (flightPath.toX - flightPath.x) * motion.flight.progress}px`,
+              top: `${flightPath.y + (flightPath.toY - flightPath.y) * motion.flight.progress}px`,
+              "--flight-lift": `${Math.sin(motion.flight.progress * Math.PI) * 65}px`,
+            } as CSSProperties
+          }
+        >
+          <WorldSpecialArt kind="airport" compact />
+          <span>{players[movingSeat ?? 0]?.name} · 전용기</span>
+        </div>
+      )}
       {busy && movingSeat !== undefined && (
         <div
           className="nightWorldTraveler"
@@ -541,7 +612,7 @@ export default function NightMarketScene({
             : undefined
         }
       >
-        <WorldMark kind="bank" /> 은행
+        {mode !== "three" && <WorldSpecialArt kind="bank" />}
       </span>
       {lost && (
         <small className="nightWorld2d" role="status">

@@ -39,7 +39,10 @@ export type NightMovement = {
   to: number;
   path: number[];
   kind: "dice" | "flight" | "cruise";
+  dice?: [number, number];
   actor: number;
+  reward?: NightArrivalReward;
+  bankruptAfter?: boolean;
 };
 export type NightHistory = {
   id: number;
@@ -71,6 +74,9 @@ export type NightArrivalReward = {
   actor: number;
   city: number;
   card?: string;
+  paid?: number;
+  bankrupt?: boolean;
+  pending?: boolean;
   effect: "credit" | "debit" | "transfer" | "transfer-overflow";
   amount: number;
 };
@@ -93,6 +99,7 @@ export type NightMarketView = {
   dice?: [number, number];
   landed?: number;
   movement?: NightMovement;
+  movements?: NightMovement[];
   arrivalReward?: NightArrivalReward;
   auction?: {
     city: number;

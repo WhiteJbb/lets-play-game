@@ -1,4 +1,8 @@
-import type { NightMarketView, NightMovement } from "../shared/night-market.ts";
+import type {
+  NightMarketView,
+  NightMovement,
+  NightArrivalReward,
+} from "../shared/night-market.ts";
 
 export const worldPacing = {
   tumble: 820,
@@ -20,6 +24,11 @@ export type WorldPresentation = {
   showDice?: boolean;
   actor?: number;
   tile?: number;
+  positions?: number[];
+  bankrupt?: boolean[];
+  bankruptAfter?: boolean;
+  reward?: NightArrivalReward;
+  flight?: { from: number; to: number; progress: number };
 };
 export const worldReady: WorldPresentation = { phase: "ready" };
 export function worldReadyFor(
@@ -48,6 +57,10 @@ export type WorldPlan = {
   actor: number;
   dice?: NightMarketView["dice"];
   path: number[];
+  positions?: number[];
+  bankrupt?: boolean[];
+  bankruptAfter?: boolean;
+  reward?: NightArrivalReward;
 };
 type Snap = Pick<
   NightMarketView,
@@ -83,6 +96,8 @@ export function worldPlan(
     id: rollForTransfer ? transferId(after.round, after.active) : movement!.id,
     start: time,
     actor: rollForTransfer ? after.active : movement!.actor,
+    reward: movement?.reward,
+    bankruptAfter: movement?.bankruptAfter,
     kind,
     dice,
     path,
@@ -97,14 +112,15 @@ export function worldPlan(
   };
 }
 // Bound a visible stalled frame without skipping a tile beat. Hidden tabs are
-// explicitly skipped by the controller; the deadline is only a final failsafe.
+// explicitly skipped by the controller; visible routes have no snapping deadline.
 export function advanceWorldClock(
   plan: WorldPlan,
   elapsed: number,
   previous: number,
   now: number,
 ) {
-  if (now - plan.start > worldDeadline(plan)) return null;
+  // Never snap a visible route to its endpoint on a wall-clock deadline.
+  // The scene downgrades slow GL; hidden tabs/explicit skip settle separately.
   if (previous < plan.start) return elapsed;
   const gap = Math.max(0, now - previous);
   return elapsed + Math.min(gap, worldPacing.renderCap);
@@ -146,6 +162,17 @@ export function worldFrame(plan: WorldPlan, time: number) {
     showDice:
       !!plan.dice && (plan.tumble > 0 || plan.hold >= worldPacing.result),
     tile,
+    ...(plan.positions ? { positions: plan.positions } : {}),
+    ...(plan.bankrupt ? { bankrupt: plan.bankrupt } : {}),
+    ...(plan.kind === "flight" && phase === "travel"
+      ? {
+          flight: {
+            from: plan.path[0],
+            to: plan.path.at(-1)!,
+            progress: travelProgress,
+          },
+        }
+      : {}),
   };
   return {
     state,
@@ -153,13 +180,4 @@ export function worldFrame(plan: WorldPlan, time: number) {
     k,
     fraction: Math.min(1, (travelElapsed % plan.step) / worldPacing.stride),
   };
-}
-
-// Include the actual route length. Long rolls/cruises must not hit a fixed
-// four-second failsafe before their last step. Allow slow software rendering.
-export function worldDeadline(plan: WorldPlan) {
-  return Math.max(
-    10000,
-    (plan.tumble + plan.hold + plan.travel + plan.landing) * 4 + 2000,
-  );
 }

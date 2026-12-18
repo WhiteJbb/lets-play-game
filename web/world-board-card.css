@@ -1,0 +1,201 @@
+dialog.nightBoardCard {
+  position: fixed;
+  inset: auto;
+  left: var(--card-x, 50vw);
+  top: var(--card-y, 50vh);
+  transform: translate(-50%, -50%) scale(var(--card-scale, 1));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: var(--card-width, 340px);
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 90px);
+  overflow: visible;
+  background: transparent;
+  color: #183c31;
+  box-shadow: none;
+}
+dialog.nightBoardCard::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.nightBoardCardTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.nightBoardCard .nightTransferChoice {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 0;
+}
+.nightBoardCard .nightTransferSummary {
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+  padding: 22px 18px;
+  color: #1b4539;
+  background: #f3ecd6;
+  border: 1px solid #b7a580;
+  border-radius: 5px;
+  box-shadow: 0 12px 28px #0007;
+  outline: 1px solid #ae9b6f;
+  outline-offset: -8px;
+}
+.nightBoardCard .nightTransferSummary .worldSpecialArt {
+  --world-special-art-width: 100%;
+}
+.nightBoardCard .nightTransferSummary > div {
+  display: grid;
+  text-align: center;
+  gap: 6px;
+}
+.nightBoardCard .nightTransferSummary small {
+  color: #506757;
+  font-size: 12px;
+}
+.nightBoardCard .nightTransferSummary strong {
+  color: #1d4435;
+  font:
+    700 23px/1.25 Georgia,
+    "Noto Serif KR",
+    serif;
+}
+.nightBoardCard .nightTransferChoice > p {
+  display: none;
+}
+.nightBoardCard .nightTransferOptions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+.nightBoardCard .nightTransferOptions button {
+  padding: 12px 14px;
+  min-height: 76px;
+  border: 1px solid #af9b70;
+  border-radius: 4px;
+  background: #f0e9d6;
+  color: #1b3c31;
+  box-shadow: 0 5px 12px #0005;
+  align-items: start;
+  gap: 4px;
+  text-align: left;
+}
+.nightBoardCard .nightTransferOptions button:hover {
+  background: #fff8df;
+  transform: translateX(3px);
+}
+.nightBoardCard .nightTransferOptions button small {
+  color: #566a5b;
+  font-size: 10px;
+}
+.nightBoardCard .nightTransferOptions button strong {
+  font-size: 17px;
+  color: #183b2b;
+}
+.nightBoardCard .nightTransferOptions button span {
+  color: #4b6356;
+  font-size: 12px;
+}
+.nightBoardCard .nightArrivalReward {
+  box-sizing: border-box;
+  width: 100%;
+  gap: 10px;
+  padding: 19px 22px 16px;
+  border: 1px solid #b6a377;
+  border-radius: 5px;
+  background: #f2e9d0;
+  color: #203e31;
+  outline: 1px solid #b7a47b;
+  outline-offset: -8px;
+  box-shadow: 0 12px 28px #0007;
+}
+.nightBoardCard .nightRewardActor {
+  color: #365444;
+  font-size: 11px;
+  border-bottom-width: 2px;
+}
+.nightBoardCard .nightRewardPrint {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+  gap: 7px;
+}
+.nightBoardCard .nightRewardPrint .worldSpecialArt {
+  --world-special-art-width: 180px;
+}
+.nightBoardCard .nightRewardPrint strong {
+  font-size: 24px;
+}
+.nightBoardCard .nightRewardEffect strong {
+  color: #264a36;
+  font-size: 25px;
+}
+.nightBoardCard .nightRewardEffect p {
+  color: #48604e;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.nightBoardCard .nightRewardEffect > small {
+  color: #526a56;
+}
+.nightBoardCard .nightRewardAuto {
+  color: #71816b;
+  margin: 0;
+  font-size: 10px;
+}
+.nightBoardCard .nightArrivalReward > button {
+  min-height: 35px;
+  background: #284e3e;
+  border-color: #284e3e;
+  color: #fff5dd;
+}
+@media (max-width: 650px) {
+  .nightBoardCard .nightTransferChoice {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .nightBoardCard .nightTransferSummary {
+    grid-template-columns: 80px 1fr;
+    padding: 10px 13px;
+  }
+  .nightBoardCard .nightTransferOptions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nightBoardCard .nightTransferOptions button {
+    padding: 8px 6px;
+  }
+  .nightBoardCard .nightTransferOptions button strong {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nightBoardCard .nightTransferOptions button:hover {
+    transform: none;
+  }
+}
+
+.nightBoardCard .nightTicketSerial {
+  font-size: 9px;
+  letter-spacing: 1.4px;
+  color: #62725c;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed #b2a27c;
+  width: 100%;
+  text-align: center;
+}
+.nightBoardCard .nightTransferSummary > div > span {
+  font-size: 11px;
+  color: #68735d;
+}

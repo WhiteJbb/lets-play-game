@@ -501,3 +501,37 @@
     animation: none;
   }
 }
+
+.nightWorld .nightWorldBank {
+  width: clamp(100px, 14cqw, 150px);
+  height: auto;
+  padding: 0;
+  background: none;
+  filter: drop-shadow(0 5px 4px #0007);
+}
+.nightWorldBank .worldSpecialArt {
+  --world-special-art-width: 100%;
+}
+.nightWorld:not([data-market-3d="three"]) .nightWorldBank {
+  top: 73%;
+}
+.nightWorld[data-market-3d="three"] .nightWorldBank {
+  height: 60px;
+}
+.nightWorldFlightPiece {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  transform: translate(-50%, calc(-50% - var(--flight-lift)));
+  filter: drop-shadow(0 9px 5px #0007);
+}
+.nightWorldFlightPiece > span:last-child {
+  color: #f7efcf;
+  background: #152b26;
+  border: 1px solid #af9364;
+  border-radius: 3px;
+  font-size: 11px;
+  padding: 3px 7px;
+}

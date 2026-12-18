@@ -38,6 +38,8 @@ type Sample = {
   modal: boolean;
   reveal: boolean;
   time: number;
+  id: string;
+  flight: string;
 };
 async function observe(page: Page, fallback: boolean) {
   await page.addInitScript(
@@ -61,6 +63,10 @@ async function observe(page: Page, fallback: boolean) {
         const el = document.querySelector<HTMLElement>(".nightWorld");
         if (!el) return;
         const sample = {
+          id: el.dataset.worldMotionId ?? "",
+          flight:
+            document.querySelector<HTMLElement>("[data-world-flight-progress]")
+              ?.dataset.worldFlightProgress ?? "",
           phase: el.dataset.worldMotion ?? "",
           tile: el.dataset.worldStep ?? "",
           modal: !!document.querySelector("dialog[open]"),
@@ -76,7 +82,12 @@ async function observe(page: Page, fallback: boolean) {
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["data-world-motion", "data-world-step", "open"],
+        attributeFilter: [
+          "data-world-motion",
+          "data-world-step",
+          "data-world-flight-progress",
+          "open",
+        ],
       });
     },
     { fallback },
@@ -88,6 +99,7 @@ for (const scenario of [
   "purchase",
   "gallery-flight",
   "cruise",
+  "rapid-cruise",
   "card",
   "ticket-earned",
   "ticket-overflow",
@@ -125,7 +137,8 @@ for (const scenario of [
             (game.titles[id] = { owner: 0, level: (i % 3) as 0 | 1 | 2 }),
         );
       }
-      if (scenario === "cruise") game.positions[0] = 14;
+      if (scenario === "cruise" || scenario === "rapid-cruise")
+        game.positions[0] = 14;
       if (
         scenario === "card" ||
         scenario === "card-debt" ||
@@ -253,7 +266,70 @@ for (const scenario of [
         name: "주사위 굴리기",
         exact: true,
       });
-      if (scenario === "gallery-flight") {
+      if (scenario === "rapid-cruise") {
+        await page
+          .getByRole("button", { name: "빠른 진행", exact: true })
+          .click();
+        await roll.click();
+        await page
+          .locator('.nightCenterCruise [data-market-choice="marketCruise:3"]')
+          .click();
+        await expect.poll(() => game!.positions[0]).toBe(19);
+        await expect(guestPage.locator(".nightWorld")).toHaveAttribute(
+          "data-world-motion",
+          "dice",
+        );
+        await expect(
+          guestPage.locator(
+            '[data-market-world-tile="14"] [data-pawn-seat="0"]',
+          ),
+        ).toBeVisible();
+        await expect(guestPage.locator("[data-world-reward]")).toBeVisible({
+          timeout: 18000,
+        });
+        const records = await guestPage.evaluate(
+          () => (window as unknown as { beats: Sample[] }).beats,
+        );
+        const ids = game!
+          .view(0)
+          .nightMarket!.movements!.map((m) => String(m.id));
+        expect(ids).toHaveLength(2);
+        expect([
+          ...new Set(
+            records
+              .filter((b) => b.id === ids[0] && b.phase === "travel")
+              .map((b) => Number(b.tile)),
+          ),
+        ]).toEqual([14, 15]);
+        expect([
+          ...new Set(
+            records
+              .filter((b) => b.id === ids[1] && b.phase === "travel")
+              .map((b) => Number(b.tile)),
+          ),
+        ]).toEqual([16, 17, 18]);
+        expect(
+          records.filter((b) => b.phase === "travel").every((b) => !b.modal),
+        ).toBe(true);
+        await guestPage.screenshot({
+          path: info.outputPath("queued-card-720p.png"),
+        });
+        await guestPage.locator("[data-world-reward-close]").click();
+        await page
+          .getByRole("button", { name: "빠른 진행", exact: true })
+          .click();
+        await guestPage
+          .getByRole("button", { name: "주사위 굴리기", exact: true })
+          .click();
+        await expect(world).toHaveAttribute("data-world-motion", "windup");
+        await expect(
+          page.locator('[data-market-world-tile="0"] [data-pawn-seat="1"]'),
+        ).toBeVisible();
+        await expect(world).toHaveAttribute("data-world-motion", "ready", {
+          timeout: 15000,
+        });
+        await expect(guestPage.locator('[data-city-deed="2"]')).toBeVisible();
+      } else if (scenario === "gallery-flight") {
         const flight = page.locator(".nightCenterFlight");
         await expect(flight).toBeVisible();
         expect(await page.locator('[data-action="marketFlight"]').count()).toBe(
@@ -301,6 +377,15 @@ for (const scenario of [
           timeout: 15000,
         });
         await expect(page.locator('[data-city-deed="4"]')).toBeVisible();
+        const flightSamples = await page.evaluate(() =>
+          (window as unknown as { beats: Sample[] }).beats
+            .map((b) => b.flight)
+            .filter(Boolean)
+            .map(Number),
+        );
+        expect(new Set(flightSamples).size).toBeGreaterThan(8);
+        expect(flightSamples[0]).toBeLessThan(0.15);
+        expect(flightSamples.at(-1)).toBeGreaterThan(0.8);
         expect(
           game!.view(0).nightMarket!.history.some((h) => h.kind === "airport"),
         ).toBe(false);
@@ -370,6 +455,11 @@ for (const scenario of [
           const cruise = page.locator(".nightCenterCruise");
           await expect(cruise).toBeVisible();
           await expect(cruise.getByRole("button")).toHaveCount(2);
+          expect(
+            (await cruise.locator('[data-special-art="cruise"]').boundingBox())!
+              .width,
+          ).toBeGreaterThanOrEqual(116);
+          await page.screenshot({ path: info.outputPath("cruise-bank.png") });
           await cruise.locator('[data-market-choice="marketCruise:3"]').click();
           await expect.poll(() => game!.positions[0]).toBe(19);
           await expect(world).toHaveAttribute("data-world-motion", "ready", {
@@ -388,6 +478,41 @@ for (const scenario of [
           await expect(guestPage.locator("[data-world-reward]")).toContainText(
             "보라",
           );
+          const card = page.locator("dialog.nightBoardCard");
+          expect(
+            await card.evaluate(
+              (d) => getComputedStyle(d, "::backdrop").backgroundColor,
+            ),
+          ).toBe("rgba(0, 0, 0, 0)");
+          expect(
+            await card.evaluate(
+              (d) => getComputedStyle(d, "::backdrop").backdropFilter,
+            ),
+          ).toBe("none");
+          const cb = await card.boundingBox(),
+            mb = await page.locator(".nightMarketMap").boundingBox();
+          expect(cb!.x).toBeGreaterThan(mb!.x + mb!.width * 0.1);
+          expect(cb!.x + cb!.width).toBeLessThan(mb!.x + mb!.width * 0.9);
+          const smallCard = await guestPage
+              .locator("dialog.nightBoardCard")
+              .boundingBox(),
+            smallMap = await guestPage.locator(".nightMarketMap").boundingBox();
+          expect(smallCard!.y).toBeGreaterThan(
+            smallMap!.y + smallMap!.height * 0.125,
+          );
+          const north = await guestPage
+              .locator('[data-edge="north"]')
+              .first()
+              .boundingBox(),
+            south = await guestPage
+              .locator('[data-edge="south"]')
+              .first()
+              .boundingBox();
+          expect(smallCard!.y).toBeGreaterThan(north!.y + north!.height + 4);
+          expect(smallCard!.y + smallCard!.height).toBeLessThan(south!.y - 4);
+          await guestPage.screenshot({
+            path: info.outputPath(scenario + "-card-720p.png"),
+          });
           const effect = game!.view(0).nightMarket!.arrivalReward!;
           await expect(receipt).toHaveAttribute(
             "data-world-reward",

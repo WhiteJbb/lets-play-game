@@ -49,8 +49,10 @@ import {
 import "./night-market-ui.css";
 import "./night-play-flow.css";
 import "./campaign-ledgers.css";
+import { WorldBoardCard } from "./world-board-card.tsx";
+import { WorldSpecialArt } from "./world-special-art.tsx";
 import { TableSelect } from "./table-select.tsx";
-import { useArrivalReward, rewardDebitPaid } from "./night-market-reward.ts";
+import { rewardDebitPaid } from "./night-market-reward.ts";
 import { SeatAvatar } from "./seat-avatar.tsx";
 
 type Transfer = {
@@ -728,13 +730,15 @@ function CommandDock({
     ? "게임 종료"
     : auction
       ? "동시 비공개 경매"
-      : presenting
-        ? acting === s.me
-          ? "내 이동"
-          : party(s, acting) + " 이동"
-        : mine
-          ? "내 차례"
-          : party(s, t.turn) + " 차례";
+      : presentation.reward
+        ? party(s, presentation.reward.actor) + " 도착"
+        : presenting
+          ? acting === s.me
+            ? "내 이동"
+            : party(s, acting) + " 이동"
+          : mine
+            ? "내 차례"
+            : party(s, t.turn) + " 차례";
   const place =
     presentation.phase === "landing" && typeof presentation.tile === "number"
       ? nightSpaces[presentation.tile]?.name
@@ -755,8 +759,11 @@ function CommandDock({
       "에서 다음 도시로"
     : prompt.title;
   if (presenting && !auction)
-    heading =
-      presentation.phase === "dice"
+    heading = presentation.reward
+      ? presentation.reward.card
+        ? "여행 카드를 확인해요"
+        : "환승권을 받았어요"
+      : presentation.phase === "dice"
         ? "주사위 굴리는 중"
         : presentation.phase === "windup"
           ? faces
@@ -861,9 +868,11 @@ function CommandDock({
       </div>
       {presenting && !auction && (
         <p className="nightArrivalNote">
-          {confirmedDelta
-            ? `입출금 확정 ${confirmedDelta > 0 ? "+" : "−"}${won(Math.abs(confirmedDelta))} · 도착 후 지폐가 이동해요.`
-            : "도착한 뒤 다음 행동을 고를 수 있어요."}
+          {presentation.reward
+            ? "카드를 확인하면 다음 행동으로 이어져요."
+            : confirmedDelta
+              ? `입출금 확정 ${confirmedDelta > 0 ? "+" : "−"}${won(Math.abs(confirmedDelta))} · 도착 후 지폐가 이동해요.`
+              : "도착한 뒤 다음 행동을 고를 수 있어요."}
         </p>
       )}
       {showControls && (command || extra.length > 0) && (
@@ -1311,7 +1320,7 @@ function NightCashMotion({
           aria-atomic="true"
           data-airport-receipt={airport.id}
         >
-          <WorldMark kind="airport" />
+          <WorldSpecialArt kind="airport" compact />
           <span>
             <small>{party(s, airport.to)} · 출발 공항 보너스</small>
             <b>+{won(airport.amount)}</b>
@@ -1381,18 +1390,13 @@ export default function NightMarketSession({
   const motionReady = stageMotion.id === activeCue;
   const presenting =
     validCue && (!motionReady || stageMotion.phase !== "ready");
-  const presentation: WorldPresentation = motionReady
-    ? stageMotion
-    : { phase: "ready" };
+  const presentation: WorldPresentation = stageMotion;
   // Auctions are timed on the server. Never make an eligible bidder wait
   // for another player's local animation before seeing the deadline/actions.
-  const { reward, dismiss: dismissReward } = useArrivalReward(
-    view.arrivalReward,
-    activeCue,
-    presenting,
-    !!s.silent,
-  );
-  const waitingReceipt = !!reward && view.phase !== "auction";
+  const reward = stageMotion.reward;
+  const [receiptDismissed, setReceiptDismissed] = useState<number>();
+  const dismissReward = () => setReceiptDismissed(reward?.id);
+  const waitingReceipt = !!reward;
   const delayActions =
     (presenting || waitingReceipt) && view.phase !== "auction";
   const deal = !t.result
@@ -1593,6 +1597,7 @@ export default function NightMarketSession({
             onInspect={(tile) => openInspection(tile, "map")}
             onMove={send}
             onPresentation={setStageMotion}
+            receiptDismissed={receiptDismissed}
             silent={!!s.silent}
           />
           {!presenting && view.phase === "transfer" && t.turn !== s.me && (
@@ -1644,7 +1649,7 @@ export default function NightMarketSession({
               {!!flightMoves.length && (
                 <div className="nightCenterFlight">
                   <div>
-                    <WorldMark kind="airport" />
+                    <WorldSpecialArt kind="airport" compact />
                     <span>
                       <strong>전용기로 내 도시 방문</strong>
                       <small>주사위 대신 바로 이동해요</small>
@@ -1662,7 +1667,7 @@ export default function NightMarketSession({
           )}
           {!!cruiseMoves.length && (
             <div className="nightCenterCruise" aria-label="일주선 항로 선택">
-              <WorldMark kind="cruise" />
+              <WorldSpecialArt kind="cruise" />
               <h3>다음 항로를 골라요</h3>
               <p>공항 보너스 없이 앞으로 이동해요.</p>
               <div>
@@ -1827,20 +1832,26 @@ export default function NightMarketSession({
         view.phase === "transfer" &&
         t.turn === s.me &&
         view.dice && (
-          <DetailSheet
+          <WorldBoardCard
             title="환승권을 사용할까요?"
             close={() => {}}
             required
-            city
+            anchor={stage}
+            kind="ticket"
           >
             <div className="nightTransferChoice" data-world-transfer-dialog>
               <div className="nightTransferSummary">
-                <Ticket size={38} aria-hidden="true" />
+                <span className="nightTicketSerial">
+                  WORLD TRIP · TRANSFER PASS
+                </span>
+                <WorldSpecialArt kind="transfer" />
                 <div>
+                  <strong>환승권</strong>
                   <small>
-                    주사위 {view.dice[0]} + {view.dice[1]}
+                    주사위 {view.dice[0]} + {view.dice[1]} · 기본{" "}
+                    {view.dice[0] + view.dice[1]}칸
                   </small>
-                  <strong>기본 {view.dice[0] + view.dice[1]}칸 이동</strong>
+                  <span>한 칸 앞뒤로, 목적지를 바꿔요</span>
                 </div>
               </div>
               <p>
@@ -1884,14 +1895,16 @@ export default function NightMarketSession({
                 })}
               </div>
             </div>
-          </DetailSheet>
+          </WorldBoardCard>
         )}
       {waitingReceipt && reward && (
-        <DetailSheet
+        <WorldBoardCard
           key={reward.id}
           title={reward.card ? "여행 카드" : "환승권 도착"}
           close={dismissReward}
-          city
+          anchor={stage}
+          kind="reward"
+          nonModal={view.phase === "auction"}
         >
           <div
             className="nightArrivalReward"
@@ -1905,7 +1918,9 @@ export default function NightMarketSession({
               {unit(reward.actor)} · {party(s, reward.actor)} 님의 여행
             </span>
             <div className="nightRewardPrint">
-              <WorldMark kind={reward.card ? "travel_card" : "transfer"} />
+              <WorldSpecialArt
+                kind={reward.card ? "travel_card" : "transfer"}
+              />
               <span>WORLD TRIP</span>
               <strong>
                 {reward.card ??
@@ -1929,9 +1944,11 @@ export default function NightMarketSession({
                     ? "이미 환승권이 있어 보너스를 받았어요. 보유 환승권은 그대로예요."
                     : reward.effect === "credit"
                       ? "여행 보너스가 지갑에 들어왔어요."
-                      : view.debt?.payer === reward.actor
+                      : reward.pending &&
+                          view.debt?.payer === reward.actor &&
+                          view.movement?.id === reward.id
                         ? "카드 비용을 낼 현금이 부족해요. 이어서 도시 매각을 선택해 정산해요."
-                        : view.bankrupt[reward.actor]
+                        : reward.bankrupt
                           ? "카드 비용을 정산했지만 자산이 부족해 여행을 마쳤어요."
                           : "카드 비용을 지갑에서 지불했어요."}
               </p>
@@ -1951,12 +1968,12 @@ export default function NightMarketSession({
             </button>
             <small className="nightRewardAuto">잠시 후 자동으로 닫혀요</small>
           </div>
-        </DetailSheet>
+        </WorldBoardCard>
       )}
       {liquidation && (
         <DetailSheet title="비용 정산" close={() => {}} required city>
           <div className="nightLiquidation" data-world-liquidation-dialog>
-            <WorldMark kind="bank" />
+            <WorldSpecialArt kind="bank" />
             <h3>매각할 도시를 골라요</h3>
             <p>
               내야 할 비용 <b>{won(liquidation.amount)}</b> · 현재 현금{" "}

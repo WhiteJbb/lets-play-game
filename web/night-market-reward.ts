@@ -6,10 +6,15 @@ export function rewardDebitPaid(
   reward: ArrivalReward,
   history: NightMarketView["history"],
 ) {
+  if (reward.paid !== undefined) return reward.paid;
+  const boundary =
+    history.find((row) => row.kind === "move" && row.id > reward.id)?.id ??
+    Infinity;
   return history
     .filter(
       (row) =>
         row.id > reward.id &&
+        row.id < boundary &&
         row.kind === "card" &&
         row.from === reward.actor &&
         row.city === reward.city,
