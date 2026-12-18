@@ -114,7 +114,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | 세븐 카드 스터드 |  2–6 | 각자 7장, 비공개 3장. 40칩, 앤티 1, 브링인 1, 거리마다 증액 2회 제한         |
 | 블랙잭           |  2–6 | 6덱, 친구끼리 21 이하 최고점 경쟁. 초과 시 즉시 버스트, 베팅 없음                     |
 | 라이어스 다이스  |  2–6 | 주사위 5개씩, 와일드 없음. 도전 시 전원 공개 후 패자는 1개 차감              |
-| 오목             |    2 | 15×15, 자유룰(장목 허용, 금수 없음)                                          |
+| 오목             |    2 | 15×15, 렌주 금수 적용: 흑 삼삼·사사·장목 금지, 백 제한 없음                                          |
 | 하트             |    4 | 교환 없는 단판 13트릭, 26점 독점 역전                                        |
 | 세븐스           |  2–6 | ♦7부터 각 무늬를 양방향으로 이어 붙이기                                      |
 | 크레이지 에이트  |  2–6 | 5장씩, 8은 자유 카드, 하나 뽑고 차례 종료                                    |
@@ -127,6 +127,8 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 | 인생 여정 | 2–6 | 회전판으로 이동해 직업별 급여를 받고 집을 선택. 모두 은퇴하면 대출을 갚고 남은 순자산으로 승부 ([급여·주택 규칙](docs/journey-balance.md)) |
 
 **친선전 기준:** [국립민속박물관 윷놀이](https://www.nfm.go.kr/kids/elecontents/view.do?topic=46)와 [Bicycle Old Maid](https://bicyclecards.com/how-to-play/old-maid/)를 참고했습니다. 윷·모로 잡았을 때 추가 투척은 중복되지 않으며 정확히 중앙에 서면 출구 방향으로 갑니다. [FIDE 행마법](https://handbook.fide.com/chapter/e012023)은 [chess.js 1.4.0](https://github.com/jhlywa/chess.js) (BSD-2-Clause)을 서버 및 개발 전용 미리보기에서 사용합니다. [장기 행마법](https://janggi.hangame.com/gameguide.nhn?mode=guide)과 [대한장기연맹 규정](https://kojf.net/theme/sample30/html/content03.php)을 참고하되, 대회용 시간·점수판정 대신 한 수 응수해도 빅장인 경우, 연속 한 수 쉼 및 같은 국면 3회에 무승부로 정합니다.
+
+**오목:** [RIF 렌주 규칙](https://www.renju.net/rifrules/)의 금수·승리 판정을 적용합니다. 흑의 정확한 5목은 동시에 생긴 다른 금수보다 우선하며, 열린 3의 연장 가능성을 재귀 검사합니다. 대회식 오프닝·첫 돌 위치 제한·흑백 교환·심판 청구는 생략한 친선용 자유 오프닝입니다. 금수는 패배 처리 대신 착수를 차단하고 ×로 표시합니다. [판정 범위와 검증](docs/renju-rules.md)
 
 **세계일주:** 새 판은 `world-trip`으로 시작합니다. 기존 `market` 전적은 세계일주 기록과 함께 표시합니다. 게임 안 지폐는 실제 화폐와 교환되지 않습니다.
 

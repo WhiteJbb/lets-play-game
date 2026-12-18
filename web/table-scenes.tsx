@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowLeftRight, RotateCcw, RotateCw } from "lucide-react";
+import { renjuFoulNames } from "../shared/renju.ts";
 import { cardName, ranks, suits } from "../shared/games.ts";
 import type { Id, Move, Snapshot, Table, Tile } from "../shared/games.ts";
 import { Pips } from "./art.tsx";
@@ -573,6 +574,8 @@ const gridSteps: Readonly<Record<string, readonly [number, number]>> = {
 
 export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const grid = t.grid!;
+  const forbidden = t.forbidden ?? {};
+  const [hoverPoint, inspectPoint] = useState<number>();
   const moves = grid.filter(Boolean).length;
   const mine = t.turn === s.me && !t.result;
   const run = t.winningLine;
@@ -580,10 +583,16 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   const [precise, setPrecise] = useState(false);
   const [preview, aimAt] = useState<number>();
   const aim =
-    mine && !locked && preview !== undefined && !grid[preview]
+    mine &&
+    !locked &&
+    preview !== undefined &&
+    !grid[preview] &&
+    !forbidden[preview]
       ? preview
       : undefined;
   const coord = (i: number) => `${(i % 15) + 1}열 ${Math.floor(i / 15) + 1}행`;
+  const inspected = hoverPoint ?? cursor;
+  const foul = forbidden[inspected];
   const tabIndex =
     mine && !locked ? (grid[cursor] === 0 ? cursor : grid.indexOf(0)) : -1;
   function navigate(event: KeyboardEvent<HTMLButtonElement>, i: number) {
@@ -668,7 +677,20 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
           const stone = n === 1 ? "흑돌" : "백돌";
           return (
             <button
-              aria-label={coord(i) + (n ? " · " + stone : "")}
+              aria-label={
+                coord(i) +
+                (n
+                  ? " · " + stone
+                  : forbidden[i]
+                    ? ` · ${renjuFoulNames[forbidden[i]]} 금수`
+                    : "")
+              }
+              aria-disabled={forbidden[i] ? true : undefined}
+              title={
+                forbidden[i]
+                  ? `${renjuFoulNames[forbidden[i]]} · 흑돌은 여기에 둘 수 없어요`
+                  : undefined
+              }
               key={i}
               data-star={
                 i === 112 ||
@@ -677,12 +699,23 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
               data-hit={t.last === i}
               data-preview={aim === i || undefined}
               data-winning={run?.includes(i) || undefined}
+              data-forbidden={forbidden[i]}
               data-point={i}
               tabIndex={i === tabIndex ? 0 : -1}
-              onFocus={() => focusAt(i)}
+              onFocus={() => {
+                focusAt(i);
+                inspectPoint(undefined);
+              }}
+              onPointerEnter={() => inspectPoint(i)}
+              onPointerLeave={() => inspectPoint(undefined)}
               onKeyDown={(event) => navigate(event, i)}
               disabled={locked || !mine || n !== 0}
               onClick={(event) => {
+                if (forbidden[i]) {
+                  focusAt(i);
+                  aimAt(undefined);
+                  return;
+                }
                 if (precise && event.detail !== 0 && aim !== i) {
                   aimAt(i);
                   return;
@@ -715,6 +748,10 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
                     }
                   />
                 </MovingPiece>
+              ) : forbidden[i] ? (
+                <span className="renjuMark" aria-hidden="true">
+                  ×
+                </span>
               ) : aim === i ? (
                 <i className="stonePreview" aria-hidden="true" />
               ) : null}
@@ -723,12 +760,17 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
         })}
       </div>
       <div className="gomokuFoot">
-        <span aria-live="polite">
-          {aim !== undefined
-            ? `${coord(aim)} · 한 번 더 누르면 둬요`
-            : t.last !== undefined
-              ? `마지막 돌 · ${coord(t.last)}`
-              : "교차점에 돌을 놓으세요"}
+        <span className="renjuLegend">
+          렌주 · 흑 금수 <b>×</b>
+        </span>
+        <span className="renjuStatus" aria-live="polite">
+          {foul
+            ? `${coord(inspected)} · ${renjuFoulNames[foul]} 금수예요`
+            : aim !== undefined
+              ? `${coord(aim)} · 한 번 더 누르면 둬요`
+              : t.last !== undefined
+                ? `마지막 돌 · ${coord(t.last)}`
+                : "교차점에 돌을 놓으세요"}
         </span>
         {!t.result && (
           <button

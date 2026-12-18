@@ -1,3 +1,4 @@
+import type { RenjuFoul } from "./renju.ts";
 import type { FriendCommand, FriendList } from "./friends.ts";
 import type { Outcome } from "./account.ts";
 
@@ -74,7 +75,8 @@ export const catalog = {
     tag: "가로, 세로, 대각선으로 다섯 돌",
     rules: [
       "검은 돌부터 15×15 교차점에 번갈아 놓아요.",
-      "이 판에는 금수가 없어요. 가로·세로·대각선으로 돌이 다섯 개 이상 이어지면 이기고, 판이 다 차면 비겨요.",
+      "렌주 금수를 적용해요. 흑돌은 삼삼·사사·장목이 금지되고 정확히 5개를 이어야 이겨요. 백돌은 금수 없이 5개 이상이면 이겨요.",
+      "정확한 5목을 동시에 만들면 흑돌도 승리해요. 금수 자리는 ×로 표시하며 둘 수 없어요. 대회식 오프닝·흑백 교환은 없이 번갈아 시작해요.",
     ],
   },
   hearts: {
@@ -325,6 +327,7 @@ export type Table = {
   };
   grid?: number[];
   winningLine?: number[];
+  forbidden?: Record<number, RenjuFoul>;
   last?: number;
   chain?: Tile[];
   tiles?: Tile[];

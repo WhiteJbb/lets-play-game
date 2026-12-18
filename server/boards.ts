@@ -1,55 +1,61 @@
 import { action, Game, seq, shuffled, sum } from "./core.ts";
+import { renjuAnalyzer, stoneLines, type RenjuFoul } from "../shared/renju.ts";
 import type { Tile } from "../shared/games.ts";
 
 export class Gomoku extends Game {
   grid = seq(225).map(() => 0);
   winningLine?: number[];
   last?: number;
+  private analysisKey = "";
+  private forbidden: Record<number, RenjuFoul> = {};
+  private bans() {
+    const key = this.grid.join("");
+    if (key !== this.analysisKey) {
+      const analyze = renjuAnalyzer(this.grid);
+      this.forbidden = {};
+      for (let i = 0; i < this.grid.length; i++) {
+        if (this.grid[i]) continue;
+        const foul = analyze(i).foul;
+        if (foul) this.forbidden[i] = foul;
+      }
+      this.analysisKey = key;
+    }
+    return this.forbidden;
+  }
   legal() {
-    return this.grid.flatMap((v, i) =>
-      v
+    const bans = this.turn === 0 ? this.bans() : {};
+    const moves = this.grid.flatMap((v, i) =>
+      v || bans[i]
         ? []
         : [
             action("put:" + i, "착수 " + (i + 1), () => {
-              const x = i % 15,
-                y = Math.floor(i / 15),
-                stone = this.turn + 1;
+              const stone = this.turn + 1;
               this.last = i;
               this.grid[i] = stone;
-              for (const [dx, dy] of [
-                [1, 0],
-                [0, 1],
-                [1, 1],
-                [1, -1],
-              ]) {
-                const line = [i];
-                for (const d of [-1, 1]) {
-                  for (let j = 1; j < 15; j++) {
-                    const a = x + dx * d * j,
-                      b = y + dy * d * j;
-                    if (
-                      a < 0 ||
-                      a >= 15 ||
-                      b < 0 ||
-                      b >= 15 ||
-                      this.grid[a + b * 15] !== stone
-                    )
-                      break;
-                    if (d === -1) line.unshift(a + b * 15);
-                    else line.push(a + b * 15);
-                  }
-                }
-                if (line.length >= 5) {
-                  this.winningLine = line;
-                  this.winners([this.turn]);
-                  return;
-                }
+              const line = stoneLines(this.grid, i).find((line) =>
+                stone === 1 ? line.length === 5 : line.length >= 5,
+              );
+              if (line) {
+                this.winningLine = line;
+                this.winners([this.turn]);
+                return;
               }
               if (this.grid.every(Boolean)) this.winners([]);
+              this.note = "";
               this.turn = 1 - this.turn;
             }),
           ],
     );
+    // Digital tables reject forbidden placements instead of declaring a loss.
+    // If every remaining point is forbidden, black must still be able to pass.
+    if (!moves.length && this.grid.includes(0))
+      return [
+        action("pass", "둘 곳 없음 · 차례 넘기기", () => {
+          this.note = "흑돌이 둘 수 있는 곳이 없어 차례를 넘겼어요.";
+          this.turn = 1;
+        }),
+      ];
+    return moves;
   }
   display() {
     return {
@@ -57,6 +63,7 @@ export class Gomoku extends Game {
       grid: this.grid,
       winningLine: this.winningLine,
       last: this.last,
+      forbidden: this.turn === 0 && !this.result ? this.bans() : undefined,
       stats: this.stats((i) => ({ value: i === 0 ? "흑돌" : "백돌" })),
     };
   }

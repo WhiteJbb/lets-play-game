@@ -550,3 +550,48 @@
     animation: none;
   }
 }
+
+/* Renju: small engraved crosses, not another row of badges over the board. */
+.roomStage .play[data-game="gomoku"] .woodGrid button[data-forbidden] {
+  cursor: not-allowed;
+}
+.roomStage .play[data-game="gomoku"] .woodGrid .renjuMark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8b2923;
+  font-family: Arial, sans-serif;
+  font-size: clamp(15px, 2.2vw, 24px);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 1px #f8dfb1;
+  pointer-events: none;
+}
+.gomokuFoot {
+  flex-wrap: wrap;
+}
+.gomokuFoot .renjuLegend {
+  flex-basis: 100%;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: #e7d9bb;
+}
+.gomokuFoot .renjuLegend b {
+  margin-inline-start: 4px;
+  font-size: 17px;
+  color: #f1aa91;
+}
+.gomokuFoot .renjuStatus {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Forbidden points are inspectable but never preview a playable stone. */
+.roomStage .play[data-game="gomoku"] .felt .woodGrid button[data-forbidden][aria-disabled="true"]::after {
+  content: none;
+  display: none;
+}
+.roomStage .play[data-game="gomoku"] .woodGrid button[data-forbidden]:hover {
+  background: transparent;
+  outline-color: #8b2923;
+}
