@@ -1,4 +1,5 @@
 .roomStage .play.yacht .sheet.yachtScorebook {
+  --score-label-width: 122px;
   --score-base: #202e26;
   --score-mine: #283b31;
   --score-band: #2e4438;
@@ -84,7 +85,7 @@
 .roomStage .play.yacht .yachtScorebook table {
   background: var(--score-base);
   width: 100%;
-  min-width: calc(100px + 53px * var(--score-seats));
+  min-width: calc(var(--score-label-width) + 53px * var(--score-seats));
   font-variant-numeric: tabular-nums;
   font-family: inherit;
   border-collapse: separate;
@@ -107,7 +108,6 @@
   font-weight: 730;
 }
 .roomStage .play.yacht .yachtScorebook table th:first-child {
-  width: clamp(100px, 37%, 165px);
   text-align: start;
   padding-inline-start: 7px;
 }
@@ -321,5 +321,11 @@
 @media (prefers-reduced-motion: reduce) {
   .roomStage .hasTable[data-started] > .play.yacht:has(> .yachtScorebook) {
     animation: none;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 670px) {
+  .roomStage.immersive .play.yacht .sheet.yachtScorebook {
+    --score-label-width: 156px;
   }
 }

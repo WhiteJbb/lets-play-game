@@ -1,0 +1,23 @@
+/* Six players need the category plus six genuine score columns, not seven
+   equally narrow cells. Preserve the original Yacht tray and palette. */
+@media (min-width: 1100px) {
+  .roomStage:not(.immersive) .play.yacht:has(.tableSeats > :nth-child(4)) {
+    grid-template-columns: minmax(0, 1fr) minmax(462px, 33%);
+  }
+  .roomStage.immersive
+    .play.yacht[data-game="yacht"]:has(.tableSeats > :nth-child(4)) {
+    grid-template-columns: minmax(0, 1fr) clamp(512px, 29dvw, 665px);
+  }
+}
+/* Read all six cups together and keep Next Roll in view on ordinary laptops.
+   Two columns preserve each name and its five dice instead of shrinking type. */
+@media (min-width: 1000px) {
+  .roomStage .play[data-game="liar"] .liarScene .reveals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .roomStage .play[data-game="liar"] .liarEvidenceRow {
+    min-width: 0;
+    padding: 6px;
+  }
+}

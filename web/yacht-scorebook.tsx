@@ -142,6 +142,13 @@ export function YachtScorebook({
             tabIndex={s.players.length > 3 ? 0 : undefined}
           >
             <table aria-label="플레이어별 점수표">
+              {/* Column sizing belongs to columns, not sticky row headers. */}
+              <colgroup>
+                <col style={{ width: "var(--score-label-width)" }} />
+                {s.players.map((_, i) => (
+                  <col key={i} />
+                ))}
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">조합</th>
