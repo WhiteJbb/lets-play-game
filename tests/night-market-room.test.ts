@@ -205,6 +205,17 @@ test(
         ["to", 0],
       ],
     );
+    assert.equal(reopened.view.phase, "takeover");
+    assert.deepEqual(reopened.view.takeover, guest.view.takeover);
+    assert.equal(guest.view.takeover?.cost, 2550000);
+    const take = guest.key("marketTakeover");
+    assert((await reopened.req({ kind: "move", key: take, rev: r7 })).error);
+    const r8 = await guest.move("marketTakeover");
+    await reopened.see((s) => s.rev === r8);
+    assert.deepEqual(reopened.view.titles[2], { owner: 1, level: 1 });
+    assert.deepEqual(reopened.view.wallets, [7290000, 4210000]);
+    assert.deepEqual(reopened.view.wallets, guest.view.wallets);
+    assert((await guest.req({ kind: "move", key: take, rev: r8 })).error);
     for (const p of [reopened, guest])
       assert.equal(billTotal(p.view.bills), p.view.wallets[p.state.me]);
   },

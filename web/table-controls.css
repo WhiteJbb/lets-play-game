@@ -1,0 +1,265 @@
+/* Shared club controls: quiet green enamel, tactile edges, visible state.
+   Class specificity isolates the component from old game button treatments. */
+button.tableSelect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid #738177;
+  border-radius: 6px;
+  color: #f2f0e7;
+  background: #26382f;
+  box-shadow:
+    inset 0 1px #ffffff0d,
+    0 2px 2px #0002;
+  font-family: var(--type-utility, inherit);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: start;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  color-scheme: dark;
+}
+button.tableSelect:hover:not(:disabled) {
+  border-color: #b8c9b9;
+  background: #30483a;
+}
+button.tableSelect[aria-expanded="true"] {
+  border-color: #c1d3bf;
+  background: #30483a;
+}
+button.tableSelect:active:not(:disabled) {
+  transform: none;
+}
+button.tableSelect:focus-visible {
+  outline: 2px solid #e2d4a7;
+  outline-offset: 3px;
+}
+button.tableSelect:disabled {
+  color: #a3ada5;
+  border-color: #4b5950;
+  background: #29332c;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.tableSelectValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tableSelectChevron {
+  flex: 0 0 auto;
+  opacity: 0.85;
+  transition: transform 120ms;
+}
+[aria-expanded="true"] > .tableSelectChevron {
+  transform: rotate(180deg);
+}
+.tableSelectMenu {
+  position: fixed;
+  inset: auto;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 5px;
+  scrollbar-width: thin;
+  scrollbar-color: #91a18f #202d25;
+  color: #f2f0e7;
+  background: #202d25;
+  border: 1px solid #7f927f;
+  border-radius: 7px;
+  box-shadow:
+    0 10px 24px #080e0b80,
+    inset 0 1px #ffffff0c;
+  font-family: var(--type-utility, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: start;
+  letter-spacing: -0.015em;
+  color-scheme: dark;
+}
+.tableSelectMenu::backdrop {
+  background: transparent;
+}
+.tableSelectOption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tableSelectOption[data-active="true"] {
+  background: #3c5140;
+  border-color: #8fa086;
+}
+.tableSelectOption[aria-selected="true"] {
+  color: #f4dfac;
+  font-weight: 700;
+}
+.tableSelectCheck {
+  flex: 0 0 auto;
+  opacity: 0;
+}
+[aria-selected="true"] > .tableSelectCheck {
+  opacity: 1;
+}
+.tableSelectOption[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+/* Keep native checkbox semantics while styling every visual state. */
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  margin: 0 7px 0 0;
+  vertical-align: middle;
+  border: 1px solid #869787;
+  border-radius: 4px;
+  background: #203228;
+  cursor: pointer;
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 6px;
+  margin-top: -3px;
+  border: solid #25332a;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg) scale(0);
+}
+input[type="checkbox"]:checked {
+  background: #d7e5cc;
+  border-color: #d7e5cc;
+}
+input[type="checkbox"]:checked::before {
+  transform: rotate(-45deg);
+}
+input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid #dfca90;
+  outline-offset: 3px;
+}
+progress {
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #18281f;
+  color: #b3cb9c;
+}
+progress::-webkit-progress-bar {
+  background: #18281f;
+  border-radius: 3px;
+}
+progress::-webkit-progress-value {
+  background: #b3cb9c;
+  border-radius: 3px;
+}
+progress::-moz-progress-bar {
+  background: #b3cb9c;
+  border-radius: 3px;
+}
+:where(.shellSheet, .roomStage, .soloPreview, .friendToast) {
+  scrollbar-color: #7e9680 #202d25;
+  scrollbar-width: thin;
+}
+:where(input:not([type="checkbox"]):not([type="file"]), textarea) {
+  caret-color: #d6e7c9;
+}
+:where(input, textarea)::selection {
+  color: #f5f2e8;
+  background: #3d6248;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tableSelectChevron {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  button.tableSelect,
+  .tableSelectMenu {
+    color: ButtonText;
+    background: Canvas;
+    border-color: ButtonText;
+  }
+  .tableSelectOption[data-active="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .tableSelectOption[aria-selected="true"] {
+    color: LinkText;
+  }
+  input[type="checkbox"] {
+    appearance: auto;
+  }
+  input[type="checkbox"]::before {
+    display: none;
+  }
+}
+
+/* Compact bids retain their two-column footprint without native select sizing. */
+.bid button.tableSelect {
+  width: auto;
+  min-width: 65px;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+.rankAwardSettings button.tableSelect {
+  width: min(275px, 100%);
+}
+.rankAwardSettings input[type="checkbox"],
+.soloSettings .soloToggle input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
+/* Native disclosure behavior, with a consistent visible open/closed cue. */
+:where(.shellSheet, .roomStage, .soloControls, .cardCatalogue)
+  details
+  > summary {
+  list-style: none;
+}
+:where(.shellSheet, .roomStage, .soloControls, .cardCatalogue)
+  details
+  > summary::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 0 2px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+}
+:where(.shellSheet, .roomStage, .soloControls, .cardCatalogue)
+  details[open]
+  > summary::before {
+  transform: rotate(45deg);
+  margin-top: -4px;
+}

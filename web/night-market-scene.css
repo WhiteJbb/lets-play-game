@@ -432,3 +432,72 @@
 @keyframes world-dice-shake { from { transform: rotate(-9deg) translateY(-3px); } to { transform: rotate(9deg) translateY(2px); } }
 @media (prefers-reduced-motion: reduce) { .nightWorldRevealTumble { animation: none; } }
 @media (max-height: 750px) { .nightWorldRollReveal { padding: 12px 18px; } .nightWorldRevealDice, .nightWorldRevealTumble { font-size: 44px; } .nightWorldRollReveal > strong { font-size: 30px; } }
+
+/* The physical cubes are the reveal. Native mode gets only a small caption
+   projected beneath their bounds, never a second dice illustration. */
+.nightWorldNativeRoll {
+  position: absolute;
+  z-index: 6;
+  transform: translateX(-50%);
+  pointer-events: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 9px;
+  padding: 6px 11px;
+  color: #f8efd8;
+  background: #122423ed;
+  border-bottom: 2px solid #cfb783;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px #000;
+}
+.nightWorldNativeRoll small {
+  font-size: 12px;
+  color: #e0dfcf;
+}
+.nightWorldNativeRoll strong {
+  font-size: clamp(19px, 2.3cqw, 26px);
+}
+.nightWorldNativeRoll > span {
+  font-size: 11px;
+  color: #c7d4cd;
+}
+.nightWorldOwnershipKey {
+  font-weight: 500;
+  font-size: 10px;
+  color: #d4dece;
+}
+.nightWorldTileOwner {
+  padding: 1px 4px;
+  border-radius: 2px;
+  color: #102225;
+  background: var(--tile-owner);
+  font-size: 10px;
+  text-shadow: none;
+  font-weight: 850;
+}
+.nightWorld:not([data-market-3d="three"])
+  .nightWorldTile[data-market-owner]:not([data-market-owner="none"]) {
+  border: 3px solid var(--tile-owner);
+  box-shadow: inset 0 0 0 1px #081525;
+}
+.nightWorldTile[data-purchased="true"] {
+  animation: world-owner-seal 1s ease-out both;
+}
+@keyframes world-owner-seal {
+  0%,
+  25% {
+    outline: 3px solid #fff4d0;
+    outline-offset: 2px;
+  }
+  100% {
+    outline: 1px solid transparent;
+    outline-offset: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nightWorldTile[data-purchased="true"] {
+    animation: none;
+  }
+}

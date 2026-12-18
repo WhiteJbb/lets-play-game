@@ -152,6 +152,14 @@ for (const scenario of [
         },
       });
       expect(response.status()).toBe(201);
+      expect(
+        (
+          await page.request.post(origin + "/api/account/nickname", {
+            headers: { Origin: origin },
+            data: { displayName: "보라" },
+          })
+        ).status(),
+      ).toBe(200);
       const Cookie = (await page.context().cookies(origin))
         .map((c) => `${c.name}=${c.value}`)
         .join("; ");
@@ -236,6 +244,26 @@ for (const scenario of [
         "data-world-step",
         transfer || final ? "0" : "28",
       );
+      if (!fallback) {
+        await expect(
+          page.locator('[data-world-dice-display="native"]'),
+        ).toBeVisible();
+        await expect(
+          page.locator('[data-world-dice-display="fallback"]'),
+        ).toHaveCount(0);
+        await expect(world.locator("canvas")).toHaveAttribute(
+          "data-settled-die-one",
+          "6",
+        );
+        await expect(world.locator("canvas")).toHaveAttribute(
+          "data-settled-die-two",
+          "6",
+        );
+        await expect(page.locator(".nightWorldNativeRoll")).toHaveAttribute(
+          "aria-label",
+          "주사위 6와 6, 합계 12칸",
+        );
+      }
       await page.screenshot({
         path: info.outputPath(`${scenario}-result.png`),
       });

@@ -9,6 +9,7 @@ import {
   won,
 } from "../shared/night-market.ts";
 import type {
+  NightArrivalReward,
   NightHistory,
   NightMarketView,
   NightMovement,
@@ -61,6 +62,7 @@ const sumCost = (level: number) =>
 const baseMove = (key: string) => key.slice(0, key.indexOf("@"));
 const moneyCue = new Set([
   "marketBuy",
+  "marketTakeover",
   "marketBuild",
   "marketSell",
   "marketForfeit",
@@ -79,6 +81,7 @@ export class NightMarket extends Game {
   dice?: [number, number];
   landed?: number;
   movement?: NightMovement;
+  #arrivalReward?: NightArrivalReward;
   history: NightHistory[] = [];
   #serial = 0;
   // Match evidence is independent of the bounded public transaction log.
@@ -89,6 +92,8 @@ export class NightMarket extends Game {
   #epoch = 0;
   #turnOrdinal = 0;
   #acquired = nightSpaces.map(() => -1);
+  #landInvestment = nightSpaces.map(() => 0);
+  #paidToll?: { city: number; seller: number; toll: number };
   #auction?: Auction;
   #debt?: Debt;
   #deck: TravelCard[] = [];
@@ -212,6 +217,7 @@ export class NightMarket extends Game {
   }
   #finish() {
     this.phase = "done";
+    this.#paidToll = undefined;
     this.#auction = undefined;
     this.#debt = undefined;
     const active = this.names
@@ -225,6 +231,7 @@ export class NightMarket extends Game {
     this.winners(active.filter((i) => worth[i] === highest));
   }
   #next() {
+    this.#paidToll = undefined;
     const active = this.bankrupt.filter((b) => !b).length;
     if (active <= 1) return this.#finish();
     let next = this.turn + 1;
@@ -238,7 +245,10 @@ export class NightMarket extends Game {
     this.phase = "roll";
     this.#turnOrdinal++;
   }
-  #acquire(city: number, seat: number) {
+  #acquire(city: number, seat: number, paid?: number) {
+    const tile = nightSpaces[city];
+    if (tile.kind !== "city") throw new RangeError("Not a city");
+    this.#landInvestment[city] = Math.max(tile.price, paid ?? 0);
     this.titles[city] = { owner: seat, level: 0 };
     this.#acquired[city] = this.#turnOrdinal;
   }
@@ -266,7 +276,65 @@ export class NightMarket extends Game {
       payee,
       city,
     );
+    this.#afterObligation(kind, city, payee, amount);
+  }
+  #afterObligation(
+    kind: Debt["kind"],
+    city: number | undefined,
+    seller: number | undefined,
+    toll: number,
+  ) {
+    if (
+      kind === "rent" &&
+      city !== undefined &&
+      seller !== undefined &&
+      this.titles[city]?.owner === seller &&
+      seller !== this.turn &&
+      !this.bankrupt[this.turn] &&
+      !this.bankrupt[seller] &&
+      nightSpaces[city]?.kind === "city"
+    ) {
+      this.#paidToll = { city, seller, toll };
+      this.phase = "takeover";
+      return;
+    }
     this.#next();
+  }
+  #takeover() {
+    const paid = this.#paidToll;
+    if (
+      this.phase !== "takeover" ||
+      !paid ||
+      this.landed !== paid.city ||
+      this.positions[this.turn] !== paid.city ||
+      this.bankrupt[this.turn] ||
+      this.bankrupt[paid.seller]
+    )
+      return;
+    const tile = nightSpaces[paid.city],
+      title = this.titles[paid.city];
+    if (
+      tile.kind !== "city" ||
+      !title ||
+      title.owner !== paid.seller ||
+      title.owner === this.turn
+    )
+      return;
+    const investment =
+      Math.max(tile.price, this.#landInvestment[paid.city]) +
+      sumCost(title.level);
+    const cost =
+      Math.ceil(
+        (investment * nightRules.actions.takeover.investmentPercent) /
+          (100 * nightBills.minimumStep),
+      ) * nightBills.minimumStep;
+    return {
+      ...paid,
+      level: title.level,
+      investment,
+      cost,
+      balance: this.wallets[this.turn] - cost,
+    };
   }
   #resolveDebt(bankrupt = false) {
     const debt = this.#debt;
@@ -285,7 +353,8 @@ export class NightMarket extends Game {
         text: this.names[payer] + " · 파산, 남은 경기는 관전해요.",
       });
     }
-    this.#next();
+    if (paid === amount) this.#afterObligation(kind, city, payee, paid);
+    else this.#next();
   }
   #sell(city: number) {
     const seat = this.turn,
@@ -293,6 +362,7 @@ export class NightMarket extends Game {
         (this.assetPrice(city) * nightRules.endgame.liquidationPercent) / 100;
     this.titles[city] = null;
     this.#acquired[city] = -1;
+    this.#landInvestment[city] = 0;
     this.#transaction(
       "sale",
       value,
@@ -306,8 +376,17 @@ export class NightMarket extends Game {
     else if (!this.titles.some((title) => title?.owner === seat))
       this.#resolveDebt(true);
   }
-  #transfer(city?: number) {
+  #transfer(city: number, card?: string) {
     const seat = this.turn;
+    const overflow = this.transfers[seat];
+    this.#arrivalReward = {
+      id: this.movement!.id,
+      actor: seat,
+      city,
+      ...(card !== undefined ? { card } : {}),
+      effect: overflow ? "transfer-overflow" : "transfer",
+      amount: overflow ? specials.transferOverflow : 0,
+    };
     if (this.transfers[seat])
       this.#transaction(
         "transfer",
@@ -332,6 +411,16 @@ export class NightMarket extends Game {
       this.#deck = this.#shuffle([...specials.travelDeck]);
     const card = this.#deck.shift()!;
     this.#record({ kind: "card", actor: this.turn, city, text: card.name });
+    if (card.effect !== "transfer") {
+      this.#arrivalReward = {
+        id: this.movement!.id,
+        actor: this.turn,
+        city,
+        card: card.name,
+        effect: card.effect,
+        amount: card.amount,
+      };
+    }
     if (card.effect === "debit")
       return this.#obligation(card.amount, card.name, "card", undefined, city);
     if (card.effect === "credit")
@@ -343,10 +432,11 @@ export class NightMarket extends Game {
         this.turn,
         city,
       );
-    else this.#transfer(city);
+    else this.#transfer(city, card.name);
     this.#next();
   }
   #move(kind: NightMovement["kind"], steps: number, destination?: number) {
+    this.#arrivalReward = undefined;
     const actor = this.turn,
       from = this.positions[actor],
       path: number[] = [];
@@ -535,6 +625,35 @@ export class NightMarket extends Game {
             : []),
           skip,
         ];
+      case "takeover": {
+        const deal = this.#takeover();
+        if (!deal) return [skip];
+        return [
+          ...(deal.balance >= 0
+            ? [
+                action(
+                  "marketTakeover",
+                  "도시 인수 · " + won(deal.cost),
+                  () => {
+                    this.#transaction(
+                      "takeover",
+                      deal.cost,
+                      nightSpaces[deal.city].name + " 인수 · " + won(deal.cost),
+                      me,
+                      deal.seller,
+                      deal.city,
+                      deal.level,
+                    );
+                    this.titles[deal.city] = { owner: me, level: deal.level };
+                    this.#acquired[deal.city] = this.#turnOrdinal;
+                    this.#next();
+                  },
+                ),
+              ]
+            : []),
+          action("marketSkip", "인수하지 않기", () => this.#next()),
+        ];
+      }
       case "build": {
         const b = this.#construction();
         if (!b || city === undefined) return [skip];
@@ -696,7 +815,7 @@ export class NightMarket extends Game {
         text: title + " 경매 · 낙찰자 없음",
       });
     else {
-      this.#acquire(auction.city, winner);
+      this.#acquire(auction.city, winner, price);
       this.#transaction(
         "auction",
         price,
@@ -765,6 +884,7 @@ export class NightMarket extends Game {
         ...this.movement,
         path: [...this.movement.path],
       },
+      arrivalReward: this.#arrivalReward && { ...this.#arrivalReward },
       history: this.history.slice(-48).map((item) => ({
         ...item,
         ...(item.notes && { notes: [...item.notes] }),
@@ -783,6 +903,7 @@ export class NightMarket extends Game {
         payee: debt.payee,
         amount: debt.amount,
       },
+      takeover: this.#takeover(),
       construction: this.#construction(),
     };
     return {

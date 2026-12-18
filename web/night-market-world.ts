@@ -11,6 +11,13 @@ import {
 } from "./night-market-models.ts";
 import { worldFrame, type WorldPlan } from "./night-market-timing.ts";
 import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
+import {
+  worldDieNormals,
+  worldDiePose,
+  worldDiceStage,
+  worldDiceProjection,
+} from "./night-market-dice.ts";
+import { ownershipEdge } from "./night-market-ownership.ts";
 import worldLand from "./media/market/ne-110m-land.json";
 
 export type SceneState = {
@@ -30,6 +37,7 @@ export type WorldLayout = {
   bank: Projection;
   preview: Projection;
   mapLabel: Projection;
+  diceLabel: Projection;
   pins: Projection[];
 };
 export const marketWorld = Object.freeze({
@@ -110,6 +118,7 @@ const rand = (seed: number) => {
 export function newNightWorld(
   canvas: HTMLCanvasElement,
   onResize: (x: WorldLayout) => void,
+  onReady: () => void = () => {},
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -398,12 +407,19 @@ export function newNightWorld(
   // placing it under the bevel made every illustration fail the depth test.
   insetGeo.computeBoundingBox();
   const printY = insetOriginY + insetGeo.boundingBox!.max.y + 0.003;
-  const long = new T.BoxGeometry(1.91, 0.025, 0.018),
-    short = new T.BoxGeometry(0.018, 0.025, 1.29),
+  const long = new T.BoxGeometry(
+      1.91,
+      ownershipEdge.height,
+      ownershipEdge.width,
+    ),
+    short = new T.BoxGeometry(ownershipEdge.width, ownershipEdge.height, 1.29),
     lens = new T.SphereGeometry(0.039, 8, 6);
   const plate = physically("#26374a");
   const empty = physically("#172739");
   const plotL = physically("#30405d");
+  const ownerEdges = marketSeatColors.map(
+    (color) => new T.MeshBasicMaterial({ color, toneMapped: false }),
+  );
   const contourGeo = (() => {
     const q = [
       [-0.64, -0.22],
@@ -565,10 +581,10 @@ export function newNightWorld(
     board.add(obj);
     // Colored owner outlines sit just above the batched metal framing.
     const borders = [
-      plane(long, plotL, obj, 0, 0.151, -0.653),
-      plane(long, plotL, obj, 0, 0.151, 0.653),
-      plane(short, plotL, obj, -0.951, 0.151, 0),
-      plane(short, plotL, obj, 0.951, 0.151, 0),
+      plane(long, plotL, obj, 0, printY + 0.018, -0.653),
+      plane(long, plotL, obj, 0, printY + 0.018, 0.653),
+      plane(short, plotL, obj, -0.951, printY + 0.018, 0),
+      plane(short, plotL, obj, 0.951, printY + 0.018, 0),
     ];
     const bulbs = [
       ...[-1, 1].flatMap((x) =>
@@ -881,14 +897,7 @@ export function newNightWorld(
         [1, 1],
       ],
     ];
-    const normals = [
-      new T.Vector3(0, 1, 0),
-      new T.Vector3(0, 0, 1),
-      new T.Vector3(1, 0, 0),
-      new T.Vector3(-1, 0, 0),
-      new T.Vector3(0, 0, -1),
-      new T.Vector3(0, -1, 0),
-    ];
+    const normals = worldDieNormals;
     const dotPieces: T.BufferGeometry[] = [];
     for (let i = 0; i < 6; i++) {
       const n = normals[i],
@@ -991,6 +1000,7 @@ export function newNightWorld(
         previewStage.position.z + 0.55,
       ),
       mapLabel: project(-7.94, 0.062, -4.34),
+      diceLabel: worldDiceProjection(camera),
     });
   }
   function size() {
@@ -1172,7 +1182,8 @@ export function newNightWorld(
     }
     for (const [index, d] of dice.entries()) {
       const values = plan?.dice;
-      const hero = !!values && (spinning || windup);
+      const hero =
+        !!values && !!animated?.state.showDice && (spinning || windup);
       const recess = hero
         ? 0
         : values && animated && moving
@@ -1184,29 +1195,22 @@ export function newNightWorld(
         (market.phase !== "done" || hero);
       if (!d.obj.visible) continue;
       const value = (values ?? market.dice)![index];
-      const top = new T.Quaternion().setFromUnitVectors(
-        d.normals[value - 1],
-        new T.Vector3(0, 1, 0),
-      );
       const q =
         spinning && plan ? Math.min(1, presentationElapsed / plan.tumble) : 1;
       const drift = 1 - q;
       const bounce = Math.abs(Math.sin(q * Math.PI * 3)) * drift;
-      const tilt = new T.Quaternion().setFromEuler(
-        new T.Euler(
-          drift * Math.PI * (index ? -5 : 5),
-          drift * Math.PI * (index ? 3.2 : 2.2),
-          drift * Math.PI * (index ? -2.6 : 2.7),
-        ),
-      );
-      d.obj.quaternion.copy(q === 1 ? top : tilt.multiply(top));
-      const zoom = T.MathUtils.lerp(2.02, 1.15, recess);
+      d.obj.quaternion.copy(worldDiePose(value, q, index));
+      const zoom = T.MathUtils.lerp(worldDiceStage.scale, 1.15, recess);
       d.obj.scale.setScalar(zoom);
       d.obj.position.set(
-        T.MathUtils.lerp(index ? 0.91 : -0.91, -0.55 + index * 1.1, recess) +
+        T.MathUtils.lerp(
+          index ? worldDiceStage.spread : -worldDiceStage.spread,
+          -0.55 + index * 1.1,
+          recess,
+        ) +
           drift * (index ? -1.2 : 1.2),
         zoom * 0.31 + bounce * 1.15,
-        T.MathUtils.lerp(0.85, 3.04 - index * 0.29, recess) +
+        T.MathUtils.lerp(worldDiceStage.z, 3.04 - index * 0.29, recess) +
           drift * (index ? -0.45 : 0.34),
       );
       if (windup) {
@@ -1222,6 +1226,7 @@ export function newNightWorld(
     renderer.render(scene, camera);
     if (!canvas.dataset.nightRenderReady) {
       canvas.dataset.nightRenderReady = "true";
+      onReady();
       if (import.meta.env.DEV)
         canvas.dataset.nightFirstDrawCalls = String(renderer.info.render.calls);
     }
@@ -1290,7 +1295,7 @@ export function newNightWorld(
         const active = animateChanges && l >= 0,
           purchase = active && plot.owner !== o;
         const mats = models[o] ?? neutral,
-          b = colors[o] ?? plotL;
+          b = ownerEdges[o] ?? plotL;
         for (const marker of [...plot.borders, ...plot.bulbs]) {
           marker.material = b;
           marker.visible = o >= 0;
@@ -1310,7 +1315,7 @@ export function newNightWorld(
         }
         if (active && (purchase || l > plot.level)) {
           const start = now(),
-            duration = purchase ? 400 : [0, 650, 850, 1100][l];
+            duration = purchase ? 700 : [0, 650, 850, 1100][l];
           plot.tween = {
             start,
             duration,
@@ -1406,6 +1411,7 @@ export function newNightWorld(
       });
       for (const m of [...models, neutral])
         for (const slot of Object.values(m)) mats.add(slot);
+      ownerEdges.forEach((material) => mats.add(material));
       mats.add(freePrint);
       mats.add(ownedPrint);
       if (cityTexture) textures.add(cityTexture);

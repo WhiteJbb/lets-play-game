@@ -49,6 +49,8 @@ import {
 import "./night-market-ui.css";
 import "./night-play-flow.css";
 import "./campaign-ledgers.css";
+import { TableSelect } from "./table-select.tsx";
+import { useArrivalReward, rewardDebitPaid } from "./night-market-reward.ts";
 import { SeatAvatar } from "./seat-avatar.tsx";
 
 type Transfer = {
@@ -86,10 +88,12 @@ function DetailSheet({
   close,
   city = false,
   required = false,
+  gallery = false,
 }: {
   title: string;
   city?: boolean;
   required?: boolean;
+  gallery?: boolean;
   children: ReactNode;
   close: () => void;
 }) {
@@ -109,7 +113,9 @@ function DetailSheet({
   return (
     <dialog
       className={
-        city ? "nightSheet shellSheet nightCitySheet" : "nightSheet shellSheet"
+        "nightSheet shellSheet" +
+        (city ? " nightCitySheet" : "") +
+        (gallery ? " nightDeedAlbumSheet" : "")
       }
       aria-labelledby={id}
       ref={dialog}
@@ -348,7 +354,7 @@ function WalletSheet({
 }) {
   const [tab, setTab] = useState<"notes" | "assets">("notes");
   return (
-    <DetailSheet title="내 지갑" close={close}>
+    <DetailSheet title="내 지갑" close={close} gallery={tab === "assets"}>
       <div className="nightWalletHeadline">
         <p>
           보유 현금<strong>{won(view.wallets[s.me])}</strong>
@@ -415,12 +421,11 @@ function TitleList({
       {!owned.length ? (
         <p className="nightQuiet">아직 소유한 도시가 없어요.</p>
       ) : (
-        <ol>
+        <ol className="nightDeedGallery">
           {owned.map((tile) => {
             const title = view.titles[tile.id]!;
-            const level = title.level;
             const build =
-              tile.kind === "city" ? tile.modelsByLevel[level] : null;
+              tile.kind === "city" ? tile.modelsByLevel[title.level] : null;
             const route = view.routes.find(
               (r) =>
                 r.owner === s.me &&
@@ -431,22 +436,43 @@ function TitleList({
               <li key={tile.id}>
                 <button
                   type="button"
-                  className="nightOwnedArt"
+                  className="nightDeedCollectible"
                   aria-label={tile.name + " 증서 열기"}
+                  style={
+                    {
+                      "--deed-owner": marketSeatColors[title.owner],
+                    } as CSSProperties
+                  }
                   onClick={() => openCity(tile.id)}
                 >
+                  <span className="nightDeedCollectibleSerial">
+                    도시 소유 증서 <b>No. {String(tile.id).padStart(2, "0")}</b>
+                  </span>
                   <CityArtwork tile={tile.id} thumbnail />
+                  <span className="nightDeedCollectibleTitle">
+                    <strong>{tile.name}</strong>
+                    <span>{build ?? "토지 보유 · 빈 부지"}</span>
+                  </span>
+                  <span className="nightDeedCollectibleFacts">
+                    <span>
+                      현재 통행료<b>{won(view.rent[tile.id])}</b>
+                    </span>
+                    <span>
+                      연결 노선<b>{route ? "개통" : "미개통"}</b>
+                    </span>
+                  </span>
+                  <span className="nightDeedCollectibleFoot">
+                    <span className="nightDeedOwnerSeal">
+                      {String(title.owner + 1).padStart(2, "0")}
+                      <small>내 도시</small>
+                    </span>
+                    <span>
+                      개발 {title.level} / 3 단계
+                      <br />
+                      <b>증서 자세히 보기 ↗</b>
+                    </span>
+                  </span>
                 </button>
-                <span>
-                  <strong>{tile.name}</strong>
-                  <small>
-                    {build ?? "빈 부지 · 토지만 보유"}
-                    {route ? " · 노선 개통" : ""}
-                  </small>
-                </span>
-                <span>
-                  현재 통행료 <b>{won(view.rent[tile.id])}</b>
-                </span>
               </li>
             );
           })}
@@ -589,10 +615,10 @@ function MarketChoiceSelect({
     <div className="nightChoiceSelect" data-action={action}>
       <label>
         <span>{info}</span>
-        <select
-          aria-label={info}
+        <TableSelect
+          label={info}
           value={chosen.key}
-          onChange={(e) => setPick(e.target.value)}
+          onValueChange={setPick}
           disabled={locked}
         >
           {moves.map((m) => (
@@ -600,7 +626,7 @@ function MarketChoiceSelect({
               {m.label}
             </option>
           ))}
-        </select>
+        </TableSelect>
       </label>
       <button
         type="button"
@@ -640,6 +666,7 @@ function CommandDock({
   confirmedDelta,
   rollCentered,
   deedCentered,
+  travelCentered,
 }: {
   s: Snapshot;
   t: Table;
@@ -651,6 +678,7 @@ function CommandDock({
   confirmedDelta?: number;
   rollCentered: boolean;
   deedCentered: boolean;
+  travelCentered: boolean;
 }) {
   const mine = t.turn === s.me;
   const actions = t.moves ?? [];
@@ -660,8 +688,11 @@ function CommandDock({
     "marketFlight",
     "marketSell",
   ] as const;
-  const command = selector.find((id) =>
-    actions.some((m) => keyOf(m).startsWith(id + ":")),
+  const command = selector.find(
+    (id) =>
+      !(travelCentered && id === "marketFlight") &&
+      !(view.phase === "liquidate" && id === "marketSell") &&
+      actions.some((m) => keyOf(m).startsWith(id + ":")),
   );
   const extra = actions.filter((m) => {
     const key = keyOf(m);
@@ -669,6 +700,10 @@ function CommandDock({
       !selector.some((prefix) => key.startsWith(prefix + ":")) &&
       !(rollCentered && key === "roll") &&
       !key.startsWith("marketAdjust:") &&
+      !(travelCentered && key.startsWith("marketCruise:")) &&
+      !(
+        view.phase === "takeover" && /^(marketTakeover|marketSkip)$/.test(key)
+      ) &&
       !(deedCentered && /^(marketBuy|marketBuild|marketSkip)$/.test(key))
     );
   });
@@ -1152,7 +1187,9 @@ function NightCashMotion({
         b = dest(e.to);
       const city = e.city !== undefined ? nightSpaces[e.city] : undefined;
       const owns =
-        (e.kind === "purchase" || e.kind === "auction") &&
+        (e.kind === "purchase" ||
+          e.kind === "auction" ||
+          e.kind === "takeover") &&
         city &&
         isRealSeat(e.actor);
       const edge = owns
@@ -1349,13 +1386,36 @@ export default function NightMarketSession({
     : { phase: "ready" };
   // Auctions are timed on the server. Never make an eligible bidder wait
   // for another player's local animation before seeing the deadline/actions.
-  const delayActions = presenting && view.phase !== "auction";
+  const { reward, dismiss: dismissReward } = useArrivalReward(
+    view.arrivalReward,
+    activeCue,
+    presenting,
+    !!s.silent,
+  );
+  const waitingReceipt = !!reward && view.phase !== "auction";
+  const delayActions =
+    (presenting || waitingReceipt) && view.phase !== "auction";
   const deal = !t.result
     ? currentCityDeal(view, t.turn, s.me, t.moves)
     : undefined;
   const roll =
     !t.result && !delayActions && t.turn === s.me
       ? t.moves.find((m) => keyOf(m) === "roll")
+      : undefined;
+  const flightMoves = roll
+    ? t.moves.filter((m) => keyOf(m).startsWith("marketFlight:"))
+    : [];
+  const cruiseMoves =
+    !delayActions && !t.result && t.turn === s.me && view.phase === "cruise"
+      ? t.moves.filter((m) => keyOf(m).startsWith("marketCruise:"))
+      : [];
+  const takeover =
+    !delayActions && !t.result && t.turn === s.me && view.phase === "takeover"
+      ? view.takeover
+      : undefined;
+  const liquidation =
+    !delayActions && !t.result && t.turn === s.me && view.phase === "liquidate"
+      ? view.debt
       : undefined;
   const dealId = deal?.id;
   const airport = airportCredit(view);
@@ -1453,10 +1513,12 @@ export default function NightMarketSession({
     );
   }
   function reveal(which: "wallet" | "deeds", start?: HTMLElement) {
+    if (delayActions) return;
     opener.current = start ?? deeds.current;
     setSheet(which);
   }
   function openCity(id: number, from?: HTMLElement) {
+    if (delayActions) return;
     if (from) opener.current = from;
     setSheet(undefined);
     setReadCity(id);
@@ -1579,6 +1641,44 @@ export default function NightMarketSession({
                   <ArrowRight size={19} aria-hidden="true" />
                 </button>
               )}
+              {!!flightMoves.length && (
+                <div className="nightCenterFlight">
+                  <div>
+                    <WorldMark kind="airport" />
+                    <span>
+                      <strong>전용기로 내 도시 방문</strong>
+                      <small>주사위 대신 바로 이동해요</small>
+                    </span>
+                  </div>
+                  <MarketChoiceSelect
+                    moves={flightMoves}
+                    action="marketFlight"
+                    onMove={send}
+                    locked={locked}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+          {!!cruiseMoves.length && (
+            <div className="nightCenterCruise" aria-label="일주선 항로 선택">
+              <WorldMark kind="cruise" />
+              <h3>다음 항로를 골라요</h3>
+              <p>공항 보너스 없이 앞으로 이동해요.</p>
+              <div>
+                {cruiseMoves.map((m) => (
+                  <button
+                    key={m.key}
+                    type="button"
+                    disabled={locked}
+                    data-market-choice={keyOf(m)}
+                    onClick={() => send(m.key)}
+                  >
+                    {m.label}
+                    <ArrowRight size={16} />
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -1603,6 +1703,7 @@ export default function NightMarketSession({
                 type="button"
                 ref={deeds}
                 data-market-deeds
+                disabled={delayActions}
                 aria-haspopup="dialog"
                 onClick={(e) => reveal("deeds", e.currentTarget)}
               >
@@ -1611,6 +1712,7 @@ export default function NightMarketSession({
             </div>
             <button
               className="nightWalletOpen"
+              disabled={delayActions}
               type="button"
               aria-label="지갑 펼치기"
               aria-haspopup="dialog"
@@ -1669,7 +1771,7 @@ export default function NightMarketSession({
               snapshot={s}
               board={board}
               solo={!!finish?.solo}
-              ready={!presenting}
+              ready={!presenting && !waitingReceipt}
               label="세계일주 최종 정산"
               reopen="정산 다시 보기"
             >
@@ -1696,9 +1798,10 @@ export default function NightMarketSession({
             locked={locked}
             onMove={send}
             presentation={presentation}
-            presenting={presenting}
+            presenting={delayActions}
             rollCentered={!!roll}
             deedCentered={Boolean(deal)}
+            travelCentered={!!flightMoves.length || !!cruiseMoves.length}
             confirmedDelta={
               settling?.id === activeCue ? settling?.delta : undefined
             }
@@ -1711,15 +1814,15 @@ export default function NightMarketSession({
         stage={stage}
         presenting={presenting}
       />
-      {!presenting && sheet === "wallet" && (
+      {!delayActions && sheet === "wallet" && (
         <WalletSheet s={s} view={view} close={close} openCity={openCity} />
       )}
-      {!presenting && sheet === "deeds" && (
-        <DetailSheet title="내 도시 증서" close={close}>
+      {!delayActions && sheet === "deeds" && (
+        <DetailSheet title="내 도시 증서" close={close} gallery>
           <TitleList s={s} view={view} openCity={openCity} />
         </DetailSheet>
       )}
-      {!presenting &&
+      {!delayActions &&
         !t.result &&
         view.phase === "transfer" &&
         t.turn === s.me &&
@@ -1783,6 +1886,182 @@ export default function NightMarketSession({
             </div>
           </DetailSheet>
         )}
+      {waitingReceipt && reward && (
+        <DetailSheet
+          key={reward.id}
+          title={reward.card ? "여행 카드" : "환승권 도착"}
+          close={dismissReward}
+          city
+        >
+          <div
+            className="nightArrivalReward"
+            data-world-reward={reward.effect}
+            data-world-reward-id={reward.id}
+          >
+            <span
+              className="nightRewardActor"
+              style={{ "--seat": slotColor(reward.actor) } as CSSProperties}
+            >
+              {unit(reward.actor)} · {party(s, reward.actor)} 님의 여행
+            </span>
+            <div className="nightRewardPrint">
+              <WorldMark kind={reward.card ? "travel_card" : "transfer"} />
+              <span>WORLD TRIP</span>
+              <strong>
+                {reward.card ??
+                  (reward.effect === "transfer-overflow"
+                    ? "환승권 보유 보너스"
+                    : "환승권 한 장")}
+              </strong>
+              <small>{nightSpaces[reward.city]?.name} 도착</small>
+            </div>
+            <div className="nightRewardEffect">
+              {reward.effect === "debit" && <small>카드 청구액</small>}
+              <strong>
+                {reward.effect === "transfer"
+                  ? "환승권 +1장"
+                  : `${reward.effect === "debit" ? "" : "+"}${won(reward.amount)}`}
+              </strong>
+              <p>
+                {reward.effect === "transfer"
+                  ? "다음 일반 턴부터 주사위 합계를 한 칸 줄이거나 늘릴 수 있어요."
+                  : reward.effect === "transfer-overflow"
+                    ? "이미 환승권이 있어 보너스를 받았어요. 보유 환승권은 그대로예요."
+                    : reward.effect === "credit"
+                      ? "여행 보너스가 지갑에 들어왔어요."
+                      : view.debt?.payer === reward.actor
+                        ? "카드 비용을 낼 현금이 부족해요. 이어서 도시 매각을 선택해 정산해요."
+                        : view.bankrupt[reward.actor]
+                          ? "카드 비용을 정산했지만 자산이 부족해 여행을 마쳤어요."
+                          : "카드 비용을 지갑에서 지불했어요."}
+              </p>
+              {reward.effect === "debit" && (
+                <small className="nightRewardPaid">
+                  실제 지불 {won(rewardDebitPaid(reward, view.history))}
+                </small>
+              )}
+            </div>
+            <button
+              type="button"
+              className="nightPrimary"
+              data-world-reward-close
+              onClick={dismissReward}
+            >
+              확인
+            </button>
+            <small className="nightRewardAuto">잠시 후 자동으로 닫혀요</small>
+          </div>
+        </DetailSheet>
+      )}
+      {liquidation && (
+        <DetailSheet title="비용 정산" close={() => {}} required city>
+          <div className="nightLiquidation" data-world-liquidation-dialog>
+            <WorldMark kind="bank" />
+            <h3>매각할 도시를 골라요</h3>
+            <p>
+              내야 할 비용 <b>{won(liquidation.amount)}</b> · 현재 현금{" "}
+              <b>{won(view.wallets[s.me])}</b>
+            </p>
+            <p>도시를 매각하면 비용을 정산해요. 자동 대출은 없어요.</p>
+            <MarketChoiceSelect
+              moves={t.moves.filter((m) => keyOf(m).startsWith("marketSell:"))}
+              action="marketSell"
+              locked={locked}
+              onMove={send}
+            />
+          </div>
+        </DetailSheet>
+      )}
+      {takeover && (
+        <DetailSheet
+          title={nightSpaces[takeover.city].name + " 인수 제안"}
+          close={() => {}}
+          required
+          city
+        >
+          <div className="nightTakeover" data-world-takeover-dialog>
+            <div className="nightTakeoverArt">
+              <CityArtwork tile={takeover.city} />
+              <strong>{nightSpaces[takeover.city].name}</strong>
+              <span>
+                {party(s, takeover.seller)} 소유 ·{" "}
+                {["토지", "저층 건물", "호텔", "랜드마크"][takeover.level]}
+              </span>
+            </div>
+            <div className="nightTakeoverQuote">
+              <p className="nightTakeoverToll">
+                통행료 {won(takeover.toll)} 지불 완료
+              </p>
+              <h3>이 도시를 내 것으로</h3>
+              <p>
+                건물은 그대로 유지해요.
+                <br />
+                인수금 전액이 {party(s, takeover.seller)} 님에게 지급돼요.
+              </p>
+              <dl>
+                <div>
+                  <dt>땅 매입비 + 누적 건설비</dt>
+                  <dd>{won(takeover.investment)}</dd>
+                </div>
+                <div>
+                  <dt>인수가 · 누적 비용의 150%</dt>
+                  <dd>{won(takeover.cost)}</dd>
+                </div>
+                <div>
+                  <dt>현재 현금</dt>
+                  <dd>{won(view.wallets[s.me])}</dd>
+                </div>
+                <div>
+                  <dt>인수 후 현금</dt>
+                  <dd>
+                    {takeover.balance >= 0
+                      ? won(takeover.balance)
+                      : "현금 부족"}
+                  </dd>
+                </div>
+              </dl>
+              {takeover.balance < 0 && (
+                <p className="nightTakeoverShort" role="note">
+                  {won(-takeover.balance)}이 부족해요. 인수를 위한 자동 대출이나
+                  도시 매각은 하지 않아요.
+                </p>
+              )}
+            </div>
+            <div className="nightTakeoverActions">
+              {t.moves
+                .filter((m) => keyOf(m) === "marketSkip")
+                .map((m) => (
+                  <button
+                    key={m.key}
+                    className="nightSecondary"
+                    type="button"
+                    data-market-choice="marketSkip"
+                    disabled={locked}
+                    onClick={() => send(m.key)}
+                  >
+                    인수하지 않고 지나가기
+                  </button>
+                ))}
+              <button
+                className="nightPrimary"
+                type="button"
+                data-market-choice="marketTakeover"
+                disabled={
+                  locked || !t.moves.some((m) => keyOf(m) === "marketTakeover")
+                }
+                onClick={() => {
+                  const action = t.moves.find(
+                    (m) => keyOf(m) === "marketTakeover",
+                  );
+                  if (action) send(action.key);
+                }}
+              >
+                인수 · {won(takeover.cost)}
+              </button>
+            </div>
+          </div>
+        </DetailSheet>
+      )}
       {showDeal && deal && (
         <DetailSheet
           key={deal.id}
@@ -1804,7 +2083,7 @@ export default function NightMarketSession({
           />
         </DetailSheet>
       )}
-      {!presenting && detail?.kind === "city" && (
+      {!delayActions && detail?.kind === "city" && (
         <DetailSheet
           key={detail.id}
           city

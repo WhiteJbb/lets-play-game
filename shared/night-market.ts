@@ -25,6 +25,7 @@ export type NightPhase =
   | "roll"
   | "transfer"
   | "purchase"
+  | "takeover"
   | "build"
   | "cruise"
   | "auction-select"
@@ -45,6 +46,7 @@ export type NightHistory = {
   kind:
     | "move"
     | "purchase"
+    | "takeover"
     | "build"
     | "rent"
     | "airport"
@@ -62,6 +64,15 @@ export type NightHistory = {
   level?: number;
   text: string;
   notes?: number[];
+};
+/** One authoritative receipt per special landing (not an action to claim). */
+export type NightArrivalReward = {
+  id: number;
+  actor: number;
+  city: number;
+  card?: string;
+  effect: "credit" | "debit" | "transfer" | "transfer-overflow";
+  amount: number;
 };
 export type NightMarketView = {
   version: 2;
@@ -82,6 +93,7 @@ export type NightMarketView = {
   dice?: [number, number];
   landed?: number;
   movement?: NightMovement;
+  arrivalReward?: NightArrivalReward;
   auction?: {
     city: number;
     visitor: number;
@@ -90,6 +102,15 @@ export type NightMarketView = {
     ownBid?: number;
   };
   debt?: { payer: number; payee?: number; amount: number };
+  takeover?: {
+    city: number;
+    seller: number;
+    level: NightTitle["level"];
+    toll: number;
+    investment: number;
+    cost: number;
+    balance: number;
+  };
   construction?: {
     city: number;
     level: number;
@@ -639,6 +660,12 @@ export const nightRules = {
     rentBonus: 150000,
   },
   actions: {
+    takeover: {
+      investmentPercent: 150,
+      requiresPaidToll: true,
+      preservesBuilding: true,
+      allowsDebt: false,
+    },
     firstPurchase: {
       level: 0,
       includedBuilding: false,

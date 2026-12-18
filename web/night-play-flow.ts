@@ -19,6 +19,7 @@ export function paymentReason(row: Pick<NightHistory, "kind" | "city">) {
     case "rent": return city ? city + " 통행료" : "도시 통행료";
     case "airport": return "출발 공항 보너스";
     case "expo": return "국제 박람회 지원금";
+    case "takeover": return city ? city + " 인수 대금" : "도시 인수 대금";
     case "purchase": return city ? city + " 토지 매입" : "토지 매입";
     case "build": return city ? city + " 건설비" : "건설비";
     case "sale": return city ? city + " 매각 대금" : "도시 매각 대금";
@@ -76,6 +77,9 @@ export function nightTurnPrompt(
     case "build":
       return { title: mine ? place + " 건설" : place + " 건설 결정 중",
         hint: mine ? "지금 건설하면 이 도시에 도착한 상대에게 더 높은 통행료를 받아요." : "자기 도시에 다시 도착해서 건물을 지을 수 있어요." };
+    case "takeover":
+      return { title: mine ? place + " 인수할까요?" : place + " 인수 결정 중",
+        hint: "통행료는 이미 지급했어요. 인수는 별도 비용이며, 넘겨도 추가 지출은 없어요." };
     case "transfer":
       return { title: mine ? "환승권을 쓸까요?" : "환승권 사용을 고르는 중",
         hint: dice === null ? "환승권 1장으로 주사위 이동을 한 칸 앞이나 뒤로 바꿔요." : "주사위 합은 " + dice + ". 환승권을 쓰면 " + (dice - 1) + "칸 또는 " + (dice + 1) + "칸 이동해요." };
