@@ -1,3 +1,4 @@
+import { containDialogTab } from "./dialog-keyboard.ts";
 import {
   useEffect,
   useId,
@@ -59,6 +60,7 @@ export function RankModal({
   }, []);
   return (
     <dialog
+      onKeyDown={containDialogTab}
       ref={ref}
       className={"shellSheet rankSheet " + extraClass}
       aria-labelledby={name}

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { Crosshair, ListOrdered, TriangleAlert, X } from "lucide-react";
 import type { RuleBook } from "./rulebook-content.ts";
@@ -171,6 +171,7 @@ export function RulebookReader({
   sections: readonly Section[];
   children: ReactNode;
 }) {
+  const [chapter, setChapter] = useState("overview");
   const dialog = useRef<HTMLDialogElement>(null);
   const closer = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLElement>(null);
@@ -188,6 +189,7 @@ export function RulebookReader({
   }, []);
 
   function jump(section: string) {
+    setChapter(section);
     pendingJump.current?.disconnect();
     pendingJump.current = null;
     const pane = body.current;
@@ -273,6 +275,7 @@ export function RulebookReader({
                 key={section}
                 type="button"
                 data-chapter={section}
+                aria-current={chapter === section ? "location" : undefined}
                 aria-controls={bodyId}
                 onClick={() => jump(section)}
               >

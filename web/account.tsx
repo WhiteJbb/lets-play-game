@@ -1,3 +1,4 @@
+import { containDialogTab } from "./dialog-keyboard.ts";
 import { useEffect, useRef, useState } from "react";
 import { LogOut, X } from "lucide-react";
 import RankAccount from "./rank-profile.tsx";
@@ -22,13 +23,16 @@ export function AccountDialog({
   const form = useRef<HTMLFormElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    dialog.current?.showModal();
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
   }, []);
   const { data, error, busy, checking, update, clearError, refresh } = account;
   const profile = data?.profile;
   const showRegister = register && data?.registrationOpen;
   return (
     <dialog
+      onKeyDown={containDialogTab}
       ref={dialog}
       className={
         "accountDialog shellSheet" + (profile ? " accountRankDialog" : "")

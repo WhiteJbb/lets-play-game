@@ -1,4 +1,5 @@
 import type { MouseEventHandler } from "react";
+import { ConfirmAction } from "./confirm-action.tsx";
 import { Brand } from "./brand.tsx";
 import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import {
@@ -69,6 +70,11 @@ export function Room({
   focusOnMount,
 }: RoomViewProps) {
   const { table: t, me, players, game } = s;
+  const [confirmation, setConfirmation] = useState<"cancel" | "leave">();
+  // A remote finish/cancel must not leave a stale destructive question open.
+  useEffect(() => {
+    setConfirmation(undefined);
+  }, [s.code, s.boardVersion, !!t?.result]);
   const legacyMarket = game === "world-trip" && !!t?.market && !t.nightMarket;
   const board = useId();
   const sound = useTableSound();
@@ -235,8 +241,8 @@ export function Room({
     </button>
   ) : undefined;
   const cancel = () => {
-    if (!active || confirm("지금 판을 끝내고 모두 대기실로 돌아갈까요?"))
-      send({ kind: "cancel" });
+    if (active) setConfirmation("cancel");
+    else send({ kind: "cancel" });
   };
   const rankAllowed = canStartRanked(s.rank, players);
   const rankedFinish = !!t?.result && s.rank?.mode === "ranked";
@@ -250,10 +256,8 @@ export function Room({
     send({ kind: "start" });
   };
   const leave = () => {
-    if (!active || confirm(players[me]?.finished
-      ? "이번 판에서 할 일이 모두 끝났어요. 지금 나가도 남은 참가자는 계속 플레이해요. 나갈까요?"
-      : "나가면 모두의 현재 판이 종료돼요. 나갈까요?"))
-      send({ kind: "leave" });
+    if (active) setConfirmation("leave");
+    else send({ kind: "leave" });
   };
   const waitingReady = rankAllowed;
   const targetOfResult = s.rankResult?.rival?.username;
@@ -275,7 +279,8 @@ export function Room({
       onStart={start}
     />
   ) : undefined;
-  const campaignRankContent = t?.result &&
+  const campaignRankContent =
+    t?.result &&
     (t.nightMarket || t.journeyCity) &&
     (s.rankResult || s.rank?.settling || rankedFinish) ? (
       <RankCampaignFinish
@@ -441,7 +446,10 @@ export function Room({
         </div>
       )}
       {t?.result && players.some((p) => p.departed) && (
-        <div className="warn">먼저 나간 참가자도 이번 판 결과에 포함돼요. 다음 판은 대기실에서 남은 인원으로 시작해 주세요.</div>
+        <div className="warn">
+          먼저 나간 참가자도 이번 판 결과에 포함돼요. 다음 판은 대기실에서 남은
+          인원으로 시작해 주세요.
+        </div>
       )}
       {s.notice && <div className="warn">{s.notice}</div>}
       <main
@@ -531,6 +539,30 @@ export function Room({
           />
         )}
       </main>
+      {confirmation && (
+        <ConfirmAction
+          heading={
+            confirmation === "cancel"
+              ? "이번 판을 끝낼까요?"
+              : "테이블에서 나갈까요?"
+          }
+          detail={
+            confirmation === "cancel"
+              ? "현재 판을 끝내고 모두 대기실로 돌아가요."
+              : players[me]?.finished
+                ? "내 플레이는 끝났어요. 지금 나가도 남은 참가자는 계속 플레이해요."
+                : "지금 나가면 모두의 현재 판이 종료돼요."
+          }
+          action={confirmation === "cancel" ? "판 끝내기" : "나가기"}
+          busy={locked}
+          close={() => setConfirmation(undefined)}
+          accept={() => {
+            if (locked) return;
+            send({ kind: confirmation });
+            setConfirmation(undefined);
+          }}
+        />
+      )}
       {canReadRival && s.rank && rival && (
         <Suspense
           fallback={

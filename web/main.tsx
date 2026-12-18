@@ -601,14 +601,16 @@ function App() {
               setAccountOpen(false);
               account.clearError();
               requestAnimationFrame(() => {
-                if (!document.querySelector("dialog[open]")) {
-                  const target = accountOpener.current;
-                  accountOpener.current = undefined;
-                  (target?.isConnected
-                    ? target
-                    : accountTrigger.current
-                  )?.focus({ preventScroll: true });
-                }
+                const opener = accountOpener.current;
+                accountOpener.current = undefined;
+                const target = opener?.isConnected
+                  ? opener
+                  : accountTrigger.current;
+                // A result sheet can still be modal beneath the account sheet.
+                // Restore its title button, but never focus behind another modal.
+                const modals = [...document.querySelectorAll("dialog[open]")];
+                if (target && modals.every((modal) => modal.contains(target)))
+                  target.focus({ preventScroll: true });
               });
             }}
           />

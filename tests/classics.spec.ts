@@ -55,8 +55,11 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
   const choose = async (id: string) => chooseWaitingGame(a, id);
   const start = async () => btn(a, "게임 시작").click();
   const stop = async () => {
-    a.once("dialog", (dialog) => dialog.accept());
     await btn(a, "현재 판 중단하기").click();
+    await a
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "판 끝내기", exact: true })
+      .click();
   };
   try {
     const b = await join("망고");

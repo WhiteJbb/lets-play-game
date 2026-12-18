@@ -278,8 +278,11 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
       "playing",
     ]);
     // A started but abandoned hand does not become a recorded match.
-    host.once("dialog", (confirm) => void confirm.accept());
     await button(host, "현재 판 중단하기").click();
+    await host
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "판 끝내기", exact: true })
+      .click();
     await expect(stage(host)).toHaveAttribute("data-phase", "waiting");
     expect((await record(host))?.recent).toHaveLength(4);
     expect((await record(guest))?.recent).toHaveLength(4);

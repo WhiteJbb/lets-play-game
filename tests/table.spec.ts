@@ -99,8 +99,11 @@ test("invite, refresh on a phone, complete 12 rounds, rematch and navigate every
   ] as const) {
     if (await a.locator(".winner").count()) await btn(a, "대기실로").click();
     else {
-      a.once("dialog", (d) => d.accept());
       await btn(a, "현재 판 중단하기").click();
+      await a
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "판 끝내기", exact: true })
+        .click();
     }
     await chooseWaitingGame(a, id);
     await expect(b.locator(".roomTitle h1")).toHaveText(catalog[id].name);

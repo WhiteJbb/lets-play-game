@@ -72,8 +72,11 @@ test("native fullscreen in a multiplayer game: rules, turns, browser exit and re
 
   await button(host, "전체 화면").click();
   await mode(host, "native");
-  host.once("dialog", (dialog) => dialog.accept());
   await button(host, "현재 판 중단하기").click();
+  await host
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "판 끝내기", exact: true })
+    .click();
   await expect(button(host, "게임 시작")).toBeVisible();
   await mode(host, "normal");
   await expect.poll(() => isNative(host)).toBe(false);

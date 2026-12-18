@@ -126,8 +126,11 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
       .screenshot({ path: info.outputPath("domino-rail-390.png") });
 
     const switchGame = async (id: string) => {
-      a.once("dialog", (dialog) => dialog.accept());
       await by(a, "현재 판 중단하기").click();
+      await a
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "판 끝내기", exact: true })
+        .click();
       await chooseWaitingGame(a, id);
       await by(a, "게임 시작").click();
     };
@@ -255,8 +258,11 @@ test("craft: server-verified captures, clear facing kings, and legal Yut route p
     await by(a, "게임 시작").click();
   };
   const finish = async () => {
-    a.once("dialog", (d) => d.accept());
     await by(a, "현재 판 중단하기").click();
+    await a
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "판 끝내기", exact: true })
+      .click();
   };
   try {
     expect(

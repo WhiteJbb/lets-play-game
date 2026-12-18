@@ -1,3 +1,4 @@
+import { containDialogTab } from "./dialog-keyboard.ts";
 import { Flag, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -120,6 +121,7 @@ export function OutcomeDialog({
         {reopen ?? "결과 자세히 보기"}
       </button>
       <dialog
+        onKeyDown={containDialogTab}
         className="outcomeDialog"
         ref={dialog}
         aria-label={label}

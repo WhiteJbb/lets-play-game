@@ -379,6 +379,10 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await expect(other.locator(".rankRpMove")).toContainText("1,453 RP");
     await expect(other.locator(".rankRpMove")).not.toContainText("1,110");
 
+    if (process.env.RANK_STILLS === "1") {
+      await page.screenshot({ path: info.outputPath("result-host-1440.png") });
+      await other.screenshot({ path: info.outputPath("result-peer-1440.png") });
+    }
     // Title and standings are read from post-settlement endpoints, not the demo data.
     await named(page, "칭호 장착").click();
     const account = page.getByRole("dialog", { name: "내 전적" });
@@ -391,8 +395,16 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await expect(
       account.getByRole("list", { name: "친구 순위" }),
     ).toContainText("1,408 RP");
+    if (process.env.RANK_STILLS === "1")
+      await page.screenshot({
+        path: info.outputPath("nested-account-1440.png"),
+      });
     await page.keyboard.press("Escape");
     await expect(named(page, "칭호 장착")).toBeFocused();
+    if (process.env.RANK_STILLS === "1")
+      await page.screenshot({
+        path: info.outputPath("nested-focus-return-1440.png"),
+      });
     if (process.env.RANK_STILLS === "1")
       await gain
         .screenshot({
@@ -403,6 +415,9 @@ test("actual six-seat One Card settles a private promotion, flips friend history
 
     const oldId = sockets[2].view?.rank?.matchId;
     await page.reload({ waitUntil: "domcontentloaded" });
+    // A seen result must not reopen/replay automatically in the same session.
+    await expect(page.locator(".outcomeDialog[open]")).toHaveCount(0);
+    await named(page, "결과 자세히 보기").click();
     await expect(gain).toHaveAttribute("data-rank-reveal", "final");
     await expect(gain).toContainText("1,408 RP");
     // Existing host ownership transfers on disconnect. Resuming stays in the

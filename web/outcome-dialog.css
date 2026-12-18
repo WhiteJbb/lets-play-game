@@ -1,4 +1,5 @@
-.roomStage :is(.outcomeDialog, .journeyVault[data-final-outcome]) {
+.roomStage .outcomeDialog,
+.roomStage .journeyVault[data-final-outcome] {
   --result-paper: #192720;
   --result-trim: #7e8a70;
   --result-rule: #9aa18c42;
@@ -13,7 +14,8 @@
     0 18px 62px #060e0ad9,
     0 0 0 5px #c9ae8426;
 }
-.roomStage :is(.outcomeDialog, .journeyVault[data-final-outcome])::backdrop {
+.roomStage .outcomeDialog::backdrop,
+.roomStage .journeyVault[data-final-outcome]::backdrop {
   background: #0c1711b8;
 }
 .roomStage .outcomeDialog {
@@ -158,4 +160,94 @@
   button.finishPrimary {
   background: #e5d1a1;
   color: #1f2b20;
+}
+
+/* The finished hand becomes a single score slip, distinct from the green table. */
+.roomStage .outcomeDialog {
+  --result-paper: #f0f3ed;
+  --result-ink: #203c30;
+  --result-dim: #506357;
+  --result-accent: #285740;
+  --result-rule: #cbd5c8;
+  width: min(720px, calc(100vw - 32px));
+  background: var(--result-paper);
+  border: 0;
+  border-radius: 3px;
+  box-shadow: 0 26px 90px #020c0999;
+  color-scheme: light;
+}
+.roomStage .outcomeDialog[data-outcome="loss"] {
+  --result-accent: #854735;
+}
+.roomStage .outcomeDialog[data-outcome="draw"] {
+  --result-accent: #3a5d69;
+}
+.roomStage .outcomeDialog .outcomeFrame {
+  padding: 24px 34px 30px;
+}
+.roomStage .outcomeDialog .outcomeChrome {
+  padding-bottom: 12px;
+  border-bottom: 2px solid #254733;
+}
+.roomStage .outcomeDialog .outcomeChrome > span {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #506357;
+}
+.roomStage .outcomeDialog .outcomeChrome button {
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #274b38;
+}
+.roomStage .outcomeDialog .outcomeChrome button:hover {
+  background: #dce5d7;
+}
+.roomStage .outcomeDialog :focus-visible {
+  outline: 2px solid #356d51;
+  outline-offset: 3px;
+}
+.roomStage .outcomeDialog .nightSettlement h2 {
+  font-family: var(--type-print, serif);
+}
+.roomStage
+  .outcomeDialog
+  :is(.rankFinishReceipt, .rankReplay, .rankCampaignFinish) {
+  --rank-ink: #203c30;
+  --rank-muted: #506357;
+  --rank-gold: #785c22;
+  --rank-mint: #285c43;
+  --rank-warm: #894630;
+  --rank-surface: transparent;
+  --rank-inset: #dfe7da;
+  --rank-line: #cbd5c8;
+}
+.roomStage .outcomeDialog .rankFinishReceipt {
+  border: 0;
+  border-radius: 0;
+  border-block: 1px solid var(--result-rule);
+  padding: 17px 0;
+  background: transparent;
+}
+.roomStage .outcomeDialog .rankOutcomeAwards article {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+}
+.roomStage .outcomeDialog .rankSecondary {
+  color: var(--result-ink);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.roomStage .outcomeDialog .rankPrimary {
+  background: #274c38;
+  border-color: #274c38;
+  color: #f4f5ef;
+}
+@media (max-width: 560px) {
+  .roomStage .outcomeDialog .outcomeFrame {
+    padding: 16px 20px 22px;
+  }
 }

@@ -175,3 +175,45 @@
     gap: 10px;
   }
 }
+
+/* Member record: the same quiet cloth cover, not nested dashboard cards. */
+dialog.accountDialog.shellSheet[open] {
+  background: #20382f;
+  border: 0;
+  border-radius: 4px;
+  padding: 25px 30px;
+  box-shadow: 0 26px 90px #020c0999;
+}
+.accountDialog .accountHead {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #53695b;
+}
+.accountDialog .accountHead h2 {
+  font-size: 32px;
+}
+.accountDialog .accountHead p {
+  margin-top: 7px;
+  font-size: 14px;
+}
+.accountDialog .rankTabs button {
+  min-height: 44px;
+  font-size: 15px;
+}
+.accountDialog :is(.rankLevel, .rankGameBadge, .rankEmpty) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 0;
+  box-shadow: none;
+}
+.accountDialog .rankFacts > div {
+  border: 0;
+  background: transparent;
+  padding: 9px 0;
+}
+@media (max-width: 560px) {
+  dialog.accountDialog.shellSheet[open] {
+    padding: 18px;
+  }
+}
