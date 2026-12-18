@@ -232,7 +232,46 @@ const dilemmas: readonly JourneyEvent[] = [
     option("walk","함께 소리 산책 · 추억 2",{memory:2}),
   ],{segments:[6,7]}),
 ];
-export const JOURNEY_EVENTS: readonly JourneyEvent[] = [...JOURNEY_TEST_EVENTS,...stories,...dilemmas];
+// Original everyday milestones; available to both career routes in each district.
+// Each district adds the same bounded +220/-180 cash exposure, not a career buff.
+export const JOURNEY_LIFE_MOMENTS: readonly JourneyEvent[] = [
+  ...district(1, [
+    ["life-first-project", "첫 프로젝트 마무리", "함께 끝낸 첫 일의 성과금을 받고 배운 것을 정리했어요.", {cash:220,skill:1,memory:2}],
+    ["life-moving-boxes", "첫 이삿짐", "내 방에 필요한 물건을 사고 친구들과 밤새 정리했어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-first-weekend", "첫 주말은 내 시간", "바빴던 한 주 끝에 온전히 쉴 하루가 생겼어요.", [option("rest","집에서 요리하기 · 추억 2",{memory:2}), option("class","하루 수업 · 120 내고 역량 2, 추억 1",{cash:-120,skill:2,memory:1})]),
+  ]),
+  ...district(2, [
+    ["life-team-award", "팀의 작은 수상", "동료들과 함께 만든 결과물이 동네 공모전에서 선정됐어요.", {cash:220,skill:1,memory:2}],
+    ["life-lost-bag", "돌아온 여행 가방", "멀리 잘못 간 가방을 찾아 배송료를 내고 짐 목록을 만들었어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-old-friend", "오래된 친구의 초대", "오랜만에 만난 친구가 함께 새 취미를 시작하자고 해요.", [option("walk","동네 산책 · 추억 3",{memory:3}),option("start","작은 도구 구입 · 150 내고 역량 3",{cash:-150,skill:3})]),
+  ]),
+  ...district(3, [
+    ["life-memory-sale", "추억 장터", "안 쓰는 물건에 얽힌 이야기를 적어 작은 장터를 열었어요.", {cash:220,skill:1,memory:2}],
+    ["life-anniversary", "소중한 날의 식탁", "가까운 사람들을 초대해 손수 차린 저녁을 함께 먹었어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-photo-day", "오늘을 남기는 방법", "지금 모습을 훗날 다시 볼 수 있게 남기려고 해요.", [option("letter","미래의 나에게 편지 · 추억 2, 역량 1",{memory:2,skill:1}),option("photo","기념 촬영 · 160 내고 추억 5",{cash:-160,memory:5})]),
+  ]),
+  ...district(4, [
+    ["life-mentoring", "처음 맡은 멘토", "새로 온 이웃에게 생활 요령을 알려주고 활동비를 받았어요.", {cash:220,skill:1,memory:2}],
+    ["life-home-feast", "모두의 집들이", "친구들이 각자 한 접시씩 가져와 늦게까지 이야기를 나눴어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-holiday", "휴일의 두 가지 계획", "반나절을 비워 오랜 계획 하나를 실행해요.", [option("garden","함께 텃밭 가꾸기 · 역량 2, 추억 2",{skill:2,memory:2}),option("outing","교외 나들이 · 200 내고 추억 6",{cash:-200,memory:6})]),
+  ]),
+  ...district(5, [
+    ["life-return-client", "다시 찾아온 손님", "전에 도와준 사람이 다시 일을 맡기며 고마움을 전했어요.", {cash:220,skill:1,memory:2}],
+    ["life-office-move", "책상 자리 바꾸기", "낡은 작업 환경을 정리하고 새 배치를 직접 완성했어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-reunion", "작은 동창 모임", "누가 더 성공했는지 대신 올해 재미있었던 일을 나누기로 했어요.", [option("host","진행 맡기 · 역량 1, 추억 3",{skill:1,memory:3}),option("gift","기념품 준비 · 140 내고 추억 5, 역량 1",{cash:-140,memory:5,skill:1})]),
+  ]),
+  ...district(6, [
+    ["life-archive-fee", "오래 모은 기록", "수년간 남긴 생활 기록이 지역 전시 자료로 채택됐어요.", {cash:220,skill:1,memory:2}],
+    ["life-weather-change", "갑자기 바뀐 날씨", "여행 일정을 바꾸며 추가 비용을 냈지만 새로운 길을 발견했어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-long-break", "긴 휴식의 계획", "지금 시간을 쓸지 다음 여행을 위해 준비할지 골라요.", [option("prepare","여행 지도 만들기 · 역량 3, 추억 1",{skill:3,memory:1}),option("depart","짧은 여행 · 240 내고 추억 7",{cash:-240,memory:7})]),
+  ]),
+  ...district(7, [
+    ["life-last-lecture", "경험을 나누는 시간", "그동안 배운 일을 다음 세대에 전하며 강의료를 받았어요.", {cash:220,skill:1,memory:2}],
+    ["life-time-capsule", "미래로 보내는 상자", "기억할 물건을 모아 작은 상자를 만들고 기념일을 정했어요.", {cash:-180,skill:1,memory:2}],
+    choose("life-last-postcard", "마지막 엽서", "등대를 앞두고 고마운 사람들에게 연락하고 싶어졌어요.", [option("write","손편지 쓰기 · 추억 4, 역량 1",{memory:4,skill:1}),option("visit","직접 찾아가기 · 200 내고 추억 7, 역량 1",{cash:-200,memory:7,skill:1})]),
+  ]),
+];
+export const JOURNEY_EVENTS: readonly JourneyEvent[] = [...JOURNEY_TEST_EVENTS,...stories,...dilemmas,...JOURNEY_LIFE_MOMENTS];
 
 export function journeyContent(version: "starter-v1" | "city-v1" = "city-v1") {
   return version==="starter-v1"

@@ -13,6 +13,7 @@ import {
   type JourneyMovement,
   type JourneyPassenger,
   type JourneyPending,
+  type JourneyReceipt,
 } from "../shared/journey-city.ts";
 import {
   JOURNEY_EVENTS,
@@ -62,6 +63,7 @@ const n = (value: number) => format.format(value);
 export class JourneyCity extends Game {
   readonly players: Player[];
   private turnId = 1;
+  private receipts: JourneyReceipt[] = [];
   private serial = 0;
   private pending?: Pending;
   private movement?: JourneyMovement;
@@ -783,6 +785,90 @@ export class JourneyCity extends Game {
       .map(({ title, cell }) => ({ title, cell }));
     this.endTurn();
   }
+  override act(me: number, key: string) {
+    const p = this.players[me];
+    if (!p) return false;
+    const before = {
+      cash: p.cash,
+      debt: p.debt,
+      skill: p.skill,
+      memory: p.memory,
+      balances: this.players.map((p) => p.cash),
+      cards: new Map(p.cards.map((c) => [c.id, c.status])),
+      cues: new Set(this.movement?.cues.map((c) => c.id)),
+      salary: p.salary,
+    };
+    const decision = this.pending;
+    const option = decision?.options.find((o) => o.key === key);
+    if (!super.act(me, key)) return false;
+    const lines: string[] = [];
+    const newCues =
+      this.movement?.actor === me
+        ? this.movement.cues.filter((c) => !before.cues.has(c.id))
+        : [];
+    const pay = newCues
+      .filter((c) => c.kind === "salary")
+      .reduce((sum, c) => sum + (c.amount ?? 0), 0);
+    if (pay) lines.push(`급여 입금 +${n(pay)}만 원`);
+    for (const cue of newCues.filter((c) => c.kind === "board"))
+      lines.push(
+        cue.passenger?.role === "spouse"
+          ? "결혼 · 배우자가 함께 탔어요"
+          : "새 가족 · 아이가 함께 탔어요",
+      );
+    const changed = p.cards.filter(
+      (c) =>
+        c.zone !== "hand" &&
+        c.status !== "active" &&
+        before.cards.get(c.id) !== c.status,
+    );
+    for (const c of changed) {
+      if (["첫 월급", "결혼", "아기가 태어났어요", "쌍둥이"].includes(c.title))
+        continue;
+      lines.push(
+        (c.kind === "event" ? c.description : c.title) +
+          (c.choice ? " · " + c.choice : ""),
+      );
+    }
+    const held = p.cards.some(
+      (c) => c.zone === "hand" && !before.cards.has(c.id),
+    );
+    if (held) lines.push("새 손패 1장 · 내용은 본인의 카드에서 확인");
+    for (const other of this.players) {
+      const amount = other.cash - before.balances[other.seat];
+      if (other.seat !== me && amount)
+        lines.push(
+          `${this.names[other.seat]} 님 현금 ${amount > 0 ? "+" : ""}${n(amount)}만 원`,
+        );
+    }
+    if (p.salary !== before.salary) lines.push(`다음 급여 ${n(p.salary)}만 원`);
+    // Report the applied income/expense, not borrowed cash as a windfall.
+    // Only the public transaction amount is emitted; debt remains private.
+    const cash = p.cash - before.cash - (p.debt - before.debt),
+      skill = p.skill - before.skill,
+      memory = p.memory - before.memory;
+    if (cash || skill || memory || lines.length) {
+      if (!lines.length && option) lines.push(option.label);
+      this.receipts.push({
+        id: this.cue.index,
+        actor: me,
+        movementId: key === "journeyRoll" ? this.movement?.id : undefined,
+        title: newCues.some((c) => c.passenger?.role === "spouse")
+          ? "함께 달리는 여정"
+          : newCues.some((c) => c.kind === "board")
+            ? "가족이 늘었어요"
+            : (changed.at(-1)?.title ??
+              (held ? "새로운 기회" : (decision?.title ?? "이번 여정"))),
+        lines: [...new Set(lines)],
+        cash,
+        skill,
+        memory,
+        cell: p.position,
+      });
+      this.receipts = this.receipts.slice(-24);
+    }
+    return true;
+  }
   private optionBlocked(p: Player, pending: Pending, option: Option) {
     return pending.kind === "home" && option.cash !== undefined
       ? -option.cash > p.cash
@@ -813,6 +899,7 @@ export class JourneyCity extends Game {
     const acting = this.turn === me && !this.result;
     const view: JourneyCityView = {
       version: 2,
+      receipts: structuredClone(this.receipts),
       shop: this.shop ? { ...this.shop } : undefined,
       debt: own?.debt,
       players: this.players.map((p) => {

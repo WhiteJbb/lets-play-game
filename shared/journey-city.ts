@@ -322,8 +322,21 @@ export type JourneyMovement = {
     passenger?: JourneyPassenger;
   }[];
 };
+/** Public, already-applied outcomes only. Never includes held card identities or debt. */
+export type JourneyReceipt = {
+  id: number;
+  actor: number;
+  movementId?: number;
+  title: string;
+  lines: string[];
+  cash: number;
+  skill: number;
+  memory: number;
+  cell: string;
+};
 export type JourneyCityView = {
   version: 2;
+  receipts?: JourneyReceipt[];
   players: JourneyCityPlayer[];
   cards: JourneyCityCard[];
   debt?: number;

@@ -173,8 +173,7 @@ export function useJourneyPresentation(
   useLayoutEffect(() => {
     if (id === undefined || !stage) return;
     if (stage === "moving") {
-      // There is no car to animate in 2D. Finish only after the visible wheel.
-      if (available === false) complete(id);
+      // Both WebGL and the accessible fallback acknowledge their last tile.
       return;
     }
     let timer: number | undefined;

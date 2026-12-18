@@ -1,0 +1,70 @@
+import { useCallback, useEffect, useState } from "react";
+import type { JourneyCityView } from "../shared/journey-city.ts";
+import { useJourneyPresentation } from "./journey-presentation.ts";
+
+export type JourneyPlayback = {
+  latest: JourneyCityView;
+  queue: JourneyCityView[];
+};
+/** Never replace an in-flight car with a faster peer's next roll. Same-ID choice
+ * updates extend that snapshot without replaying its road. First mount is settled. */
+export function enqueueJourney(
+  state: JourneyPlayback,
+  incoming: JourneyCityView,
+  skip: boolean,
+): JourneyPlayback {
+  if (skip)
+    return state.latest === incoming && !state.queue.length
+      ? state
+      : { latest: incoming, queue: [] };
+  if (state.latest === incoming) return state;
+  const old = state.latest.movement?.id ?? -1;
+  const id = incoming.movement?.id ?? -1;
+  if (id < old) return state;
+  const queue =
+    id > old
+      ? [...state.queue, incoming]
+      : state.queue.map((v) => (v.movement?.id === id ? incoming : v));
+  return { latest: incoming, queue };
+}
+export function useJourneyPlayback(
+  incoming: JourneyCityView,
+  skip: boolean,
+  ready?: boolean,
+) {
+  const [hidden, setHidden] = useState(() => document.hidden);
+  const [reduced, setReduced] = useState(
+    () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    const visibility = () => setHidden(document.hidden);
+    const preference = () => setReduced(mq.matches);
+    document.addEventListener("visibilitychange", visibility);
+    mq.addEventListener("change", preference);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      mq.removeEventListener("change", preference);
+    };
+  }, []);
+  const snap = skip || hidden || reduced;
+  const [state, setState] = useState<JourneyPlayback>(() => ({
+    latest: incoming,
+    queue: [],
+  }));
+  const next = enqueueJourney(state, incoming, snap);
+  if (next !== state) setState(next);
+  const view = next.queue[0] ?? next.latest;
+  const motion = useJourneyPresentation(view.movement, snap, ready);
+  const complete = useCallback(
+    (id: number) => {
+      motion.complete(id);
+      setState((current) => ({
+        ...current,
+        queue: current.queue.filter((v) => (v.movement?.id ?? -1) > id),
+      }));
+    },
+    [motion.complete],
+  );
+  return { view, presentation: motion.presentation, complete };
+}

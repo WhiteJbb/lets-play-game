@@ -15,7 +15,7 @@ test("Journey content supports the exact starter and the expanded season without
   );
   assert.deepEqual(
     [city.jobs.length, city.homes.length, city.events.length],
-    [20, 12, 102],
+    [20, 12, 123],
   );
   for (const key of ["jobs", "homes", "events"] as const) {
     const ids = new Set(city[key].map((x) => x.id));

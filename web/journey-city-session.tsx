@@ -26,10 +26,9 @@ import { JOURNEY_SEAT_COLORS } from "../shared/journey-city-spatial.ts";
 import { JourneyCity } from "./journey-city.tsx";
 import { JourneyDecisionCards } from "./journey-decision-cards.tsx";
 import { JourneyDecisionDialog } from "./journey-decision-dialog.tsx";
-import {
-  JOURNEY_SPIN_MS,
-  useJourneyPresentation,
-} from "./journey-presentation.ts";
+import { JOURNEY_SPIN_MS } from "./journey-presentation.ts";
+import { useJourneyPlayback } from "./journey-playback.ts";
+import { JourneyNotice, useJourneyNotices } from "./journey-notices.tsx";
 import { JourneySpinner } from "./journey-spinner.tsx";
 import { JourneyVault } from "./journey-vault.tsx";
 import "./journey-city-session.css";
@@ -81,7 +80,7 @@ function useNewCard(
 export default function JourneyCitySession({
   s,
   t,
-  view,
+  view: incoming,
   locked,
   silent,
   move,
@@ -108,6 +107,7 @@ export default function JourneyCitySession({
   const [portraits, setPortraits] = useState<Record<string, string | null>>({});
   const photoJobs = useRef(new Map<string, Promise<string | undefined>>());
   const [movesFast, setMovesFast] = useState(false);
+  const [effectsBusy, setEffectsBusy] = useState(false);
   const [mapReady, setMapReady] = useState<boolean>();
   const [skippedMove, setSkippedMove] = useState<number>();
   const [hiddenPrompt, setHiddenPrompt] = useState<string>();
@@ -121,13 +121,14 @@ export default function JourneyCitySession({
   const match = outcomeKey(s);
   const labelId = useId();
   const commandId = useId();
-  const motion = view.movement;
-  const skipMotion = movesFast || (!!motion && skippedMove === motion.id);
-  const { presentation, complete } = useJourneyPresentation(
-    motion,
+  const skipMotion =
+    movesFast || (!!incoming.movement && skippedMove === incoming.movement.id);
+  const { view, presentation, complete } = useJourneyPlayback(
+    incoming,
     silent || skipMotion,
     mapReady,
   );
+  const motion = view.movement;
   const shown = useRef(view);
   useEffect(() => {
     if (!presentation) shown.current = view;
@@ -140,7 +141,7 @@ export default function JourneyCitySession({
   const activeSeat = presentation?.actor ?? t.turn;
   const current = revealed.players.find((p) => p.seat === activeSeat);
   const my = revealed.players.find((p) => p.seat === s.me);
-  const actionLocked = locked || !!presentation;
+  const actionLocked = locked || !!presentation || effectsBusy;
   const photoSeat =
     vault === "passengers"
       ? passengerSeat
@@ -224,7 +225,11 @@ export default function JourneyCitySession({
   const shortStop = !!motion && actualSteps < motion.roll;
   const destination = motion?.path.at(-1);
   const focusAfterMove = useRef(false);
-  const shownSpin = !presentation && roll;
+  const notices = useJourneyNotices(
+    view.receipts ?? [],
+    !!presentation || !!vault || effectsBusy,
+  );
+  const shownSpin = !presentation && roll && !notices.current;
   const moving = presentation?.stage === "moving";
   const spinStage =
     presentation?.stage === "spinning" || presentation?.stage === "landed"
@@ -528,10 +533,18 @@ export default function JourneyCitySession({
             presentation={presentation}
             onReady={setMapReady}
             onMotionComplete={complete}
+            onEffectsBusy={setEffectsBusy}
             onPortraitReady={(renderPortrait) =>
               setCapture(() => renderPortrait)
             }
           />
+          {!ownDecision && (
+            <JourneyNotice
+              receipt={notices.current}
+              names={names}
+              dismiss={notices.dismiss}
+            />
+          )}
           {ownDecision && hiddenPrompt !== choiceIdentity && !vault && (
             <JourneyDecisionDialog
               key={choiceIdentity}
@@ -546,6 +559,12 @@ export default function JourneyCitySession({
               }}
               cards={!!presentedChoices}
             >
+              <JourneyNotice
+                receipt={notices.current}
+                names={names}
+                dismiss={notices.dismiss}
+                inline
+              />
               {presentedChoices ? (
                 <JourneyDecisionCards
                   decision={presentedChoices}
@@ -828,7 +847,10 @@ export default function JourneyCitySession({
                 <button
                   className="journeyRecentCard journeySkipCurrent"
                   type="button"
-                  onClick={() => setSkippedMove(presentation.id)}
+                  onClick={() => {
+                    setSkippedMove(presentation.id);
+                    complete(presentation.id);
+                  }}
                 >
                   <FastForward size={15} aria-hidden="true" /> 이번 연출
                   건너뛰기

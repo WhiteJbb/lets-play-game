@@ -145,6 +145,7 @@ export function makeJourneyRenderer(
   publish: (rows: ProjectedPoint[], badge?: number) => void,
   failure: () => void,
   onMotionComplete: (id: number) => void,
+  onEffectsBusy: (busy: boolean) => void = () => {},
 ): JourneyRenderer {
   const context = canvas.getContext("webgl2", {
     alpha: false,
@@ -580,6 +581,13 @@ export function makeJourneyRenderer(
       return;
     }
     if (!fresh) {
+      // A local skip can end the UI gate without a new authoritative snapshot.
+      // Release its old road too, otherwise this car remains held forever.
+      if (prior?.motionId === m.id && !plan) {
+        tracks.delete(person.seat);
+        m.cues.forEach(c => processed.add(c.id));
+        return;
+      }
       if (!cues.length) return;
       // A confirmed choice can board passengers after this same move parked.
       const t = prior ?? {
@@ -593,6 +601,7 @@ export function makeJourneyRenderer(
         ),
       };
       tracks.set(person.seat, t);
+      onEffectsBusy(true);
       append(t, cues, Math.max(t.elapsed, t.clips.at(-1)?.end ?? 0));
       return;
     }
@@ -879,6 +888,7 @@ export function makeJourneyRenderer(
         if (t === 1) lifted.delete(p.id);
       }
     }
+    if (!tracks.size) onEffectsBusy(false);
     if (finishedTrack) syncPan(now);
     parkingFrames();
     const cameraMoving = look(now);

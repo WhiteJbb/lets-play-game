@@ -202,3 +202,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.journeyRoadRibbon { color:#f3f3e9; width:min(760px,94%); margin:clamp(24px,6vh,70px) auto; padding:28px; border-block:1px solid #94b4a14d; }
+.journeyRoadRibbon>small { text-transform:uppercase; letter-spacing:.12em; color:#b4c7ba; }
+.journeyRibbonCar { display:flex; align-items:center; gap:16px; margin:24px 0; font-size:24px; }
+.journeyRoadRibbon ol { display:flex; list-style:none; padding:0; gap:6px; overflow:auto; }
+.journeyRoadRibbon li { flex:1; min-width:45px; text-align:center; border-top:5px solid #718d7c; padding-top:10px; opacity:.55; }
+.journeyRoadRibbon li[data-current=true] { opacity:1; border-color:#f4d780; color:#f4d780; }
+.journeyRoadRibbon li[data-passed=true] { opacity:1; border-color:#b4c7ba; }
+.journeyRoadRibbon li span { display:block; font-size:20px; }
+.journeyRoadRibbon li b { display:block; font-size:11px; margin-top:8px; }
+.journeyRoadRibbon p { font-size:13px; color:#b4c7ba; }

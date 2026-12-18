@@ -23,6 +23,7 @@ import type {
 } from "./journey-city-renderer.ts";
 import type { JourneyPresentation } from "./journey-presentation.ts";
 import "./journey-city.css";
+import { JourneyFallback } from "./journey-fallback.tsx";
 import { JourneyTileLegend, JourneyTilePins } from "./journey-tile-legend.tsx";
 
 export type JourneyCamera = "overview" | "turn";
@@ -48,6 +49,7 @@ export type JourneyCityProps = {
   onCar?(seat: number): void;
   onReady?(available: boolean): void;
   onMotionComplete?(id: number): void;
+  onEffectsBusy?(busy: boolean): void;
   onPortraitReady?(
     capture?: (seat: number) => Promise<string | undefined>,
   ): void;
@@ -154,6 +156,7 @@ export function JourneyCity(props: JourneyCityProps) {
       instance.current?.dispose();
       instance.current = undefined;
       latest.current.onReady?.(false);
+      latest.current.onEffectsBusy?.(false);
       latest.current.onPortraitReady?.(undefined);
       setStatus("fallback");
     };
@@ -166,6 +169,7 @@ export function JourneyCity(props: JourneyCityProps) {
             (coords, pay) => setOverlay(nodes.current, coords, pay),
             fail,
             (id) => latest.current.onMotionComplete?.(id),
+            (busy) => latest.current.onEffectsBusy?.(busy),
           );
           instance.current = api;
           api.show(snapshot.current);
@@ -220,12 +224,8 @@ export function JourneyCity(props: JourneyCityProps) {
   if (status === "fallback") {
     return (
       <div className="journeyCity" data-renderer="fallback">
-        {fallback ?? (
-          <p className="cityFallback">
-            이 기기에서는 3D 지도를 열 수 없어요. 하단 선택지로 계속할 수
-            있어요.
-          </p>
-        )}
+        {fallback ?? <JourneyFallback movement={view.movement} presentation={presentation}
+          complete={props.onMotionComplete} name={names?.[activeSeat] ?? "여행자"} position={place} />}
         <JourneyTileLegend id={shownTile} mine={mine} />
       </div>
     );
