@@ -139,7 +139,11 @@ export function rooms(
       page: 0,
     };
   }
-  function viewRank(r: Room, viewer: number | undefined): RankRoom | undefined {
+  function viewRank(
+    r: Room,
+    viewer: number | undefined,
+    publicBadges?: Map<number, ReturnType<Database["rank"]["seatBadge"]>>,
+  ): RankRoom | undefined {
     try {
       const f = rankScope(r),
         problem = rankProblem(r);
@@ -156,7 +160,16 @@ export function rooms(
         seats: r.players.map((p) =>
           p.userId === undefined
             ? null
-            : rank.seatBadge(p.userId, r.board ? undefined : viewer, f),
+            : (() => {
+                // During a game badges are public, independent of the recipient.
+                // Cache only within this emission: never retain changed privacy,
+                // rank results or lobby friend information across requests.
+                const cached = publicBadges?.get(p.userId);
+                if (cached) return cached;
+                const badge = rank.seatBadge(p.userId, r.board ? undefined : viewer, f);
+                publicBadges?.set(p.userId, badge);
+                return badge;
+              })(),
         ),
         matchId: matched ? r.match?.id : undefined,
         settling: !!(
@@ -299,9 +312,9 @@ export function rooms(
     }
     return false;
   };
-  const send = (r: Room) => {
+  const send = (r: Room, recipient?: string) => {
     scheduleBoard(r);
-    if (!r.board || r.boardVersion === r.rev) friends.roomChanged(r);
+    if (!recipient && (!r.board || r.boardVersion === r.rev)) friends.roomChanged(r);
     const item = r.match && pending.get(r.match.id);
     // If even the intake write failed, do not publish a winner or uncovered
     // cards. A durable but unsettled finish may show the game result, not RP.
@@ -318,7 +331,11 @@ export function rooms(
       const avatar = id === undefined ? null : auth.avatarRef(id);
       return avatar ? { ...player, avatar } : player;
     });
+    const publicBadges = r.board
+      ? new Map<number, ReturnType<Database["rank"]["seatBadge"]>>()
+      : undefined;
     r.players.forEach((p, me) => {
+      if (recipient && p.socket !== recipient) return;
       const outcome = r.board?.outcomes?.[me];
       const rankViewer = identities[me];
       if (p.socket)
@@ -340,7 +357,7 @@ export function rooms(
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
-          rank: viewRank(r, rankViewer),
+          rank: viewRank(r, rankViewer, publicBadges),
           rankResult: savePersonal(r, rankViewer),
           record:
             !confirming &&
@@ -641,7 +658,7 @@ export function rooms(
         return {};
       }
       if (m.kind === "sync") {
-        send(r);
+        send(r, socket.id);
         return {};
       }
       expireBoard(r, Date.now());
@@ -658,7 +675,7 @@ export function rooms(
         m.rev! >= r.rankEpoch &&
         m.rev! <= r.rev;
       if (m.rev !== r.rev && !concurrent && !sameConsent) {
-        send(r);
+        send(r, socket.id);
         return fail("상황이 바뀌었어요. 다시 선택해 주세요.");
       }
       if (m.kind === "rankReady") {

@@ -1,0 +1,247 @@
+{
+  "baseCommit": "ec08e1f4300ca9fa75fd2e4cdfe03f66222e15ce",
+  "machine": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "reportedCpus": 9,
+    "availableParallelism": 9,
+    "memoryGiB": 9.733623504638672,
+    "note": "shared managed cloud; cgroup quota not exposed; no external-network capacity inference"
+  },
+  "results": [
+    {
+      "rooms": 5,
+      "sockets": 30,
+      "transport": "websocket",
+      "seconds": 10.039487707,
+      "actionsPerSecond": 24.104815610388798,
+      "ackMs": {
+        "count": 242,
+        "p50": 3.7364000000002306,
+        "p95": 12.919450000001234,
+        "p99": 28.8763399999998,
+        "max": 73.47651399999995
+      },
+      "allSeatsMs": {
+        "count": 242,
+        "p50": 4.255664000000024,
+        "p95": 13.20595000000003,
+        "p99": 28.87996899999962,
+        "max": 74.9568560000007
+      },
+      "actionCounts": {
+        "yacht": 50,
+        "one": 50,
+        "stud": 49,
+        "blackjack": 43,
+        "liar": 50
+      },
+      "errors": [],
+      "unexpectedDisconnects": 0,
+      "wrongRoomSnapshots": 0,
+      "reconnects": 5,
+      "before": {
+        "eventLoopMs": {
+          "p50": 10.493951,
+          "p95": 15.548415,
+          "p99": 29.786111,
+          "max": 29.786111
+        },
+        "utilization": 0.41170579591102663,
+        "rssMiB": 103.5234375,
+        "heapMiB": 25.25928497314453
+      },
+      "server": {
+        "eventLoopMs": {
+          "p50": 10.141695,
+          "p95": 11.722751,
+          "p99": 15.908863,
+          "max": 70.844415
+        },
+        "utilization": 0.07410509022618034,
+        "rssMiB": 106.5234375,
+        "heapMiB": 20.7216796875
+      }
+    },
+    {
+      "rooms": 10,
+      "sockets": 52,
+      "transport": "websocket",
+      "seconds": 10.143950132000002,
+      "actionsPerSecond": 48.2060729436559,
+      "ackMs": {
+        "count": 489,
+        "p50": 3.118281000002753,
+        "p95": 17.66165099999853,
+        "p99": 48.76632999999856,
+        "max": 62.43170699999973
+      },
+      "allSeatsMs": {
+        "count": 489,
+        "p50": 3.411775000000489,
+        "p95": 18.18619199999739,
+        "p99": 48.77118199999859,
+        "max": 62.4374859999989
+      },
+      "actionCounts": {
+        "yacht": 50,
+        "one": 49,
+        "stud": 49,
+        "blackjack": 43,
+        "liar": 50,
+        "gomoku": 50,
+        "hearts": 50,
+        "sevens": 50,
+        "eights": 49,
+        "domino": 49
+      },
+      "errors": [],
+      "unexpectedDisconnects": 0,
+      "wrongRoomSnapshots": 0,
+      "reconnects": 10,
+      "before": {
+        "eventLoopMs": {
+          "p50": 10.190847,
+          "p95": 12.804095,
+          "p99": 15.646719,
+          "max": 15.646719
+        },
+        "utilization": 0.6946719023455741,
+        "rssMiB": 103.93359375,
+        "heapMiB": 22.273544311523438
+      },
+      "server": {
+        "eventLoopMs": {
+          "p50": 10.141695,
+          "p95": 13.524991,
+          "p99": 26.525695,
+          "max": 76.349439
+        },
+        "utilization": 0.1133001283910204,
+        "rssMiB": 107.18359375,
+        "heapMiB": 22.820068359375
+      }
+    },
+    {
+      "rooms": 20,
+      "sockets": 100,
+      "transport": "websocket",
+      "seconds": 10.093390267999995,
+      "actionsPerSecond": 96.7960193808688,
+      "ackMs": {
+        "count": 977,
+        "p50": 3.14709700000094,
+        "p95": 18.627348000001803,
+        "p99": 32.22120200000063,
+        "max": 58.14073199999984
+      },
+      "allSeatsMs": {
+        "count": 977,
+        "p50": 3.724716000000626,
+        "p95": 19.25467800000115,
+        "p99": 32.22670500000095,
+        "max": 60.128201999999874
+      },
+      "actionCounts": {
+        "yacht": 100,
+        "one": 100,
+        "stud": 98,
+        "blackjack": 85,
+        "liar": 50,
+        "gomoku": 50,
+        "hearts": 50,
+        "sevens": 50,
+        "eights": 49,
+        "domino": 48,
+        "yut": 50,
+        "world-trip": 50,
+        "oldmaid": 50,
+        "chess": 50,
+        "janggi": 47,
+        "journey": 50
+      },
+      "errors": [],
+      "unexpectedDisconnects": 0,
+      "wrongRoomSnapshots": 0,
+      "reconnects": 20,
+      "before": {
+        "eventLoopMs": {
+          "p50": 10.289151,
+          "p95": 13.164543,
+          "p99": 15.228927,
+          "max": 24.788991
+        },
+        "utilization": 0.798196234297512,
+        "rssMiB": 108.2421875,
+        "heapMiB": 25.125930786132812
+      },
+      "server": {
+        "eventLoopMs": {
+          "p50": 10.125311,
+          "p95": 14.589951,
+          "p99": 25.690111,
+          "max": 47.251455
+        },
+        "utilization": 0.1831511108874936,
+        "rssMiB": 129.9921875,
+        "heapMiB": 25.478431701660156
+      }
+    },
+    {
+      "rooms": 5,
+      "sockets": 30,
+      "transport": "polling",
+      "seconds": 5.039392555999999,
+      "actionsPerSecond": 24.20926701864978,
+      "ackMs": {
+        "count": 122,
+        "p50": 12.729392000000189,
+        "p95": 35.878177999999934,
+        "p99": 44.79900099999986,
+        "max": 47.18579499999987
+      },
+      "allSeatsMs": {
+        "count": 122,
+        "p50": 12.735388000000057,
+        "p95": 35.882170999999744,
+        "p99": 44.811623000000054,
+        "max": 47.197490000000016
+      },
+      "actionCounts": {
+        "yacht": 25,
+        "one": 25,
+        "stud": 25,
+        "blackjack": 22,
+        "liar": 25
+      },
+      "errors": [],
+      "unexpectedDisconnects": 0,
+      "wrongRoomSnapshots": 0,
+      "reconnects": 5,
+      "before": {
+        "eventLoopMs": {
+          "p50": 10.444799,
+          "p95": 28.557311,
+          "p99": 43.876351,
+          "max": 48.168959
+        },
+        "utilization": 0.4735975450321473,
+        "rssMiB": 102.30859375,
+        "heapMiB": 22.19585418701172
+      },
+      "server": {
+        "eventLoopMs": {
+          "p50": 10.125311,
+          "p95": 11.304959,
+          "p99": 17.694719,
+          "max": 76.414975
+        },
+        "utilization": 0.11684335115132896,
+        "rssMiB": 108.30859375,
+        "heapMiB": 30.667938232421875
+      }
+    }
+  ]
+}
