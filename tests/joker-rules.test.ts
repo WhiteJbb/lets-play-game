@@ -85,6 +85,7 @@ test("Old Maid: single Joker persists without pairing, and its draw is private",
   g.hands = [[1], [MONO_JOKER, 14], [3, 4]];
   g.turn = 0;
   g.target = 1;
+  g.phase = "draw";
   assert.equal(g.view(2).maid?.target, 1);
   assert.equal(g.view(2).maid?.count, 2);
   assert.equal(g.view(1).maid?.arrangeKey, undefined);

@@ -83,10 +83,10 @@ async function room(t: TestContext, grace = 1500) {
 function orderedDeck(t: TestContext) {
   const prior = start.oldmaid;
   start.oldmaid = (names) => {
-    let game: OldMaid;
-    do {
-      game = new OldMaid(names);
-    } while (game.result || game.turn !== 0 || game.target !== 1);
+    const game = new OldMaid(names);
+    game.phase = "draw";
+    game.turn = 0;
+    game.target = 1;
     // Host pairs the first card; second player then pairs with seat 2. The
     // Joker stays with seat 2. All actions still use the real deck engine.
     game.hands = [[0], [13, 2], [15, 52]];

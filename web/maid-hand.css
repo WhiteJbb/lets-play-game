@@ -1,7 +1,7 @@
 /* The Old Maid draw fan and private rack wear the existing linen/card print. */
 .roomStage .play[data-game="oldmaid"] .maidStage .maidMarquee {
   display: grid;
-  grid-template-columns: auto minmax(0,1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   min-height: 42px;
   gap: 9px;
@@ -16,11 +16,13 @@
   border-color: #d8b582;
   font-family: var(--type-print, Georgia, serif);
 }
-.roomStage .play[data-game="oldmaid"] .maidMarquee > div { min-width: 0; }
+.roomStage .play[data-game="oldmaid"] .maidMarquee > div {
+  min-width: 0;
+}
 .roomStage .play[data-game="oldmaid"] .maidMarquee > div > small {
   color: #e9cfad;
   font-size: 11px;
-  letter-spacing: .018em;
+  letter-spacing: 0.018em;
 }
 .roomStage .play[data-game="oldmaid"] .maidMarquee > div > strong {
   display: block;
@@ -35,7 +37,10 @@
   padding-inline: 2px;
   font-weight: 820;
 }
-.roomStage .play[data-game="oldmaid"] .maidStage[data-open="true"] .maidPickBay {
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-open="true"]
+  .maidPickBay {
   border-color: #d5ab78;
 }
 .roomStage .play[data-game="oldmaid"] .maidOwnHand {
@@ -54,7 +59,9 @@
   margin-bottom: 3px;
   font-size: 13px;
 }
-.roomStage .play[data-game="oldmaid"] .maidOwnCaption strong { white-space: nowrap; }
+.roomStage .play[data-game="oldmaid"] .maidOwnCaption strong {
+  white-space: nowrap;
+}
 .roomStage .play[data-game="oldmaid"] .maidOwnCaption small,
 .roomStage .play[data-game="oldmaid"] .maidOwnCaption p {
   font-size: 11px;
@@ -62,11 +69,20 @@
   margin: 0;
   color: #e8cfb4;
 }
-.roomStage .play[data-game="oldmaid"] .maidOwnCaption small { margin-inline-start: 2px; }
-.roomStage .play[data-game="oldmaid"] .maidOwnCaption [data-maid-arrange-locked] {
+.roomStage .play[data-game="oldmaid"] .maidOwnCaption small {
+  margin-inline-start: 2px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidOwnCaption
+  [data-maid-arrange-locked] {
   color: #f1dcbf;
 }
-.roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnCards {
+.roomStage
+  .play[data-game="oldmaid"][data-card-table]
+  .cardCourt
+  .maidOwnHand
+  .maidOwnCards {
   display: flex;
   width: 100%;
   flex-wrap: wrap;
@@ -75,7 +91,12 @@
   gap: 4px 5px;
   padding: 1px;
 }
-.roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnCards > .maidOwnSlot {
+.roomStage
+  .play[data-game="oldmaid"][data-card-table]
+  .cardCourt
+  .maidOwnHand
+  .maidOwnCards
+  > .maidOwnSlot {
   position: relative;
   display: grid;
   place-items: center;
@@ -92,20 +113,37 @@
   transform: none;
   color: #f7e8cb;
 }
-.roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnSlot :is(.motionCard, .motionCardPlane, .motionCardFace, .card) {
+.roomStage
+  .play[data-game="oldmaid"][data-card-table]
+  .cardCourt
+  .maidOwnHand
+  .maidOwnSlot
+  :is(.motionCard, .motionCardPlane, .motionCardFace, .card) {
   /* Every wrapper needs a real width; nested percentages otherwise shrink
      a face to its text's intrinsic width inside the inline-grid flight. */
   width: var(--maid-own-face);
   min-width: var(--maid-own-face);
   max-width: var(--maid-own-face);
 }
-.roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnSlot .card {
+.roomStage
+  .play[data-game="oldmaid"][data-card-table]
+  .cardCourt
+  .maidOwnHand
+  .maidOwnSlot
+  .card {
   height: auto;
   aspect-ratio: 0.69;
 }
-.roomStage .play[data-game="oldmaid"] .maidOwnSlot:enabled { cursor: grab; }
-.roomStage .play[data-game="oldmaid"] .maidOwnSlot:enabled:active { cursor: grabbing; }
-.roomStage .play[data-game="oldmaid"] .maidOwnSlot:disabled { opacity: 1; cursor: default; }
+.roomStage .play[data-game="oldmaid"] .maidOwnSlot:enabled {
+  cursor: grab;
+}
+.roomStage .play[data-game="oldmaid"] .maidOwnSlot:enabled:active {
+  cursor: grabbing;
+}
+.roomStage .play[data-game="oldmaid"] .maidOwnSlot:disabled {
+  opacity: 1;
+  cursor: default;
+}
 .roomStage .play[data-game="oldmaid"] .maidOwnSlot[aria-pressed="true"],
 .roomStage .play[data-game="oldmaid"] .maidOwnSlot[data-drop-over="true"] {
   background: #714954;
@@ -116,7 +154,9 @@
 }
 .roomStage .play[data-game="oldmaid"] .maidOwnOrdinal {
   text-align: center;
-  font: 760 10px/1.12 ui-monospace, monospace;
+  font:
+    760 10px/1.12 ui-monospace,
+    monospace;
   color: #f7e2bf;
 }
 .roomStage .play[data-game="oldmaid"] .maidSortControls {
@@ -141,11 +181,17 @@
   border-color: #88716c;
   color: #d1c1b5;
 }
-.roomStage .play[data-game="oldmaid"] :is(.maidOwnSlot, .maidSortControls button):focus-visible {
+.roomStage
+  .play[data-game="oldmaid"]
+  :is(.maidOwnSlot, .maidSortControls button):focus-visible {
   outline: 2px solid #fff0ae;
   outline-offset: 1px;
 }
-.maidEmptyHand { margin: 2px; color: #f6e7cb; font-size: 12px; }
+.maidEmptyHand {
+  margin: 2px;
+  color: #f6e7cb;
+  font-size: 12px;
+}
 .maidAnnounce {
   position: absolute;
   width: 1px;
@@ -154,19 +200,370 @@
   clip-path: inset(50%);
 }
 @media (max-width: 540px) {
-  .roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnCards > .maidOwnSlot { --maid-own-face: clamp(28px, 9.5vw, 46px); }
-  .roomStage .play[data-game="oldmaid"] .maidOwnCaption { gap: 1px 4px; }
+  .roomStage
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    .maidOwnHand
+    .maidOwnCards
+    > .maidOwnSlot {
+    --maid-own-face: clamp(28px, 9.5vw, 46px);
+  }
+  .roomStage .play[data-game="oldmaid"] .maidOwnCaption {
+    gap: 1px 4px;
+  }
 }
 
 @media (min-width: 900px) and (max-height: 790px) {
-  .roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt > .tableBody { min-height: 0; }
-  .roomStage .play[data-game="oldmaid"] .cardCourt .maidStage { gap: 4px; padding-block: 4px 6px; }
-  .roomStage .play[data-game="oldmaid"] .cardCourt .maidMarquee { min-height: 36px; }
-  .roomStage .play[data-game="oldmaid"] .cardCourt .maidPickBay { min-height: 0; padding-block: 4px; }
+  .roomStage
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    > .tableBody {
+    min-height: 0;
+  }
+  .roomStage .play[data-game="oldmaid"] .cardCourt .maidStage {
+    gap: 4px;
+    padding-block: 4px 6px;
+  }
+  .roomStage .play[data-game="oldmaid"] .cardCourt .maidMarquee {
+    min-height: 36px;
+  }
+  .roomStage .play[data-game="oldmaid"] .cardCourt .maidPickBay {
+    min-height: 0;
+    padding-block: 4px;
+  }
   .roomStage .play[data-game="oldmaid"] .cardCourt .maidFan .card.back {
     width: clamp(49px, 8.6dvh, 68px);
   }
-  .roomStage .play[data-game="oldmaid"][data-card-table] .cardCourt .maidOwnHand .maidOwnCards > .maidOwnSlot {
+  .roomStage
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    .maidOwnHand
+    .maidOwnCards
+    > .maidOwnSlot {
     --maid-own-face: clamp(42px, 6.3dvh, 50px);
+  }
+}
+
+/* Setup is shared, but only discarded faces cross into the public pile. */
+.roomStage .play[data-game="oldmaid"] .maidShuffle,
+.roomStage .play[data-game="oldmaid"] .maidPairTray button {
+  border: 1px solid #bba77d;
+  border-radius: 5px;
+  background: #244b40;
+  color: #fff2d5;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 32px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  :is(.maidShuffle, .maidPairTray button):disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.maidPairTray {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 7px 10px;
+  margin: 3px auto 6px;
+  border: 1px dashed #cbb28b;
+  border-radius: 8px;
+  background: #152e28b3;
+  color: #f8e8cb;
+  font-size: 13px;
+}
+.maidPairTray small {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 10px;
+  color: #dcc9ac;
+}
+.maidPreparation {
+  text-align: center;
+  color: #fff0d1;
+  display: grid;
+  gap: 7px;
+}
+.maidPreparation > strong {
+  font-size: 18px;
+}
+.maidPreparation > small {
+  font-size: 11px;
+  color: #ddc8aa;
+}
+.maidReadySeats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px 14px;
+  font-size: 12px;
+}
+.maidReadySeats [data-ready="true"] {
+  color: #ccebc0;
+}
+.maidPublicPile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 100px;
+  position: relative;
+}
+.maidPublicPile p {
+  font-size: 12px;
+  color: #f5e8cc;
+  min-width: 120px;
+  margin: 0;
+}
+.maidPublicPile p small {
+  display: block;
+  font-size: 10px;
+  color: #dfc7a4;
+  margin-top: 4px;
+}
+.maidPileCards {
+  position: relative;
+  width: 100px;
+  height: 84px;
+}
+.maidPilePair,
+.maidPairFlight {
+  position: absolute;
+  left: 12px;
+  top: 6px;
+  display: flex;
+  gap: 0;
+}
+.roomStage .play[data-game="oldmaid"] .maidPublicPile .card {
+  width: 46px;
+  min-width: 46px;
+  height: 66px;
+  font-size: 12px;
+}
+.maidPilePair {
+  transform: translate(
+      calc(var(--pile-layer) * 2px),
+      calc(var(--pile-layer) * -1px)
+    )
+    rotate(calc((var(--pile-layer) - 1.5) * 7deg));
+}
+.maidPilePair .card + .card,
+.maidPairFlight .card + .card {
+  margin-left: -14px;
+  transform: rotate(12deg);
+}
+.maidPileEmpty {
+  display: grid;
+  place-content: center;
+  height: 75px;
+  width: 70px;
+  border: 1px dashed #bfa67b;
+  border-radius: 9px;
+  color: #cbb58e;
+  text-align: center;
+  font:
+    12px/1.4 Georgia,
+    serif;
+  letter-spacing: 0.15em;
+}
+.maidPairFlight {
+  z-index: 7;
+  pointer-events: none;
+  animation: maid-pair-flight 680ms cubic-bezier(0.16, 0.7, 0.26, 1) both;
+}
+@keyframes maid-pair-flight {
+  from {
+    opacity: 0.5;
+    transform: translate(var(--from-x), var(--from-y)) scale(0.8) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translate(4px, -3px) rotate(6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maidPairFlight {
+    animation: maid-pair-fade 1ms linear;
+  }
+}
+@keyframes maid-pair-fade {
+  to {
+    opacity: 0;
+  }
+}
+@media (min-width: 900px) and (max-height: 790px) {
+  .maidPublicPile {
+    min-height: 76px;
+    gap: 12px;
+  }
+  .maidPileCards {
+    height: 72px;
+  }
+  .maidPreparation {
+    gap: 4px;
+  }
+  .maidPairTray {
+    padding: 4px 8px;
+  }
+}
+/* Keep the draw fan and own hand above the fold: once setup is over,
+   the public pile shares the header row instead of adding another row. */
+.roomStage .play[data-game="oldmaid"] .maidStage[data-preparing="false"] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidMarquee {
+  grid-column: 1;
+  grid-row: 1;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPublicPile {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 42px;
+  gap: 5px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPileCards {
+  width: 54px;
+  height: 42px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPublicPile
+  .card {
+  width: 26px;
+  min-width: 26px;
+  height: 38px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPilePair,
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPairFlight {
+  left: 0;
+  top: 0;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPublicPile
+  p {
+  min-width: 0;
+  max-width: 110px;
+  font-size: 10px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPublicPile
+  p
+  small {
+  font-size: 9px;
+  margin-top: 2px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  .maidPileEmpty {
+  width: 32px;
+  height: 40px;
+  font-size: 8px;
+}
+.roomStage
+  .play[data-game="oldmaid"]
+  .maidStage[data-preparing="false"]
+  :is(.maidPickBay, .maidEnd) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 540px) {
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="false"]
+    .maidPublicPile
+    p {
+    display: none;
+  }
+}
+@media (min-width: 900px) and (max-height: 790px) {
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPublicPile {
+    min-height: 54px;
+  }
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPileCards {
+    height: 54px;
+    width: 85px;
+  }
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPublicPile
+    .card {
+    width: 36px;
+    min-width: 36px;
+    height: 52px;
+  }
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPilePair,
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPairFlight {
+    top: 0;
+  }
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPreparation
+    > strong {
+    display: none;
+  }
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidOwnHand[data-preparing="true"]
+    .maidPairTray
+    small {
+    display: none;
+  }
+  .roomStage
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    .maidOwnHand[data-preparing="true"]
+    .maidOwnCards
+    > .maidOwnSlot {
+    --maid-own-face: 42px;
+  }
+}
+@media (min-width: 900px) and (max-height: 790px) {
+  .roomStage
+    .play[data-game="oldmaid"]
+    .maidStage[data-preparing="true"]
+    .maidPreparation
+    > small {
+    display: none;
   }
 }

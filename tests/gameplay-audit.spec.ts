@@ -1,3 +1,4 @@
+import { prepareOldMaid } from "./old-maid-input.ts";
 import { swipeYut } from "./yut-input.ts";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { ids } from "../shared/games.ts";
@@ -225,6 +226,7 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     const skip = p.locator('[data-market-choice="marketSkip"]');
     if (await skip.count()) await skip.click();
   } else if (id === "oldmaid") {
+    await prepareOldMaid([p], true);
     await actor(p);
     await expect(p.locator(".maidFan .card")).not.toHaveCount(0);
     await expect(

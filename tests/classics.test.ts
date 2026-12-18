@@ -70,6 +70,8 @@ test("Yut: normal capture earns a throw without losing the remaining result", ()
 });
 test("Old Maid: 52 regular cards and one joker, no pairs in hand; concealed, stable positional choices", () => {
   const g = new OldMaid([...names, "봄", "달"]);
+  assert.equal(g.hands.flat().length, 53);
+  while (g.phase === "prepare") assert(g.act(g.turn, g.view(g.turn).moves[0].key));
   const cards = g.hands.flat();
   assert.equal(cards.filter((c) => c === 52).length, 1);
   assert.equal(cards.filter((c) => c % 13 === 11).length % 2, 0);
@@ -94,6 +96,7 @@ test("Old Maid: position maps to private draw, empty hands skip and only one pla
   g.hands = [[16], [52, 3], []];
   g.turn = 0;
   g.target = 1;
+  g.phase = "draw";
   assert(!g.act(0, "draw:2"));
   assert(g.act(0, g.view(0).moves[1].key));
   assert.deepEqual(g.hands, [[], [52], []]);

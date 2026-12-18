@@ -207,7 +207,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
         const player = s.players[i],
           stat = t.stats[i];
         const cardCount = stat.cards?.length ?? stat.hidden ?? 0;
-        const active = !t.result && t.turn === i;
+        const active = !t.result && (t.maid?.phase === "prepare" ? !t.maid.ready[i] : t.turn === i);
         const visible = stat.cards;
         return (
           <div
@@ -329,7 +329,7 @@ export function Playfield({
   nightFinish?: NightMarketFinish;
   journeyFinish?: JourneyFinishActions;
 }) {
-  const mine = s.me === t.turn && !t.result;
+  const mine = !t.result && (t.maid?.phase === "prepare" ? !t.maid.ready[s.me] : s.me === t.turn);
   const name = s.players[t.turn].name;
   const [scoreOpen, setScoreOpen] = useState(true);
   const scoreHead = useRef<HTMLButtonElement>(null);
@@ -353,7 +353,7 @@ export function Playfield({
       : m !== stockAction &&
         !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
   );
-  const hint = t.result ? "게임 종료" : mine ? "내 차례" : name + " 님 차례";
+  const hint = t.result ? "게임 종료" : t.maid?.phase === "prepare" ? "모두 함께 패 정리" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;
   const boardTable = !!(t.grid || t.duel || t.yut || t.market || t.journey);
   const motion = useTableMotion(cue, s.me);
@@ -423,7 +423,7 @@ export function Playfield({
       {s.game === "oldmaid" && t.hand ? (
         <Suspense fallback={<p role="status">내 패를 펼치고 있어요…</p>}>
           <MaidOwnHand key={s.boardVersion + ":" + s.me} hand={t.hand}
-            arrangeKey={t.maid?.arrangeKey} offered={t.maid?.target === s.me}
+            maid={t.maid} arrangeKey={t.maid?.arrangeKey} offered={t.maid?.phase === "draw" && t.maid?.target === s.me}
             locked={locked} move={move} player={s.players[t.turn]?.name}
             cue={cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined} />
         </Suspense>

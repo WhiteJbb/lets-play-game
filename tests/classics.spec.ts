@@ -1,4 +1,5 @@
 import { memberName } from "./fixtures/nickname.ts";
+import { prepareOldMaid } from "./old-maid-input.ts";
 import { swipeYut } from "./yut-input.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
@@ -134,6 +135,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
     await stop();
     await choose("oldmaid");
     await start();
+    await prepareOldMaid([a, ...guests]);
     await expect(a.locator(".fieldTop")).toContainText("뽑기");
     await expect(b.getByLabel("도둑잡기 뽑기대")).toBeVisible();
     const pages = [a, ...guests];

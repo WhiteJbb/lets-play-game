@@ -8,6 +8,7 @@ function table() {
   g.hands = [[0, 14], [28, 3, 52], [18, 6, 33]];
   g.turn = 0;
   g.target = 1;
+  g.phase = "draw";
   return g;
 }
 
@@ -54,7 +55,9 @@ test("An unrelated reorder preserves the precise current pick; the next fan uses
   assert(!g.acceptsConcurrent(0,currentDraw));
   assert(!g.act(1,currentDraw));
   assert(!g.act(2,nextHolderKey+":0,2,1"));
-  assert.deepEqual(g.view(2).maid,{target:2,count:3,arrangeKey:undefined});
+  assert.equal(g.view(2).maid?.target,2);
+  assert.equal(g.view(2).maid?.count,3);
+  assert.equal(g.view(2).maid?.arrangeKey,undefined);
   const next = g.view(1).moves[0];
   assert.match(next.key,/^draw:0@/);
   assert(g.act(1,next.key));

@@ -1,3 +1,4 @@
+import { prepareOldMaid } from "./old-maid-input.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Id } from "../shared/games.ts";
@@ -101,6 +102,8 @@ test("seven card games show real playable cards without covering the hand at 144
             table.locator(".hand [data-visibility=private]"),
           ).toHaveCount(2);
         } else {
+          await prepareOldMaid([p], true);
+          await actor(p).click();
           const fan = scene.getByRole("group", { name: "뒷면 한 장 고르기" });
           await expect(fan.getByRole("button").first()).toBeEnabled();
           await expect(fan.locator("[data-rank]")).toHaveCount(0);

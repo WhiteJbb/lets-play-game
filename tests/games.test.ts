@@ -25,7 +25,7 @@ for (const id of ids) {
         const view = g.view(seat);
         assert(view.moves.length, "no legal move: " + view.headline);
         const other = (seat + 1) % count;
-        if (!auction) assert.equal(g.view(other).moves.length, 0);
+        if (!auction && view.maid?.phase !== "prepare") assert.equal(g.view(other).moves.length, 0);
         assert(!g.act(other, view.moves[0].key));
         assert(!g.act(seat, "unknown"));
         // Play a card/tile if possible, check/call in stud, bid low then
@@ -34,7 +34,7 @@ for (const id of ids) {
         // forever now that Old Maid preserves player-controlled hand order.
         // Vary legal picks reproducibly, keeping the same completion bound.
         const fallback =
-          id === "oldmaid"
+          id === "oldmaid" && view.maid?.phase === "draw"
             ? view.moves[Math.floor(nextPick() * view.moves.length)]
             : view.moves[0];
         const m =

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flag } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Move, Snapshot, Table } from "../shared/games.ts";
@@ -708,8 +708,108 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
     </div>
   );
 }
+function MaidPile({ s, t }: Pick<Props, "s" | "t">) {
+  const events = t.maid?.discards ?? [];
+  const seen = useRef(events.at(-1)?.seq ?? 0);
+  const [flights, setFlights] = useState<typeof events>([]);
+  const pile = useRef<HTMLDivElement>(null);
+  const [origins, setOrigins] = useState<
+    Record<number, { x: number; y: number }>
+  >({});
+  useEffect(() => {
+    const fresh = events.filter((e) => e.seq > seen.current);
+    if (!fresh.length) return;
+    seen.current = fresh.at(-1)!.seq;
+    const center = pile.current?.getBoundingClientRect();
+    const room = pile.current?.closest(".play");
+    const coords: Record<number, { x: number; y: number }> = {};
+    for (const e of fresh) {
+      const source =
+        e.actor === s.me
+          ? room?.querySelector(".maidOwnHand")
+          : room?.querySelector(`[data-motion-seat="${e.actor}"]`);
+      const box = source?.getBoundingClientRect();
+      const angle =
+        (((e.actor - s.me + s.players.length) % s.players.length) /
+          s.players.length) *
+          Math.PI *
+          2 +
+        Math.PI / 2;
+      coords[e.seq] =
+        center && box
+          ? {
+              x: box.x + box.width / 2 - center.x - center.width / 2,
+              y: box.y + box.height / 2 - center.y - center.height / 2,
+            }
+          : { x: Math.cos(angle) * 220, y: Math.sin(angle) * 130 };
+    }
+    setOrigins((old) => ({ ...old, ...coords }));
+    setFlights((old) => [...old, ...fresh]);
+  }, [events, s.me, s.players.length]);
+  // A reconnect mounts with the current sequence baseline, never replaying old pairs.
+  const last = events.at(-1);
+  return (
+    <div
+      className="maidPublicPile"
+      ref={pile}
+      aria-label="모두의 버린 카드"
+      data-discard-count={events.length * 2}
+    >
+      <div className="maidPileCards" aria-hidden="true">
+        {events.slice(-4).map((e, i) => (
+          <span
+            key={e.seq}
+            className="maidPilePair"
+            style={{ "--pile-layer": i } as CSSProperties}
+          >
+            {e.cards.map((c) => (
+              <Card key={c} c={c} />
+            ))}
+          </span>
+        ))}
+        {!last && (
+          <span className="maidPileEmpty">
+            PAIR
+            <br />
+            PILE
+          </span>
+        )}
+        {flights.map((e) => (
+          <span
+            className="maidPairFlight"
+            key={e.seq}
+            data-discard-seq={e.seq}
+            data-discard-actor={e.actor}
+            onAnimationEnd={() =>
+              setFlights((old) => old.filter((f) => f.seq !== e.seq))
+            }
+            style={
+              {
+                "--from-x": (origins[e.seq]?.x ?? 0) + "px",
+                "--from-y": (origins[e.seq]?.y ?? 0) + "px",
+              } as CSSProperties
+            }
+          >
+            {e.cards.map((c) => (
+              <Card key={c} c={c} />
+            ))}
+          </span>
+        ))}
+      </div>
+      <p role="status">
+        {last
+          ? `${s.players[last.actor]?.name} · 한 쌍을 버렸어요`
+          : "버린 짝이 이곳에 쌓여요"}
+        <small>
+          {events.length}쌍 · {events.length * 2}장 공개
+        </small>
+      </p>
+    </div>
+  );
+}
 function MaidBoard({ s, t, move, locked, capture }: Props) {
-  const draw = t.moves.length > 0;
+  const preparing = t.maid?.phase === "prepare";
+  const draw = !preparing && t.moves.length > 0;
   const target = t.maid && s.players[t.maid.target];
   const count = t.maid?.count ?? 0;
   return (
@@ -717,15 +817,36 @@ function MaidBoard({ s, t, move, locked, capture }: Props) {
       className="maidStage"
       aria-label="도둑잡기 뽑기대"
       data-open={draw}
+      data-preparing={preparing}
     >
-      {!target ? (
+      <MaidPile key={s.boardVersion + ":" + s.me} s={s} t={t} />
+      {preparing ? (
+        <div className="maidPreparation">
+          <strong>먼저 내 패의 짝을 버려요</strong>
+          <div className="maidReadySeats">
+            {s.players.map((p, i) => (
+              <span key={i} data-ready={t.maid?.ready[i]}>
+                {p.name} · {t.stats[i].hidden}장 ·{" "}
+                {t.maid?.ready[i] ? "준비 완료" : "정리 중"}
+              </span>
+            ))}
+          </div>
+          <small>모두 준비되면 차례대로 서로의 패에서 한 장씩 뽑아요.</small>
+        </div>
+      ) : !target || t.result ? (
         <p className="maidEnd">마지막 한 장 · 조커</p>
       ) : (
         <>
           <header className="maidMarquee">
             <SeatAvatar avatar={target.avatar} className="maidCrest" />
             <div>
-              <small>{draw ? "여기서 한 장 뽑아요" : t.maid?.target === s.me ? "지금 내 패에서 뽑는 중" : "지금 뽑는 패"}</small>
+              <small>
+                {draw
+                  ? "여기서 한 장 뽑아요"
+                  : t.maid?.target === s.me
+                    ? "지금 내 패에서 뽑는 중"
+                    : "지금 뽑는 패"}
+              </small>
               <strong>{target.name}님의 패</strong>
             </div>
             <span className="maidCount">{count}장</span>
@@ -759,7 +880,12 @@ function MaidBoard({ s, t, move, locked, capture }: Props) {
                     <small>{String(i + 1).padStart(2, "0")}</small>
                   </button>
                 ) : (
-                  <span className="maidWatching" key={i} style={style} data-draw-position={i + 1}>
+                  <span
+                    className="maidWatching"
+                    key={i}
+                    style={style}
+                    data-draw-position={i + 1}
+                  >
                     <Card c={-1} />
                   </span>
                 );

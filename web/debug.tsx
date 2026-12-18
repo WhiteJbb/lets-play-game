@@ -12,8 +12,10 @@ import type { RoomViewProps } from "./room.tsx";
 import "./debug.css";
 
 const names = ["민트", "망고", "누리", "모카", "여울", "유자"];
-function sampleMove(game: Id, board: Game) {
-  const table = board.view(board.turn);
+function sampleMove(game: Id, board: Game, seat = board.turn) {
+  const table = board.view(seat);
+  if (game === "oldmaid" && table.maid?.phase === "draw")
+    return table.moves[Math.floor(Math.random() * table.moves.length)];
   if (game === "yacht") {
     const options = table.moves.filter((m) => m.key.startsWith("score:"));
     if (options.length)
@@ -70,7 +72,9 @@ export function Debug({
   const roster = names.slice(0, count);
   const active = !!board && !board.result;
   const auction = board?.view(me).nightMarket?.auction;
+  const preparing = board?.view(me).maid;
   const automaticSeat =
+    (preparing?.phase === "prepare" ? preparing.ready.findIndex((ready, i) => !ready && i !== me) : undefined) ??
     auction?.replied.findIndex((replied, i) => !replied && i !== me) ??
     board?.turn;
   const deadline = board?.timeoutAt?.();
@@ -102,7 +106,7 @@ export function Debug({
         ? board
             .view(automaticSeat)
             .moves.find((move) => move.key.startsWith("marketPassBid@"))
-        : sampleMove(game, board);
+        : sampleMove(game, board, automaticSeat);
       if (next && board.act(automaticSeat, next.key))
         setModel((current) =>
           current.board === board
@@ -172,7 +176,7 @@ export function Debug({
           ? board
               .view(actor)
               .moves.find((move) => move.key.startsWith("marketPassBid@"))
-          : sampleMove(game, board);
+          : sampleMove(game, board, actor);
       if (!next || !board.act(actor, next.key)) break;
     }
     if (finish && !board.result)

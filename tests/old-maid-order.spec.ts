@@ -17,6 +17,7 @@ async function setup() {
     game.hands = [[0,14],[28,3,52],[18,6,33]];
     game.turn = 0;
     game.target = 1;
+    game.phase = "draw";
     return game;
   };
   const inviteCode = randomBytes(32).toString("base64url");
@@ -50,7 +51,9 @@ async function account(fixture:Awaited<ReturnType<typeof setup>>) {
     body:JSON.stringify({username:"maid_order_fixture",password:"test-only secure phrase",inviteCode:fixture.inviteCode}),
   });
   expect(reply.status, reply.ok ? undefined : await reply.text()).toBe(201);
-  return reply.headers.getSetCookie().map(c=>c.split(";",1)[0]).join("; ");
+  const cookie = reply.headers.getSetCookie().map(c=>c.split(";",1)[0]).join("; ");
+  expect((await fetch(fixture.origin + "/api/account/nickname", {method:"POST", headers:{Origin:fixture.origin,Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({displayName:"솔"})})).status).toBe(200);
+  return cookie;
 }
 async function seed(fixture:Awaited<ReturnType<typeof setup>>) {
   const cookie=await account(fixture);
