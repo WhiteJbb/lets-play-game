@@ -355,3 +355,42 @@
 .journeyLastMoment strong {
   color: #dfc58b;
 }
+
+.journeyRetirementStamp {
+  display: block;
+  padding: 7px 10px;
+  border: 1px dashed #a69668;
+  color: #6e603d;
+  font: 650 12px/1.4 var(--type-utility, system-ui);
+  border-radius: 3px;
+}
+.journeyPhysicalCard[data-compact="true"] .journeyRetirementStamp {
+  padding: 5px;
+  font-size: 10px;
+}
+.journeySettlementNote {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #c9cbb8;
+}
+
+.journeyRetirementPouch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 0 12px;
+  border-top: 1px dashed #6b795c;
+  font-size: 12px;
+  color: #d6d5bd;
+}
+.journeyRetirementPouch strong {
+  font-size: 16px;
+  color: #e4c98a;
+}
+.journeyRetirementPouch small {
+  grid-column: 1/-1;
+  font-size: 10px;
+  color: #aeb9aa;
+  line-height: 1.5;
+}

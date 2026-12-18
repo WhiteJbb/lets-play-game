@@ -289,13 +289,19 @@ test("late investment is received once, and cash-purchased home is sold once", (
     cash: 600,
     homeSale: 550,
     bonus: 550,
+    childCount: 0,
+    childBonus: 0,
+    eventCount: 0,
+    eventBonus: 0,
+    arrivalOrder: 1,
+    arrivalBonus: 300,
     debt: 0,
-    net: 1700,
+    net: 2000,
   });
   assert.equal(view(g, 0).cards.find((c) => c.kind === "home")?.amount, 550);
   assert.equal(g.turn, 1);
   assert.equal(view(g, 1).players[0].settlement, undefined);
-  assert.doesNotMatch(g.view(1).stats[0].value, /1,700/);
+  assert.doesNotMatch(g.view(1).stats[0].value, /2,000/);
   assert(!g.act(0, "journeyRoll"));
 });
 test("full bot play for 2, 4 and 6 seats; new engine coexists with legacy path", () => {
@@ -324,8 +330,8 @@ test("a tied highest settlement records a joint win, not a loss or draw", () => 
   place(g, "J7-C01");
   place(g, "J7-C01", 1);
   g.players.forEach((p) => {
-    p.cash = 500;
-  });
+    p.cash = 500 + p.seat * 100;
+  }); // Offset the 1st/2nd arrival bonus so final net still ties.
   act(g, "journeyRoll");
   assert.equal(g.result, undefined);
   assert.equal(g.turn, 1);

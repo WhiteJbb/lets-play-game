@@ -453,11 +453,12 @@ test("Journey 3D engine orders actual retirement cash, joint winners stay offici
   move(g, "journeyPath:A");
   g.players.forEach((p) => {
     p.position = "J7-C01";
-    p.cash = 500;
+    p.cash = 500 + p.seat * 100; // Equal final net after the arrival-order bonus.
   });
   move(g, "journeyRoll");
   assert.equal(rankResult("journey", g), undefined);
   move(g, "journeyRoll");
+  assert.equal(g.players[0].settlement!.net, g.players[1].settlement!.net);
   assert.deepEqual(g.outcomes, ["win", "win"]); // Legacy account history unchanged.
   const f = close("journey", g);
   assert.deepEqual(places(f), [1, 1]);

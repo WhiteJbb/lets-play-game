@@ -15,6 +15,7 @@ import {
 import type { Snapshot, Table } from "../shared/games.ts";
 import {
   JOURNEY_CELLS,
+  JOURNEY_COSTS,
   JOURNEY_FORKS,
   JOURNEY_START,
   type JourneyCityCard,
@@ -635,6 +636,11 @@ export default function JourneyCitySession({
                       <JourneyPhysicalCard
                         title={ownDecision.title}
                         description={ownDecision.detail}
+                        retirementValue={
+                          ["event", "repair"].includes(ownDecision.kind)
+                            ? JOURNEY_COSTS.eventRetirement
+                            : undefined
+                        }
                         badge="선택하는 사건"
                       />
                     </div>
@@ -693,6 +699,36 @@ export default function JourneyCitySession({
               <dd>{my.memory}</dd>
             </div>
           </dl>
+          <div className="journeyRetirementPouch">
+            <span>은퇴 적립</span>
+            <strong>
+              {cash(
+                my.passengers.filter((p) => p.role === "child").length *
+                  JOURNEY_COSTS.childRetirement +
+                  revealed.cards.filter(
+                    (c) =>
+                      c.kind === "event" &&
+                      c.zone === "album" &&
+                      c.status === "applied",
+                  ).length *
+                    JOURNEY_COSTS.eventRetirement,
+              )}{" "}
+              원
+            </strong>
+            <small>
+              자녀 {my.passengers.filter((p) => p.role === "child").length}명 ·
+              완료 사건{" "}
+              {
+                revealed.cards.filter(
+                  (c) =>
+                    c.kind === "event" &&
+                    c.zone === "album" &&
+                    c.status === "applied",
+                ).length
+              }
+              장 · {my.retired ? "은퇴 정산 완료" : "은퇴할 때 정산"}
+            </small>
+          </div>
           <div className="journeyPocketTools">
             <button type="button" onClick={() => openCards()}>
               <Archive size={17} aria-hidden="true" /> 내 카드{" "}

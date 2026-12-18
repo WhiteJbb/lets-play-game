@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { JOURNEY_COSTS } from "../shared/journey-city.ts";
 import { useEffect, useRef, useState } from "react";
 import { JourneyPhysicalCard } from "./journey-event-card.tsx";
 import "./journey-vault.css";
@@ -17,6 +18,7 @@ type Card = {
   cell: string;
   choice?: string;
   amount?: number;
+  retirementValue?: number;
   useKey?: string;
 };
 type Player = {
@@ -35,6 +37,12 @@ type Player = {
   branchHistory: readonly { segment: number; lane: "A" | "B" }[];
   representative?: readonly { title: string; cell: string }[];
   settlement?: {
+    childCount?: number;
+    childBonus?: number;
+    eventCount?: number;
+    eventBonus?: number;
+    arrivalOrder?: number;
+    arrivalBonus?: number;
     cash: number;
     homeSale: number;
     bonus: number;
@@ -227,6 +235,7 @@ export function JourneyVault({
                       definitionId={card.definitionId}
                       title={card.title}
                       amount={card.amount}
+                      retirementValue={card.retirementValue}
                       badge={kinds[card.kind] ?? "카드"}
                     />
                     <small className="journeyVaultCardState">
@@ -242,6 +251,7 @@ export function JourneyVault({
                   title={current.title}
                   description={current.description}
                   amount={current.amount}
+                  retirementValue={current.retirementValue}
                   badge={kinds[current.kind] ?? "카드"}
                 />
                 <dl>
@@ -386,7 +396,19 @@ export function JourneyVault({
                     [
                       ["보유 현금", subject.settlement.cash],
                       ["주택 매각", subject.settlement.homeSale],
-                      ["은퇴 보너스", subject.settlement.bonus],
+                      ["산책로 완주", subject.settlement.bonus],
+                      [
+                        `자녀 ${subject.settlement.childCount ?? 0}명 × ${JOURNEY_COSTS.childRetirement}만 원`,
+                        subject.settlement.childBonus ?? 0,
+                      ],
+                      [
+                        `완료 사건 ${subject.settlement.eventCount ?? 0}장 × ${JOURNEY_COSTS.eventRetirement}만 원`,
+                        subject.settlement.eventBonus ?? 0,
+                      ],
+                      [
+                        `${subject.settlement.arrivalOrder ?? ""}번째 은퇴 보너스`,
+                        subject.settlement.arrivalBonus ?? 0,
+                      ],
                       ["대출 상환", -Math.abs(subject.settlement.debt)],
                       ["최종 순자산", subject.settlement.net],
                     ] as const
@@ -397,6 +419,10 @@ export function JourneyVault({
                     </div>
                   ))}
                 </dl>
+                <p className="journeySettlementNote">
+                  자녀·완료 사건·도착 순서 보상은 위 정산에서 한 번만 더해요.
+                  운전자·배우자와 미사용 손패는 환전하지 않아요.
+                </p>
                 {subject.home && (
                   <details className="journeySettlementCard">
                     <summary>{subject.home.title} · 매각 카드</summary>

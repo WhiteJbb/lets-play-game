@@ -49,7 +49,7 @@ export const JOURNEY_SIGNS = {
   event: {
     label: "사건 카드",
     timing: "land",
-    text: "이 칸에 멈추면 사건 카드가 발동해요.",
+    text: "정확히 멈추면 뒷면 사건 카드를 뽑아요. 통과하면 뽑지 않아요. 완료 사건은 은퇴 때 한 장당 50만 원.",
     clay: "#56758c",
     enamel: "#2c4d67",
     ink: "#eaf5ff",

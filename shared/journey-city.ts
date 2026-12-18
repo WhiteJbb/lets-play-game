@@ -43,7 +43,7 @@ export const JOURNEY_COSTS = {
   wedding: 200,
   raising: 150,
   twins: 200,
-  workBonus: 250,
+  workBonus: 500,
   business: 400,
   businessReturn: 1400,
   invest: 500,
@@ -56,6 +56,10 @@ export const JOURNEY_COSTS = {
   repair: 300,
   loanUnit: 100,
   loanRepay: 110,
+  childRetirement: 400,
+  eventRetirement: 50,
+  firstArrival: 300,
+  arrivalStep: 100,
 } as const;
 const k = JOURNEY_COSTS;
 const definitions = [
@@ -91,7 +95,7 @@ const definitions = [
     ["동네 작업실", "역량 +1. 첫 작업실은 공통길에 가게를 열어요.", 0],
     [
       "가족 공원",
-      "3번째 칸을 지나면 아이가 타요. 7번째 칸에 멈추면 쌍둥이 선택.",
+      "3번째 칸에서 아이 탑승. 7번째 칸에 멈추면 쌍둥이 선택. 자녀마다 은퇴 때 400만 원.",
       -k.raising,
     ],
   ],
@@ -100,7 +104,7 @@ const definitions = [
     9,
     6,
     "자산 관리소",
-    ["직장 유지", "재직 보너스 250만 원을 받아요.", k.workBonus],
+    ["직장 유지", "재직 보너스 500만 원을 받아요.", k.workBonus],
     [
       "창업 거리",
       "다음 정차: 50% 확률로 1,400만 원 회수. 역량 2 이상이면 60%. 실패하면 0원.",
@@ -191,8 +195,9 @@ for (const [i, fork] of JOURNEY_FORKS.entries()) {
       const effects: JourneyEffectTag[] = [];
       if (place) effects.push(place[1]);
       if (
-        (lane === "C" && index === 1) ||
-        (lane !== "C" && segment < 7 && index === 2)
+        !place &&
+        ((lane === "C" && (index === 1 || (index === 4 && segment < 7))) ||
+          (lane !== "C" && index % 2 === 0))
       )
         effects.push("event");
       if (lane === "C" && index === 3 && segment < 7) effects.push("salary");
@@ -240,6 +245,12 @@ export type JourneyPassenger = {
   eventId: string;
 };
 export type JourneySettlement = {
+  childCount?: number;
+  childBonus?: number;
+  eventCount?: number;
+  eventBonus?: number;
+  arrivalOrder?: number;
+  arrivalBonus?: number;
   cash: number;
   homeSale: number;
   bonus: number;
@@ -276,6 +287,8 @@ export type JourneyCityCard = {
   cell: string;
   choice?: string;
   amount?: number;
+  /** Earned retirement-only value, never already-paid cash. */
+  retirementValue?: number;
   useKey?: string;
 };
 export type JourneyPending = {
@@ -334,6 +347,7 @@ export type JourneyReceipt = {
   title: string;
   lines: string[];
   cash: number;
+  retirementValue?: number;
   skill: number;
   memory: number;
   cell: string;

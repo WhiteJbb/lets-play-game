@@ -763,6 +763,7 @@ export class JourneyCity extends Game {
       Object.assign(card, {
         status: "applied",
         amount: effect.cash ?? 0,
+        retirementValue: cost.eventRetirement,
         choice,
       });
       this.endTurn();
@@ -824,13 +825,38 @@ export class JourneyCity extends Game {
       homeSale = p.place ? p.place.data.sale[this.rand(0, 2)] : 0;
     const debt = (p.debt / cost.loanUnit) * cost.loanRepay;
     const bonus = p.bonus;
+    const childCount = p.passengers.filter(
+      (rider) => rider.role === "child",
+    ).length;
+    const childBonus = childCount * cost.childRetirement;
+    const memories = p.cards.filter(
+      (card) =>
+        card.kind === "event" &&
+        card.zone === "album" &&
+        card.status === "applied",
+    );
+    const eventCount = memories.length;
+    const eventBonus = eventCount * cost.eventRetirement;
+    const arrivalOrder =
+      this.players.filter((player) => player.retired).length + 1;
+    const arrivalBonus = Math.max(
+      0,
+      cost.firstArrival - (arrivalOrder - 1) * cost.arrivalStep,
+    );
     p.retired = true;
     p.settlement = {
       cash,
       homeSale,
       bonus,
+      childCount,
+      childBonus,
+      eventCount,
+      eventBonus,
+      arrivalOrder,
+      arrivalBonus,
       debt,
-      net: cash + homeSale + bonus - debt,
+      net:
+        cash + homeSale + bonus + childBonus + eventBonus + arrivalBonus - debt,
     };
     if (p.place)
       Object.assign(p.place.card, {
@@ -850,6 +876,29 @@ export class JourneyCity extends Game {
       )
       .slice(-3)
       .map(({ title, cell }) => ({ title, cell }));
+    if (childBonus)
+      this.record(
+        p,
+        "자녀와 함께한 여정",
+        `자녀 ${childCount}명 × ${cost.childRetirement}만 원. 배우자와 운전자는 제외해요.`,
+        "keepsake",
+        { amount: childBonus, choice: "은퇴 정산에만 반영" },
+      );
+    if (eventBonus)
+      this.record(
+        p,
+        "인생 기록 정산",
+        `완료 사건 ${eventCount}장 × ${cost.eventRetirement}만 원. 카드의 즉시 보상과 별개인 은퇴 보상이에요.`,
+        "keepsake",
+        { amount: eventBonus, choice: "은퇴 정산에만 반영" },
+      );
+    this.record(
+      p,
+      "등대 마을 도착",
+      `${arrivalOrder}번째 은퇴. 먼저 도착한 1·2·3번째에게 300·200·100만 원을 더해요.`,
+      "keepsake",
+      { amount: arrivalBonus, choice: "은퇴 정산에만 반영" },
+    );
     this.endTurn();
   }
   override act(me: number, key: string) {
@@ -935,6 +984,9 @@ export class JourneyCity extends Game {
                 (held ? "새로운 기회" : (decision?.title ?? "이번 여정"))),
         lines: [...new Set(lines)],
         cash,
+        retirementValue:
+          changed.reduce((sum, c) => sum + (c.retirementValue ?? 0), 0) ||
+          undefined,
         skill,
         memory,
         cell: p.position,

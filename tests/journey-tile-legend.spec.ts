@@ -16,7 +16,10 @@ test("Journey's keyboard-accessible sign legend explains tile timing at desktop 
       process.env.JOURNEY_LEGEND_ORIGIN ?? "http://127.0.0.1:4318",
     ).toString(),
   );
-  await chooseOption(page.getByLabel("미리볼 게임"), "journey");
+  await chooseOption(
+    page.getByRole("combobox", { name: "미리볼 게임" }),
+    "journey",
+  );
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   const map = page.locator(".journeyCity[data-renderer='fallback']");
   await expect(map).toBeVisible();
@@ -27,6 +30,10 @@ test("Journey's keyboard-accessible sign legend explains tile timing at desktop 
   await toggle.focus();
   await page.keyboard.press("Enter");
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(legend).toContainText("완료 사건은 은퇴 때 한 장당 50만 원");
+  await expect(page.locator(".journeyRetirementPouch")).toContainText(
+    "은퇴 적립",
+  );
   for (const name of [
     "통과해도 발동",
     "멈춤 때만",

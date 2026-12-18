@@ -13,6 +13,7 @@ export function JourneyPhysicalCard({
   description,
   definitionId,
   amount,
+  retirementValue,
   badge,
   children,
   compact = false,
@@ -22,6 +23,7 @@ export function JourneyPhysicalCard({
   description?: string;
   definitionId?: string;
   amount?: number;
+  retirementValue?: number;
   badge?: string;
   children?: ReactNode;
   compact?: boolean;
@@ -50,6 +52,11 @@ export function JourneyPhysicalCard({
           <b className="journeyPhysicalCardAmount" data-loss={amount < 0}>
             {won(amount)}
           </b>
+        )}
+        {!!retirementValue && (
+          <span className="journeyRetirementStamp">
+            인생 기록 · 은퇴 정산 +{retirementValue}만 원
+          </span>
         )}
         {children}
       </span>
@@ -125,6 +132,7 @@ export function JourneyCheckpointCard({
         definitionId={privateCard?.definitionId}
         description={privateCard?.description ?? r.lines.join(" · ")}
         amount={r.cash || undefined}
+        retirementValue={r.retirementValue}
         badge="이번 칸의 사건"
       >
         <span className="journeyEventBenefits">
