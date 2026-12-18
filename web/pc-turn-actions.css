@@ -14,3 +14,23 @@
     margin-inline: auto;
   }
 }
+
+/* A tall scorebook can push the action below the first desktop viewport.
+   Keep this same dock reachable without moving or resizing the dice tray. */
+@media (min-width: 781px) and (min-height: 640px) {
+  .roomStage:not(.immersive)
+    .play[data-game="yacht"]
+    .felt
+    > .dock:has([data-action="roll"]) {
+    position: sticky;
+    inset-block: 12px;
+    z-index: 5;
+    pointer-events: none;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="yacht"]
+    .dock
+    [data-action="roll"] {
+    pointer-events: auto;
+  }
+}
