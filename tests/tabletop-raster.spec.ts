@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { swipeYut } from "./yut-input.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -69,7 +70,7 @@ for (const [width, height] of [
         "yut",
         "domino",
       ] as const) {
-        await select.selectOption(game);
+        await chooseOption(select, game);
         await buttons(page, "게임 시작").click();
         const stage = page.locator('.play[data-game="' + game + '"]');
         await expect(stage).toBeVisible();

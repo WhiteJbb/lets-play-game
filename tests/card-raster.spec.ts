@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -14,10 +15,11 @@ const editions = [
 
 async function begin(p: Page, game: string) {
   await p.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await p.getByLabel("미리볼 게임").selectOption(game);
-  await p
-    .getByLabel("플레이 인원")
-    .selectOption(game === "hearts" ? "4" : game === "oldmaid" ? "3" : "2");
+  await chooseOption(p.getByLabel("미리볼 게임"), game);
+  await chooseOption(
+    p.getByLabel("플레이 인원"),
+    game === "hearts" ? "4" : game === "oldmaid" ? "3" : "2",
+  );
   await p.getByRole("button", { name: "게임 시작", exact: true }).click();
   return p.locator('.play[data-game="' + game + '"]');
 }

@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { test, expect, chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -6,7 +7,7 @@ const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 
 const start = async (p: Page, game: string) => {
-  await p.getByLabel("미리볼 게임").selectOption(game);
+  await chooseOption(p.getByLabel("미리볼 게임"), game);
   await btn(p, "게임 시작").click();
   await expect(p.locator(".play")).toHaveAttribute("data-game", game);
 };

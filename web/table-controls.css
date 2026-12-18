@@ -1,3 +1,5 @@
+/* The document scrollbar follows the same club palette as internal sheets. */
+:root { scrollbar-color: #7e9680 #202d25; scrollbar-width: thin; }
 /* Shared club controls: quiet green enamel, tactile edges, visible state.
    Class specificity isolates the component from old game button treatments. */
 button.tableSelect {

@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -66,7 +67,7 @@ test("52 standard card faces, accessible indices and private backs on mobile", a
       .locator(".cardCatalogue")
       .screenshot({ path: info.outputPath("cards.png") });
     await page.getByText("테스트용 카드 52장 보기").click();
-    await page.getByLabel("미리볼 게임").selectOption("one");
+    await chooseOption(page.getByLabel("미리볼 게임"), "one");
     await btn(page, "게임 시작").click();
     await expect(page.locator(".tableSeat [aria-label='뒷면']")).toHaveCount(7);
     await expect(

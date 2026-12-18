@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 320]) {
@@ -15,7 +16,7 @@ for (const width of [1440, 320]) {
       await page
         .getByRole("checkbox", { name: "다른 좌석 자동 진행" })
         .uncheck();
-      await page.getByLabel("미리볼 게임").selectOption("stud");
+      await chooseOption(page.getByLabel("미리볼 게임"), "stud");
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();
@@ -37,12 +38,10 @@ for (const width of [1440, 320]) {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
-      await page
-        .locator(".play")
-        .screenshot({
-          path: info.outputPath(`stud-clay-${width}.png`),
-          animations: "disabled",
-        });
+      await page.locator(".play").screenshot({
+        path: info.outputPath(`stud-clay-${width}.png`),
+        animations: "disabled",
+      });
       await page
         .getByRole("group", { name: "조작할 좌석" })
         .getByRole("button", { name: /차례$/ })

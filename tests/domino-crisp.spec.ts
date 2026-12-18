@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test, type Page } from "@playwright/test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -37,7 +38,7 @@ test("Domino pips preserve both face values at desktop sizes and in native fulls
     await page.goto(
       process.env.DOMINO_PREVIEW_ORIGIN ?? "http://127.0.0.1:4318/debug",
     );
-    await page.getByLabel("미리볼 게임").selectOption("domino");
+    await chooseOption(page.getByLabel("미리볼 게임"), "domino");
     await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     const stage = page.locator(".roomStage");

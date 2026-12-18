@@ -230,3 +230,17 @@ dialog.accountDialog.shellSheet[open] {
   background: var(--sheet);
   border-bottom: 1px solid var(--sheet-divider);
 }
+
+/* Seal the scroll-under strip above the sticky record header. */
+.accountRankDialog .accountHead {
+  isolation: isolate;
+  background: #20382f;
+}
+.accountRankDialog .accountHead::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -30px -30px 0;
+  background: #20382f;
+  pointer-events: none;
+}

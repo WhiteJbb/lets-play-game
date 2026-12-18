@@ -1,3 +1,4 @@
+import { TableSelect } from "./table-select.tsx";
 import { achievementCatalog } from "../shared/rank-achievements.ts";
 import { RankGuide } from "./rank-guide.tsx";
 import { useState } from "react";
@@ -400,11 +401,11 @@ function Awards({
       <section className="rankAwardSettings" aria-label="칭호와 공개 설정">
         <label>
           대표 칭호{" "}
-          <select
+          <TableSelect label="대표 칭호"
             disabled={busy}
             value={preferences.titleId ?? ""}
-            onChange={(event) =>
-              void update({ titleId: event.currentTarget.value || null })
+            onValueChange={(value) =>
+              void update({ titleId: value || null })
             }
           >
             <option value="">장착 안 함</option>
@@ -413,7 +414,7 @@ function Awards({
                 {entry.title}
               </option>
             ))}
-          </select>
+          </TableSelect>
         </label>
         <label>
           <input
@@ -652,11 +653,11 @@ export default function RankAccount({
           <div className="rankFilters" role="group" aria-label="전적 필터">
             <label>
               게임{" "}
-              <select
+              <TableSelect label="게임"
                 value={game}
-                onChange={(event) =>
+                onValueChange={(value) =>
                   revise({
-                    game: event.currentTarget.value as Id,
+                    game: value as Id,
                     division: "solo",
                     seats: undefined,
                   })
@@ -667,14 +668,14 @@ export default function RankAccount({
                     {catalog[id].name}
                   </option>
                 ))}
-              </select>
+              </TableSelect>
             </label>
             <label>
               시즌{" "}
-              <select
+              <TableSelect label="시즌"
                 value={filters.seasonId ?? ""}
-                onChange={(event) =>
-                  revise({ seasonId: event.currentTarget.value || undefined })
+                onValueChange={(value) =>
+                  revise({ seasonId: value || undefined })
                 }
               >
                 <option value="">이번 시즌</option>
@@ -688,50 +689,50 @@ export default function RankAccount({
                     {seasonLabel(filters.seasonId)}
                   </option>
                 )}
-              </select>
+              </TableSelect>
             </label>
             {game === "yut" && (
               <label>
                 부문{" "}
-                <select
+                <TableSelect label="부문"
                   value={division}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     revise({
                       division:
-                        event.currentTarget.value === "team" ? "team" : "solo",
+                        value === "team" ? "team" : "solo",
                       seats: undefined,
                     })
                   }
                 >
                   <option value="solo">개인전</option>
                   <option value="team">팀전</option>
-                </select>
+                </TableSelect>
               </label>
             )}
             {tab === "games" && (
               <>
                 <label>
                   모드{" "}
-                  <select
+                  <TableSelect label="모드"
                     value={filters.mode}
-                    onChange={(event) =>
+                    onValueChange={(value) =>
                       revise({
-                        mode: event.currentTarget.value as RankQuery["mode"],
+                        mode: value as RankQuery["mode"],
                       })
                     }
                   >
                     <option value="all">전체</option>
                     <option value="normal">일반전</option>
                     <option value="ranked">랭크전</option>
-                  </select>
+                  </TableSelect>
                 </label>
                 <label>
                   인원{" "}
-                  <select
+                  <TableSelect label="인원"
                     value={filters.seats ?? ""}
-                    onChange={(event) =>
+                    onValueChange={(value) =>
                       revise({
-                        seats: Number(event.currentTarget.value) || undefined,
+                        seats: Number(value) || undefined,
                       })
                     }
                   >
@@ -741,7 +742,7 @@ export default function RankAccount({
                         {seats}명
                       </option>
                     ))}
-                  </select>
+                  </TableSelect>
                 </label>
               </>
             )}

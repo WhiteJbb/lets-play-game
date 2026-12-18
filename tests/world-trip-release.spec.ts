@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import { once } from "node:events";
@@ -86,9 +87,9 @@ test("World Trip appears once in the lobby, archive profile and live waiting-roo
     await page.getByRole("button", { name: "내 전적", exact: true }).click();
     const profile = page.getByRole("dialog", { name: "내 전적", exact: true });
     await profile.getByRole("tab",{name:"게임별 기록"}).click();
-    await profile
+    await chooseOption(profile
       .getByLabel("게임", { exact: true })
-      .selectOption("world-trip");
+      , "world-trip");
     const archive = profile.locator(".rankLegacy");
     await expect(archive.locator("summary")).toHaveText(
       "세계일주 이전 전적 2판",

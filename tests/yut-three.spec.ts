@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { swipeYut } from "./yut-input.ts";
 import { test, expect, chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -8,7 +9,7 @@ const btn = (p: Page, name: string) =>
 async function start(p: Page) {
   await p.goto(solo);
   await p.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await p.getByLabel("미리볼 게임").selectOption("yut");
+  await chooseOption(p.getByLabel("미리볼 게임"), "yut");
   await btn(p, "게임 시작").click();
 }
 

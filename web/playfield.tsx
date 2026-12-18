@@ -1,3 +1,4 @@
+import { TableSelect } from "./table-select.tsx";
 import type { CSSProperties, ReactNode } from "react";
 import { lazy, Suspense, useRef, useState } from "react";
 import { Dices, NotebookPen } from "lucide-react";
@@ -63,26 +64,31 @@ function Bid({ moves, move }: { moves: Move[]; move: Play }) {
     <div className="bid">
       <label>
         개수
-        <select
+        <TableSelect
+          label="개수"
           value={q}
-          onChange={(e) =>
-            set(moves.find((m) => m.key.split(":")[1] === e.target.value)!.key)
+          onValueChange={(value) =>
+            set(moves.find((m) => m.key.split(":")[1] === value)!.key)
           }
         >
           {qs.map((k) => (
             <option key={k}>{k}</option>
           ))}
-        </select>
+        </TableSelect>
       </label>
       <label>
         눈
-        <select value={choice} onChange={(e) => set(e.target.value)}>
+        <TableSelect
+          label="눈"
+          value={choice}
+          onValueChange={(value) => set(value)}
+        >
           {faces.map((m) => (
             <option value={m.key} key={m.key}>
               {m.key.split(":")[2]}
             </option>
           ))}
-        </select>
+        </TableSelect>
       </label>
       <button className="gold" onClick={() => move(choice)}>
         선언

@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -62,7 +63,7 @@ test("all 16 real solo engines finish into a centered, dismissible result at des
   for (const [i, id] of ids.entries()) {
     const [width, height] = layouts[i % layouts.length];
     await page.setViewportSize({ width, height });
-    await page.getByLabel("미리볼 게임").selectOption(id);
+    await chooseOption(page.getByLabel("미리볼 게임"), id);
     await button(page, "게임 시작").click();
     if (id === "stud") {
       await button(page, "전체 화면").click();

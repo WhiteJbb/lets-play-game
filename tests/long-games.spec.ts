@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import { nightRules } from "../shared/night-market.ts";
 
@@ -23,8 +24,8 @@ for (const width of [1440, 320]) {
         unit: /\d+점/,
       },
     ]) {
-      await page.getByLabel("미리볼 게임").selectOption(game.id);
-      await page.getByLabel("플레이 인원").selectOption("2");
+      await chooseOption(page.getByLabel("미리볼 게임"), game.id);
+      await chooseOption(page.getByLabel("플레이 인원"), "2");
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();

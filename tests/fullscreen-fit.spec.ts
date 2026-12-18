@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { memberName } from "./fixtures/nickname.ts";
 import { swipeYut } from "./yut-input.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -28,8 +29,8 @@ const viewportFits = async (page: Page) => {
 async function preview(page: Page, game: string, count: number) {
   await page.goto("http://127.0.0.1:4318/debug");
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption(game);
-  await page.getByLabel("플레이 인원").selectOption({ label: count + "명" });
+  await chooseOption(page.getByLabel("미리볼 게임"), game);
+  await chooseOption(page.getByLabel("플레이 인원"), { label: count + "명" });
   await button(page, "게임 시작").click();
   await expect(page.locator(".play")).toHaveAttribute("data-game", game);
 }

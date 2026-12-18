@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 const solo = "http://127.0.0.1:4318/debug";
@@ -7,8 +8,8 @@ async function open(page: Page, game: string, count?: number) {
     page.getByRole("heading", { name: "혼자 플레이 미리보기" }),
   ).toBeVisible({ timeout: 45000 });
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption(game);
-  if (count) await page.getByLabel("플레이 인원").selectOption(String(count));
+  await chooseOption(page.getByLabel("미리볼 게임"), game);
+  if (count) await chooseOption(page.getByLabel("플레이 인원"), String(count));
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   await expect(page.locator(".fieldTop")).toBeVisible();
 }

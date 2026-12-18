@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 
 test.use({
@@ -15,7 +16,7 @@ test("Journey's keyboard-accessible sign legend explains tile timing at desktop 
       process.env.JOURNEY_LEGEND_ORIGIN ?? "http://127.0.0.1:4318",
     ).toString(),
   );
-  await page.getByLabel("미리볼 게임").selectOption("journey");
+  await chooseOption(page.getByLabel("미리볼 게임"), "journey");
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   const map = page.locator(".journeyCity[data-renderer='fallback']");
   await expect(map).toBeVisible();

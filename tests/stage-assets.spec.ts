@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import { ids } from "../shared/games.ts";
 
@@ -36,7 +37,7 @@ for (const width of [1440, 390]) {
     const registered = new Set<string>();
     for (const id of games) {
       const last = new Set(paths);
-      await chooser.selectOption(id);
+      await chooseOption(chooser, id);
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();
@@ -124,7 +125,7 @@ test("forced colors ignores decorative backgrounds but keeps game controls usabl
     ["one", ".cardCourt"],
     ["yut", ".felt > .tableBody"],
   ] as const) {
-    await chooser.selectOption(id);
+    await chooseOption(chooser, id);
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     await expect
       .poll(() =>

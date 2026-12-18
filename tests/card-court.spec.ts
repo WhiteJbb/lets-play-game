@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 
 test("a four-seat card table reads around the piles; draw works on the deck with both keyboard and touch", async ({
@@ -15,8 +16,8 @@ test("a four-seat card table reads around the piles; draw works on the deck with
       await page
         .getByRole("checkbox", { name: "다른 좌석 자동 진행" })
         .uncheck();
-      await page.getByLabel("미리볼 게임").selectOption("one");
-      await page.getByLabel("플레이 인원").selectOption("4");
+      await chooseOption(page.getByLabel("미리볼 게임"), "one");
+      await chooseOption(page.getByLabel("플레이 인원"), "4");
       await page
         .getByRole("button", { name: "게임 시작", exact: true })
         .click();

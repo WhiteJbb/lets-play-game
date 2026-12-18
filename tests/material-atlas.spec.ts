@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import { ids } from "../shared/games.ts";
 
@@ -32,7 +33,7 @@ test("materials are route-scoped and every hidden card uses one anonymous print"
 
   await page.goto("http://127.0.0.1:4318/debug");
   const begin = async (game: string) => {
-    await page.getByLabel("미리볼 게임").selectOption(game);
+    await chooseOption(page.getByLabel("미리볼 게임"), game);
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     await expect(page.locator(`.play[data-game="${game}"]`)).toBeVisible();
   };
@@ -82,12 +83,14 @@ test("every game uses the generated table finish at 390px", async ({
   await page.goto("http://127.0.0.1:4318/debug");
   const chooser = page.getByLabel("미리볼 게임");
   await expect(chooser).toBeVisible();
-  const games = await chooser
-    .locator("option")
-    .evaluateAll((opts) => opts.map((opt) => (opt as HTMLOptionElement).value));
+  await chooser.click();
+  const games = await page
+    .getByRole("option")
+    .evaluateAll((opts) => opts.map((opt) => opt.getAttribute("data-value")));
+  await page.keyboard.press("Escape");
   expect(games).toEqual(ids);
-  for (const game of games) {
-    await chooser.selectOption(game);
+  for (const game of ids) {
+    await chooseOption(chooser, game);
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     const felt = page.locator(`.play[data-game="${game}"] .felt`);
     await expect(felt).toHaveCSS(

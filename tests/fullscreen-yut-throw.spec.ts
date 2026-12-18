@@ -1,10 +1,11 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const start = async (page: Page) => {
   await page.goto("http://127.0.0.1:4318/debug");
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption("yut");
-  await page.getByLabel("플레이 인원").selectOption({ label: "4명" });
+  await chooseOption(page.getByLabel("미리볼 게임"), "yut");
+  await chooseOption(page.getByLabel("플레이 인원"), { label: "4명" });
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   await expect(
     page.getByRole("group", { name: "윷판", exact: true }),

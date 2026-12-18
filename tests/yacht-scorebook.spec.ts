@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 
 test("six-seat scorebook scrolls within a 320px page with sticky labels and real controls", async ({
@@ -11,7 +12,7 @@ test("six-seat scorebook scrolls within a 320px page with sticky labels and real
   try {
     await page.goto("http://127.0.0.1:4318/debug");
     await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-    await page.getByLabel("플레이 인원").selectOption("6");
+    await chooseOption(page.getByLabel("플레이 인원"), "6");
     await page.getByRole("button", { name: "게임 시작", exact: true }).tap();
     await page
       .getByRole("button", { name: "주사위 굴리기", exact: true })

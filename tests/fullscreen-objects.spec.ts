@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
@@ -11,7 +12,7 @@ const box = async (el: Locator) => {
 async function start(p: Page, game: string) {
   await p.goto(preview);
   await p.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await p.getByLabel("미리볼 게임").selectOption(game);
+  await chooseOption(p.getByLabel("미리볼 게임"), game);
   await button(p, "게임 시작").click();
   await expect(p.locator(".play")).toHaveAttribute("data-game", game);
 }

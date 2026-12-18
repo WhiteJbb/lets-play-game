@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -452,7 +453,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       });
       await page.setViewportSize({ width: 1440, height: 900 });
     }
-    await account.getByLabel("대표 칭호").selectOption("one-last-card");
+    await chooseOption(account.getByLabel("대표 칭호"), "one-last-card");
     await expect(account.getByText("설정을 저장했어요.")).toBeVisible();
     await account.getByRole("tab", { name: "게임별 기록" }).click();
     await account.locator(".rankGuide summary").click();

@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { ids, catalog } from "../shared/games.ts";
@@ -42,11 +43,11 @@ test("solo: real turns, bots, result screen and all games, with no room or accou
   await expect(page.locator(".winner")).toContainText(/승리|무승부/);
   await page.keyboard.press("Escape");
   for (const id of ids.filter((id) => id !== "yacht")) {
-    await page.getByLabel("미리볼 게임").selectOption(id);
+    await chooseOption(page.getByLabel("미리볼 게임"), id);
     await expect(page.locator(".roomTitle")).toContainText(catalog[id].name);
-    if (id === "liar") await page.getByLabel("플레이 인원").selectOption("6");
+    if (id === "liar") await chooseOption(page.getByLabel("플레이 인원"), "6");
     if (id === "hearts")
-      await expect(page.getByLabel("플레이 인원")).toHaveValue("4");
+      await expect(page.getByLabel("플레이 인원")).toHaveText("4명");
     await button(page, "게임 시작").click();
     await expect(
       page.locator(
@@ -97,7 +98,7 @@ test("solo: mobile player switch reveals only that seat's private cards; product
     await phone
       .getByRole("checkbox", { name: "다른 좌석 자동 진행" })
       .uncheck();
-    await phone.getByLabel("미리볼 게임").selectOption("stud");
+    await chooseOption(phone.getByLabel("미리볼 게임"), "stud");
     await button(phone, "게임 시작").click();
     const hand = phone.locator(".hand button.paper");
     const opponent = phone.locator(".stud [aria-label='뒷면']");
@@ -133,7 +134,7 @@ test("solo: mobile player switch reveals only that seat's private cards; product
       fullPage: true,
     });
     await phone.reload();
-    await expect(phone.getByLabel("미리볼 게임")).toHaveValue("yacht");
+    await expect(phone.getByLabel("미리볼 게임")).toContainText(catalog.yacht.name);
     await expect(button(phone, "게임 시작")).toBeVisible();
   } finally {
     await phone.close();

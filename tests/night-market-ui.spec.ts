@@ -629,16 +629,8 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     await command(guest, "marketCruise:6").click();
     const flight = host.getByLabel("도착할 내 도시");
     await expect(flight).toBeEnabled();
-    await flight.selectOption(
-      await flight
-        .locator("option")
-        .evaluateAll(
-          (nodes) =>
-            (nodes as HTMLOptionElement[]).find((o) =>
-              o.value.startsWith("marketFlight:2@"),
-            )!.value,
-        ),
-    );
+    await flight.click();
+    await host.locator('[role="option"][data-value^="marketFlight:2@"]').click();
     await command(host, "marketFlight:2").click();
     await expect(host.locator(".nightCommandInfo")).toContainText(
       "한옥 중정 빌라",

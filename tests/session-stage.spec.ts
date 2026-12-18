@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { foley } from "../web/foley-atlas.ts";
@@ -74,7 +75,7 @@ test("threefold chess draw reads from the actual match and plays its distinct op
     );
   await page.goto(preview);
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption("chess");
+  await chooseOption(page.getByLabel("미리볼 게임"), "chess");
   await button(page, "게임 시작").click();
   const response = page.waitForResponse((r) =>
     r.url().includes("table-foley.mp3"),

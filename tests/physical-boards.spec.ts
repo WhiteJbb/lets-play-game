@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { memberName } from "./fixtures/nickname.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
@@ -140,8 +141,8 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
       b.locator(".tableSeat [aria-label$='비공개 주사위']"),
     ).toHaveCount(1);
     await expect(b.locator(".liarEvidence")).toHaveCount(0);
-    await a.locator(".bid select").first().selectOption("3");
-    await a.locator(".bid select").last().selectOption("bid:3:4");
+    await chooseOption(a.locator(".bid [role=combobox]").first(), "3");
+    await chooseOption(a.locator(".bid [role=combobox]").last(), "bid:3:4");
     await by(a, "선언").click();
     await by(b, "도전!").tap();
     const tally = b.getByLabel("4 눈, 선언 3개, 실제 2개");

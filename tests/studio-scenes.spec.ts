@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { Id } from "../shared/games.ts";
@@ -19,7 +20,7 @@ const games = {
 } as const;
 type Original = keyof typeof games;
 const start = async (p: Page, id: Id) => {
-  await p.getByLabel("미리볼 게임").selectOption(id);
+  await chooseOption(p.getByLabel("미리볼 게임"), id);
   await button(p, "게임 시작").click();
   await expect(p.locator(".play")).toHaveAttribute("data-game", id);
 };

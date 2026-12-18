@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -144,8 +145,8 @@ test("Journey v2 solo: six seats and a 320px gamebook; loads the city only after
   });
   await page.goto("http://127.0.0.1:4318/debug");
   expect(chunks).toEqual([]);
-  await page.getByLabel("미리볼 게임").selectOption("journey");
-  await page.getByLabel("플레이 인원").selectOption("6");
+  await chooseOption(page.getByLabel("미리볼 게임"), "journey");
+  await chooseOption(page.getByLabel("플레이 인원"), "6");
   await bt(page, "게임 시작").click();
   await expect(page.locator(".journeyCityTable")).toBeVisible();
   await expect(page.locator(".journeyPlayers li")).toHaveCount(6);

@@ -1,8 +1,15 @@
-import { useId, type CSSProperties, type Ref } from "react";
+import {
+  useEffect,
+  useState,
+  useId,
+  type CSSProperties,
+  type Ref,
+} from "react";
 import { Check, ChevronDown, Minus, PencilLine } from "lucide-react";
 import { YACHT_UPPER_TARGET } from "../shared/games.ts";
 import type { Snapshot, Table } from "../shared/games.ts";
 import "./yacht-scorebook.css";
+import { ConfirmAction } from "./confirm-action.tsx";
 
 export function YachtScorebook({
   t,
@@ -23,6 +30,14 @@ export function YachtScorebook({
 }) {
   const sheet = t.sheet!;
   const tableId = useId();
+  const [zero, setZero] = useState<{ key: string; label: string } | null>(null);
+  useEffect(() => {
+    if (
+      zero &&
+      (locked || !t.moves.some((m) => m.key === zero.key && m.label === "0"))
+    )
+      setZero(null);
+  }, [locked, t.moves, zero]);
   const moves = new Map(
     t.moves
       .filter(({ key }) => key.startsWith("score:"))
@@ -54,11 +69,9 @@ export function YachtScorebook({
                   aria-label={label + " " + candidate.label + "점"}
                   data-zero={candidate.label === "0" || undefined}
                   onClick={() => {
-                    if (
-                      candidate.label !== "0" ||
-                      window.confirm(label + "에 0점을 기록할까요?")
-                    )
-                      move(candidate.key);
+                    if (candidate.label === "0")
+                      setZero({ key: candidate.key, label });
+                    else move(candidate.key);
                   }}
                 >
                   <PencilLine size={13} aria-hidden="true" /> {candidate.label}
@@ -212,6 +225,24 @@ export function YachtScorebook({
             </table>
           </div>
         </>
+      )}
+      {zero && (
+        <ConfirmAction
+          context="점수 기록"
+          heading={zero.label + "에 0점을 기록할까요?"}
+          detail="이 항목을 0점으로 채우고 차례를 마칩니다. 기록한 항목은 다시 사용할 수 없어요."
+          action="0점 기록"
+          cancelLabel="다른 항목 보기"
+          busy={locked || !moves.has(zero.key)}
+          close={() => setZero(null)}
+          accept={() => {
+            if (!locked && moves.get(zero.key)?.label === "0") {
+              const key = zero.key;
+              setZero(null);
+              move(key);
+            }
+          }}
+        />
       )}
     </section>
   );

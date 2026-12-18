@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { expect, test } from "@playwright/test";
 const origin = process.env.POSTGAME_SOLO_ORIGIN ?? "http://127.0.0.1:4318";
 test.use({
@@ -13,7 +14,7 @@ test("PC normal and native fullscreen overlay visual evidence", async ({
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(origin + "/debug");
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption("one");
+  await chooseOption(page.getByLabel("미리볼 게임"), "one");
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   await page.getByRole("button", { name: "게임 방법", exact: true }).click();
   await expect(page.locator("dialog.ruleReader")).toBeVisible();
@@ -58,7 +59,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto(origin + "/debug");
     await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-    await page.getByLabel("미리볼 게임").selectOption("one");
+    await chooseOption(page.getByLabel("미리볼 게임"), "one");
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     const rules = page.getByRole("button", { name: "게임 방법", exact: true });
     await rules.click();
@@ -101,7 +102,7 @@ test("confirmation accepts only the explicit action and contains keyboard focus"
 }) => {
   await page.goto(origin + "/debug");
   await page.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
-  await page.getByLabel("미리볼 게임").selectOption("one");
+  await chooseOption(page.getByLabel("미리볼 게임"), "one");
   await page.getByRole("button", { name: "게임 시작", exact: true }).click();
   await page.getByRole("button", { name: "나가기", exact: true }).click();
   const dlg = page.getByRole("alertdialog");

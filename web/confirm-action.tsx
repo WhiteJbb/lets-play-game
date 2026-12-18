@@ -6,6 +6,8 @@ import "./confirm-action.css";
 /** Native top-layer dialog also works when the table owns fullscreen. */
 export function ConfirmAction({
   heading,
+  context = "테이블 관리",
+  cancelLabel = "계속 플레이",
   detail,
   action,
   busy,
@@ -13,6 +15,8 @@ export function ConfirmAction({
   accept,
 }: {
   heading: string;
+  context?: string;
+  cancelLabel?: string;
   detail: string;
   action: string;
   busy: boolean;
@@ -55,7 +59,7 @@ export function ConfirmAction({
       }}
     >
       <header>
-        <span>테이블 관리</span>
+        <span>{context}</span>
         <button
           className="sheetClose"
           aria-label="확인 창 닫기"
@@ -68,7 +72,7 @@ export function ConfirmAction({
       <p id={id + "-detail"}>{detail}</p>
       <footer>
         <button ref={cancel} onClick={close}>
-          계속 플레이
+          {cancelLabel}
         </button>
         <button className="confirmCommit" disabled={busy} onClick={accept}>
           {action}

@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { prepareOldMaid } from "./old-maid-input.ts";
 import { swipeYut } from "./yut-input.ts";
 import { test, expect, type Page, type Locator } from "@playwright/test";
@@ -117,10 +118,10 @@ async function auditStep(p: Page, id: Id, measure: () => Promise<void>) {
     await measure();
     await button(p, /^자유 선택 .*점$/).click();
   } else if (id === "liar") {
-    const qty = p.locator(".bid select").first(),
-      face = p.locator(".bid select").last();
-    await qty.selectOption("3");
-    await face.selectOption("bid:3:4");
+    const qty = p.locator(".bid [role=combobox]").first(),
+      face = p.locator(".bid [role=combobox]").last();
+    await chooseOption(qty, "3");
+    await chooseOption(face, "bid:3:4");
     await measure();
     await button(p, "선언").click();
     await expect(p.locator(".bidSlate")).toContainText("4가 3개 이상");
@@ -294,10 +295,11 @@ for (const [width, height] of [
           .getByRole("checkbox", { name: "다른 좌석 자동 진행" })
           .uncheck();
         for (const id of ids) {
-          await p.getByLabel("미리볼 게임").selectOption(id);
-          await p
-            .getByLabel("플레이 인원")
-            .selectOption(id === "hearts" ? "4" : id === "oldmaid" ? "3" : "2");
+          await chooseOption(p.getByLabel("미리볼 게임"), id);
+          await chooseOption(
+            p.getByLabel("플레이 인원"),
+            id === "hearts" ? "4" : id === "oldmaid" ? "3" : "2",
+          );
           await button(p, "게임 시작").click();
           await expect(p.locator(scene[id])).toBeVisible();
           const playing = p.locator(

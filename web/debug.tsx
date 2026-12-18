@@ -1,3 +1,4 @@
+import { TableSelect } from "./table-select.tsx";
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
 import { FlaskConical, RotateCcw, SkipForward } from "lucide-react";
@@ -214,22 +215,27 @@ export function Debug({
         <div className="soloSettings">
           <label>
             미리볼 게임
-            <select value={game} onChange={(e) => choose(e.target.value as Id)}>
+            <TableSelect
+              label="미리볼 게임"
+              value={game}
+              onValueChange={(value) => choose(value as Id)}
+            >
               {ids.map((id) => (
                 <option key={id} value={id}>
                   {catalog[id].name}
                 </option>
               ))}
-            </select>
+            </TableSelect>
           </label>
           <label>
             플레이 인원
-            <select
+            <TableSelect
+              label="플레이 인원"
               value={count}
-              onChange={(e) => {
+              onValueChange={(value) => {
                 seat(0);
                 message("");
-                setModel({ game, count: Number(e.target.value), rev: rev + 1 });
+                setModel({ game, count: Number(value), rev: rev + 1 });
               }}
             >
               {playerCounts(game).map((n) => (
@@ -237,7 +243,7 @@ export function Debug({
                   {n}명
                 </option>
               ))}
-            </select>
+            </TableSelect>
           </label>
           <label className="soloToggle">
             <input

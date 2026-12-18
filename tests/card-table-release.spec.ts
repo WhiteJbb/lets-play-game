@@ -1,3 +1,4 @@
+import { chooseOption } from "./table-select-driver.ts";
 import { prepareOldMaid } from "./old-maid-input.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -35,7 +36,7 @@ test("seven card games show real playable cards without covering the hand at 144
       await p.goto("http://127.0.0.1:4318/debug");
       await p.getByRole("checkbox", { name: "다른 좌석 자동 진행" }).uncheck();
       for (const [id, selector] of panes) {
-        await p.getByLabel("미리볼 게임").selectOption(id);
+        await chooseOption(p.getByLabel("미리볼 게임"), id);
         await button(p, "게임 시작").click();
         const table = p.locator(".play[data-card-table]");
         await expect(table).toHaveAttribute("data-game", id);
