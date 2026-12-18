@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -44,14 +45,14 @@ test("opening 21 does not end a real friend's hand or record it early", async ({
     await host
       .getByRole("button", { name: "블랙잭 2–6인", exact: true })
       .click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await memberName(host, "민트");
     await host
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();
     await expect(host.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
     await other.goto(host.url());
-    await other.getByLabel("닉네임").fill("망고");
+    await memberName(other, "망고");
     await other.getByRole("button", { name: "입장하기", exact: true }).click();
     await expect(host.locator(".waitingSeating")).toContainText("망고");
     await host.getByRole("button", { name: "게임 시작", exact: true }).click();

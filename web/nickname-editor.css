@@ -1,0 +1,44 @@
+.nicknameEditor {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--sheet-divider);
+  padding: 12px 0 16px;
+}
+.nicknameEditor > div:first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.nicknameEditor small {
+  color: var(--sheet-muted);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+.nicknameEditor h3 {
+  color: var(--sheet-ink);
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.nicknameEditor p {
+  color: var(--sheet-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.nicknameEditor form {
+  flex: 1 1 190px;
+  display: grid;
+  gap: 8px;
+}
+.nicknameEditor form > div {
+  display: flex;
+  gap: 6px;
+}
+.nicknameEditor [role="status"],
+.nicknameEditor [role="alert"] {
+  flex-basis: 100%;
+}
+.nicknameEditor [role="alert"] {
+  color: var(--sheet-error);
+}

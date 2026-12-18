@@ -239,6 +239,16 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       });
       expect(answer.status).toBe(201);
       cookies.push(answer.headers.get("set-cookie")!.split(";", 1)[0]);
+      const nameReply = await fetch(origin + "/api/account/nickname", {
+        method: "POST",
+        headers: {
+          Origin: origin,
+          Cookie: cookies.at(-1)!,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ displayName: names[users.indexOf(username)] }),
+      });
+      expect(nameReply.status).toBe(200);
     }
     seedHistory(dbPath);
     const seats: Reply[] = [];
@@ -389,8 +399,74 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await expect(
       account.getByRole("tab", { name: "칭호와 업적" }),
     ).toHaveAttribute("aria-selected", "true");
+    await expect(account.locator(".rankCabinet > li")).toHaveCount(21);
+    if (process.env.RANK_STILLS === "1") {
+      await account.evaluate((e) => {
+        e.scrollTop = 0;
+      });
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath("rank-profile-identity-1440.png"),
+      });
+    }
+    await account.locator(".rankCabinet > li").last().scrollIntoViewIfNeeded();
+    await expect(
+      account.getByRole("button", { name: "계정 창 닫기" }),
+    ).toBeInViewport();
+    await account.getByRole("button", { name: "도전 중", exact: true }).click();
+    await expect(
+      account.locator('.rankCabinet [data-earned="true"]'),
+    ).toHaveCount(0);
+    await account.getByRole("button", { name: "획득", exact: true }).click();
+    await expect(
+      account.getByRole("button", { name: "첫 자리 장착", exact: true }),
+    ).toBeVisible();
+    await account
+      .getByRole("button", { name: "첫 자리 장착", exact: true })
+      .click();
+    await expect(
+      account.getByRole("button", { name: "첫 자리 장착 해제", exact: true }),
+    ).toBeVisible();
+    await account.getByRole("button", { name: "전체", exact: true }).click();
+    await expect(
+      account.getByRole("button", { name: "전체", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(account.locator(".rankCabinet > li")).toHaveCount(21);
+    if (process.env.RANK_STILLS === "1") {
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath("rank-cabinet-1440.png"),
+      });
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath("rank-cabinet-1280.png"),
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      expect(
+        await account.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      ).toBeTruthy();
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath("rank-cabinet-390.png"),
+      });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
     await account.getByLabel("대표 칭호").selectOption("one-last-card");
     await expect(account.getByText("설정을 저장했어요.")).toBeVisible();
+    await account.getByRole("tab", { name: "게임별 기록" }).click();
+    await account.locator(".rankGuide summary").click();
+    await expect(
+      account.getByRole("list", { name: "티어별 시작 RP" }),
+    ).toBeVisible();
+    await expect(account.locator(".rankGuide")).toContainText(
+      "5승이라고 골드가 보장되지는 않아요",
+    );
+    if (process.env.RANK_STILLS === "1")
+      await page.screenshot({
+        animations: "disabled",
+        path: info.outputPath("rank-guide-1440.png"),
+      });
     await account.getByRole("tab", { name: "친구 순위" }).click();
     await expect(
       account.getByRole("list", { name: "친구 순위" }),

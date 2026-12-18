@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -68,7 +69,7 @@ for (const [width, height] of [
         ).toBe(201);
         await host.goto(origin);
         await button(host, "요트 다이스 2–6인").click();
-        await host.getByRole("dialog").getByLabel("닉네임").fill("모카");
+        await memberName(host, "모카");
         await button(host, "방 만들기").click();
         await expect(host.locator(".roomStage")).toHaveAttribute(
           "data-phase",

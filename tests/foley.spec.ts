@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { foley } from "../web/foley-atlas.ts";
@@ -71,7 +72,7 @@ test("confirmed live rolls play separate natural takes, with no loading on mute 
     await host.goto(origin);
     expect(load).toEqual([]);
     await btn(host, "요트 다이스 2–6인").click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("솔");
+    await memberName(host, "솔");
     await host
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

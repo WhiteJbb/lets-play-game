@@ -78,6 +78,7 @@ function Home({
   busy,
   online,
   username,
+  displayName,
   error,
   entryIssue,
   openLogin,
@@ -89,6 +90,7 @@ function Home({
   busy: boolean;
   online: boolean;
   username?: string;
+  displayName?: string;
   error: string;
   entryIssue?: EntryIssue;
   openLogin: () => void;
@@ -187,7 +189,7 @@ function Home({
     const draft = cleanName(name);
     if (draft || username) {
       setSubmitted("quick");
-      send({ kind: "join", code: parsed, name: draft });
+      send({ kind: "join", code: parsed, name: username ? undefined : draft });
     } else {
       setSubmitted(undefined);
       showEntry({ type: "join", code: parsed });
@@ -198,7 +200,7 @@ function Home({
     if (
       retained ||
       !entry ||
-      (!nickname && !(entry.type === "join" && username)) ||
+      (!nickname && !username) ||
       locked ||
       (entry.type === "game" && !username)
     )
@@ -207,8 +209,8 @@ function Home({
     setSubmitted("modal");
     send(
       entry.type === "game"
-        ? { kind: "create", game: entry.game, name: nickname }
-        : { kind: "join", code: entry.code, name: nickname },
+        ? { kind: "create", game: entry.game, name: username ? undefined : nickname }
+        : { kind: "join", code: entry.code, name: username ? undefined : nickname },
     );
   }
   function chooseKind(next: string) {
@@ -450,6 +452,7 @@ function Home({
               openLogin();
             }}
             guest={!username}
+            displayName={displayName}
             retained={retained}
             locked={locked}
             busy={busy}
@@ -641,6 +644,7 @@ function App() {
           busy={busy}
           online={online}
           username={profile?.username}
+          displayName={profile?.displayName}
           error={tableError}
           entryIssue={errorSource === "table" ? entryIssue : undefined}
           openLogin={openLogin}

@@ -1,3 +1,7 @@
+import {
+  achievementCatalog,
+  achievementNames,
+} from "../shared/rank-achievements.ts";
 import { createHash, randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { Id } from "../shared/games.ts";
@@ -24,6 +28,9 @@ import type { FriendStore } from "./friend-store.ts";
 import {
   RANK_BASE,
   RANK_POLICY,
+  LEGACY_RANK_POLICY,
+  supportedRankPolicy,
+  legacyRatingDeltas,
   dayKst,
   nextRp,
   pair,
@@ -35,24 +42,7 @@ import {
   validCanonical,
 } from "./rank-rules.ts";
 
-const titleNames: Record<string, string> = {
-  "one-last-card": "마지막 한 장",
-  "yacht-yacht": "주사위의 신",
-  "stud-showdown": "쇼다운의 주인",
-  "blackjack-21": "정확히 스물하나",
-  "liar-call": "간파",
-  "gomoku-streak": "다섯 수의 달인",
-  "hearts-clean": "무결점",
-  "sevens-seven": "일곱 개의 문",
-  "eights-eight": "여덟 번째 행운",
-  "domino-empty": "빈손의 미학",
-  "yut-stack": "같이 가자",
-  "world-landmark": "야경 설계자",
-  "oldmaid-survive": "가벼운 발걸음",
-  "chess-mate": "체크메이트",
-  "janggi-upset": "한 수 위",
-  "journey-family": "한 차 가득",
-};
+const titleNames = achievementNames;
 type Value = string | number | null;
 type Line = {
   userId: number;
@@ -525,6 +515,44 @@ export function rankStore(
         "SELECT count(*) AS n FROM rank_results r, json_each(r.evidence) p WHERE r.user_id=? AND p.value=?",
       ).get(id, proof)?.n,
     );
+  function milestoneProgress(id: number) {
+    const row =
+      prepare(`SELECT count(*) completed, count(DISTINCT m.game) games,
+      coalesce(sum(m.division='team'),0) teams
+      FROM rank_results r JOIN rank_matches m ON m.id=r.match_id
+      WHERE r.user_id=? AND r.forfeit=0 AND m.status='final'`).get(id)!;
+    const placed = Number(
+      prepare(
+        "SELECT count(*) n FROM rank_ladders WHERE user_id=? AND played>=5",
+      ).get(id)?.n,
+    );
+    return {
+      "table-first": Number(row.completed),
+      "table-regular": Number(row.completed),
+      "table-explorer": Number(row.games),
+      "table-partner": Number(row.teams),
+      "table-placed": placed,
+    };
+  }
+  function milestoneAwards(m: MatchDb, line: Line) {
+    const counts = milestoneProgress(line.userId);
+    counts["table-first"]++;
+    counts["table-regular"]++;
+    const seen =
+      prepare(`SELECT 1 FROM rank_results r JOIN rank_matches m ON m.id=r.match_id
+      WHERE r.user_id=? AND m.game=? AND r.forfeit=0 AND m.status='final' LIMIT 1`).get(
+        line.userId,
+        m.game,
+      );
+    if (!seen) counts["table-explorer"]++;
+    if (m.division === "team") counts["table-partner"]++;
+    if (m.mode === "ranked" && line.played + 1 >= 5) counts["table-placed"]++;
+    return achievementCatalog
+      .filter(
+        (a) => a.goal && (counts[a.id as keyof typeof counts] ?? 0) >= a.goal,
+      )
+      .map((a) => a.id);
+  }
   function awardIds(
     m: MatchDb,
     line: Line,
@@ -597,7 +625,10 @@ export function rankStore(
       title.push("janggi-upset");
     if (m.game === "journey" && proof.has("journey-five-riders"))
       title.push("journey-family");
-    return title;
+    return [
+      ...title,
+      ...(m.policy === RANK_POLICY ? milestoneAwards(m, line) : []),
+    ];
   }
   // Separate fsynced intake from settlement: a failed XP/legacy write must
   // roll back the ledger, but not the authoritative finish that players saw.
@@ -607,7 +638,7 @@ export function rankStore(
       if (!m || m.game !== match.game) throw Error("rank match mismatch");
       const lineup = json<Line[]>(m.lineup);
       if (
-        m.policy !== RANK_POLICY ||
+        !supportedRankPolicy(m.policy) ||
         !Number.isSafeInteger(match.endedAt) ||
         !validCanonical(official, lineup.length, m.division === "team") ||
         match.players.length !== lineup.length ||
@@ -667,12 +698,13 @@ export function rankStore(
         return;
       }
       if (m.status === "void") throw Error("rank match already void");
-      if (m.policy !== RANK_POLICY) throw Error("unknown rank policy version");
+      if (!supportedRankPolicy(m.policy))
+        throw Error("unknown rank policy version");
       const ranked = m.mode === "ranked",
         division = m.division;
       const filter = filterFor(m);
       const delta = ranked
-        ? ratingDeltas(
+        ? (m.policy === LEGACY_RANK_POLICY ? legacyRatingDeltas : ratingDeltas)(
             m.game,
             units,
             lineup.map((p) => p.rp),
@@ -1018,6 +1050,7 @@ export function rankStore(
       legacy: legacy.matches ? legacy : undefined,
       title: publicTitle(id),
       achievements: pinnedAchievements(id),
+      achievementProgress: milestoneProgress(id),
       preferences: prefs,
       lastGame: lastGame(id),
       seasons: [

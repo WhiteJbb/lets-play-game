@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -322,10 +323,7 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
       await expect(guide).toContainText("시작 현금 6,000,000원");
       await expect(guide).toContainText("통행료 440,000원");
       await host.keyboard.press("Escape");
-      await host
-        .getByRole("dialog", { name: "세계일주" })
-        .getByLabel("닉네임")
-        .fill("민트");
+      await memberName(host,"민트");
       await button(host, "방 만들기").click();
       const inviter = host.locator(".copy b");
       await expect(inviter).toHaveText(/^[A-Z2-9]{6}$/);

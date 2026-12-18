@@ -47,6 +47,7 @@ const revisions = [
   rankSchema,
   avatarSchema,
   rankSettlementSchema,
+  `CREATE TABLE IF NOT EXISTS account_nicknames (user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, display_name TEXT NOT NULL) STRICT;`,
 ];
 
 export type MatchRecord = {
@@ -147,7 +148,12 @@ export function openDatabase(path: string) {
       return;
     for (const p of match.players) addResult.run(match.id, p.userId, p.outcome);
   }
+  const displayName = (user: User): string => (db.prepare("SELECT display_name FROM account_nicknames WHERE user_id=?").get(user.id)?.display_name as string | undefined) ?? user.username;
   return {
+    displayName,
+    setDisplayName(id: number, name: string) {
+      db.prepare("INSERT INTO account_nicknames VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET display_name=excluded.display_name").run(id, name);
+    },
     friends,
     avatars: avatarStore(db),
     rank,
@@ -230,6 +236,7 @@ export function openDatabase(path: string) {
       }
       return {
         username: user.username,
+        displayName: displayName(user),
         role: user.role,
         stats,
         byGame,

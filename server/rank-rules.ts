@@ -5,7 +5,10 @@ import type {
   RankPairOutcome,
   RankTierKey,
 } from "../shared/rank.ts";
-export const RANK_POLICY = "table5-s1-proposal.1";
+export const LEGACY_RANK_POLICY = "table5-s1-proposal.1";
+export const RANK_POLICY = "table5-s1-conserved.2";
+export const supportedRankPolicy = (policy: string) =>
+  policy === RANK_POLICY || policy === LEGACY_RANK_POLICY;
 export const RANK_BASE = 1100;
 const kst = 9 * 60 * 60 * 1000;
 export const dayKst = (at: number) =>
@@ -101,7 +104,7 @@ export function pair(a: Unit, b: Unit, officialDraw = false): RankPairOutcome {
     ? "draw"
     : "unknown";
 }
-export function ratingDeltas(
+export function legacyRatingDeltas(
   game: Id,
   units: readonly Unit[],
   rating: readonly number[],
@@ -128,6 +131,43 @@ export function ratingDeltas(
       (2 * equalWin[game] * residual) / (units.length - 1),
     );
     for (const seat of a.seats) out[seat] = delta;
+  }
+  return out;
+}
+/** Round each confirmed pair once, then transfer the same integer in both
+ * directions. Rounding totals independently created +1 RP per rematch cycle.
+ * Equal teams have equal seat counts (validated by validCanonical). */
+export function ratingDeltas(
+  game: Id,
+  units: readonly Unit[],
+  rating: readonly number[],
+) {
+  const out = rating.map(() => 0);
+  if (units.length < 2) return out;
+  const expected = units.map(
+    (u) => u.seats.reduce((sum, i) => sum + rating[i], 0) / u.seats.length,
+  );
+  if (
+    units.every(
+      (u) =>
+        u.group === units[0].group &&
+        u.rank !== null &&
+        u.rank === units[0].rank,
+    )
+  )
+    return out;
+  for (let i = 0; i < units.length; i++) {
+    for (let j = i + 1; j < units.length; j++) {
+      const p = pair(units[i], units[j]);
+      if (p === "unknown" || p === "team") continue;
+      const score = p === "win" ? 1 : p === "draw" ? 0.5 : 0;
+      const expectedScore = 1 / (1 + 10 ** ((expected[j] - expected[i]) / 400));
+      const transfer = ratingRound(
+        (2 * equalWin[game] * (score - expectedScore)) / (units.length - 1),
+      );
+      for (const seat of units[i].seats) out[seat] += transfer;
+      for (const seat of units[j].seats) out[seat] -= transfer;
+    }
   }
   return out;
 }

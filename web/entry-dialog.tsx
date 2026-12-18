@@ -15,6 +15,7 @@ type Props = {
   login: () => void;
   close: () => void;
   guest: boolean;
+  displayName?: string;
   retained?: { label?: string; returnToRoom: () => void };
   locked: boolean;
   busy: boolean;
@@ -79,6 +80,7 @@ export function EntryDialog({
   login,
   close,
   guest,
+  displayName,
   retained,
   locked,
   busy,
@@ -149,10 +151,10 @@ export function EntryDialog({
           className="entryHost"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!locked && (name.trim() || (joining && !guest))) joinOrCreate();
+            if (!locked && (name.trim() || !guest)) joinOrCreate();
           }}
         >
-          <label>
+          {guest ? <label>
             닉네임
             <input
               ref={nameField}
@@ -167,14 +169,14 @@ export function EntryDialog({
               value={name}
               onChange={(e) => changeName(e.target.value)}
             />
-          </label>
+          </label> : <p>프로필 닉네임 <strong>{displayName}</strong>으로 {joining ? "입장" : "방을 만들어요"}.</p>}
           {error && (
             <p className="sheetError" id="entryError" role="alert">
               {error}
             </p>
           )}
           {joining && !guest && <small>연결이 끊겼다면 닉네임 없이도 원래 자리로 돌아갈 수 있어요.</small>}
-          <button className="sheetAction" disabled={locked || (!name.trim() && (!joining || guest))}>
+          <button className="sheetAction" disabled={locked || (!name.trim() && guest)}>
             {joining ? <DoorOpen size={17} /> : <ArrowRight size={17} />}
             {busy
               ? joining

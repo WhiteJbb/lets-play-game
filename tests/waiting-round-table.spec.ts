@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -94,7 +95,7 @@ test("the waiting table handles real 2/4/6 seats, picture picker and guest/mobil
     expect(signup.status()).toBe(201);
     await page.goto(origin);
     await page.getByRole("button", { name: /^원카드 2/ }).click();
-    await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
+    await memberName(page, "모카");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

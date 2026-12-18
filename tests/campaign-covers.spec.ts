@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -143,7 +144,7 @@ test("campaign art stays lazy and matches shelf, detail, and waiting on PC", asy
       name: catalog["world-trip"].name,
       exact: true,
     });
-    await detail.getByLabel("닉네임").fill("솔");
+    await memberName(page, "솔");
     await detail
       .getByRole("button", { name: "방 만들기", exact: true })
       .press("Enter");

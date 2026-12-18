@@ -217,3 +217,16 @@ dialog.accountDialog.shellSheet[open] {
     padding: 18px;
   }
 }
+
+/* Keep the escape hatch visible while browsing the long title collection. */
+.accountRankDialog {
+  scroll-padding-block-start: 90px;
+}
+.accountRankDialog .accountHead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: 8px;
+  background: var(--sheet);
+  border-bottom: 1px solid var(--sheet-divider);
+}

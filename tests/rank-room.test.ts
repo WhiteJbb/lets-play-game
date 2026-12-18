@@ -136,12 +136,15 @@ test(
       assert.equal(a.state.rankResult?.delta, undefined);
       assert.deepEqual(
         a.state.rankResult?.achievements.map((x) => x.id),
-        ["one-last-card"],
+        ["one-last-card", "table-first"],
       );
       await resumed.req({ kind: "sync" });
       assert.equal(resumed.state.rankResult?.outcome, "loss");
       assert.equal(resumed.state.rankResult?.rank, null);
-      assert.equal(resumed.state.rankResult?.achievements.length, 0);
+      assert.deepEqual(
+        resumed.state.rankResult?.achievements.map((a) => a.id),
+        ["table-first"],
+      );
       assert.deepEqual(a.state.rank?.ready, [false, false]);
       assert((await a.req({ kind: "start", rev: a.state.rev })).error);
       assert.equal(

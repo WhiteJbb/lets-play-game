@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import express from "express";
 import { test, expect } from "@playwright/test";
 import { once } from "node:events";
@@ -64,7 +65,7 @@ test("live property turn from roll through acquisition and rent, then reconnect"
       .getByRole("button", { name: "세계일주 2–5인", exact: true })
       .click();
     const dialog = page.getByRole("dialog", { name: "세계일주" });
-    await dialog.getByLabel("닉네임").fill("민트");
+    await memberName(page, "민트");
     await dialog
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

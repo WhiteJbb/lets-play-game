@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { once } from "node:events";
@@ -62,7 +63,7 @@ test("host switches off real card aids without losing legal play, authority or r
     await host.goto(url);
     await button(host, "원카드 2–6인").click();
     const details = host.getByRole("dialog", { name: "원카드" });
-    await details.getByLabel("닉네임").fill("민트");
+    await memberName(host, "민트");
     await details
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

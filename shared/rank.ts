@@ -137,6 +137,7 @@ export type RankProfile = {
   legacy?: { matches: number; win: number; loss: number; draw: number };
   title: RankTitle | null;
   achievements: RankTitle[];
+  achievementProgress?: Record<string, number>;
   preferences: RankPreferences;
   lastGame?: Id;
   seasons: string[];

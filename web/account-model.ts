@@ -103,7 +103,12 @@ export function useAccount() {
     setChecking(false);
     setData((value) => (value?.profile ? { ...value, avatar } : value));
   }, []);
+  const applyDisplayName = useCallback((displayName: string) => {
+    revision.current++; setChecking(false);
+    setData(value => value?.profile ? {...value, profile: {...value.profile, displayName}} : value);
+  }, []);
   return {
+    applyDisplayName,
     data,
     error,
     busy,

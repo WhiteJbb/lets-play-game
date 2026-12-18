@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -45,7 +46,7 @@ test("mobile signup, a guest practice match without XP, logout and login", async
     await button(user, "계정 창 닫기").click();
 
     await user.getByRole("button", { name: "오목 2인" }).click();
-    await user.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await memberName(user, "민트");
     await user
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

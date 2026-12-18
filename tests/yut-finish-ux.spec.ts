@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Locator } from "@playwright/test";
 import express from "express";
 import { once } from "node:events";
@@ -69,7 +70,7 @@ test("Yut shows exactly one stack count and makes overshoot finish clickable at 
     await host
       .getByRole("button", { name: "윷놀이 2인 / 4인", exact: true })
       .click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("솔");
+    await memberName(host, "솔");
     await host.getByRole("button", { name: "방 만들기", exact: true }).click();
     await expect(host.locator(".roomStage[data-phase=waiting]")).toBeVisible();
     await peer.goto(host.url());

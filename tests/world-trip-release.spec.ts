@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -84,6 +85,7 @@ test("World Trip appears once in the lobby, archive profile and live waiting-roo
     await expect(page.locator(".shelfItem[data-game=market]")).toHaveCount(0);
     await page.getByRole("button", { name: "내 전적", exact: true }).click();
     const profile = page.getByRole("dialog", { name: "내 전적", exact: true });
+    await profile.getByRole("tab",{name:"게임별 기록"}).click();
     await profile
       .getByLabel("게임", { exact: true })
       .selectOption("world-trip");
@@ -106,7 +108,7 @@ test("World Trip appears once in the lobby, archive profile and live waiting-roo
       name: "요트 다이스",
       exact: true,
     });
-    await edition.getByLabel("닉네임").fill("테스트용");
+    await memberName(page, "테스트용");
     await edition
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

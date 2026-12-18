@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { once } from "node:events";
@@ -100,7 +101,7 @@ test("One Card: seven remains readable and authoritative for PC, touch, keyboard
     await a.goto(url);
     await suit(a, "원카드 2–6인").click();
     const details = a.getByRole("dialog", { name: "원카드" });
-    await details.getByLabel("닉네임").fill("민트");
+    await memberName(a, "민트");
     await details
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

@@ -19,6 +19,7 @@ export type Counts = Record<Outcome, number>;
 export type Role = "player" | "admin";
 export type Profile = {
   username: string;
+  displayName: string;
   role: Role;
   stats: Counts;
   byGame: Partial<Record<Id, Counts>>;

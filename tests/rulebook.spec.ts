@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { catalog, ids } from "../shared/games.ts";
@@ -73,7 +74,7 @@ test("a mobile guest can read end-to-end while another player takes a turn", asy
     await a
       .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
       .click();
-    await a.getByRole("dialog").getByLabel("닉네임").fill("선");
+    await memberName(a, "선");
     await a
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

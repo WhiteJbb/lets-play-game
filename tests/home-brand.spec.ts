@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import express from "express";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -59,7 +60,7 @@ test("the logo goes Home while waiting, playing, and at results without releasin
     await brand(host).press("Enter");
     await expect(host.locator(".clubLobby")).toBeVisible();
     await button(host, "블랙잭 2–6인").click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await memberName(host, "민트");
     await host
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

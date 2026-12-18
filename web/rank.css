@@ -742,3 +742,267 @@ dialog.accountDialog.accountRankDialog {
   color: var(--rank-ink);
   font-size: clamp(19px, 2vw, 24px);
 }
+
+/* A member's pass and a cabinet of earned medals, not an admin dashboard. */
+.rankMemberPass {
+  border: 0;
+  border-block: 1px solid #70816a;
+  border-radius: 0;
+  padding: 16px 4px;
+  background: transparent;
+}
+.rankMemberPass > span {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  display: grid;
+  gap: 4px;
+}
+.rankMemberPass strong {
+  font-size: 28px;
+  margin: 0;
+  letter-spacing: -0.04em;
+}
+.rankMemberPass > div {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+.rankMemberPass .rankEquippedTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.rankGameBadge {
+  padding: 20px;
+  border-color: #79816a;
+  background: #172d25;
+}
+.rankGameBadge .rankBadgeLine img {
+  width: 72px;
+  height: 72px;
+  flex-basis: 72px;
+}
+.rankGameBadge .rankBadgeLine strong {
+  font-size: 22px;
+}
+.rankPlacementMarks {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 9px;
+}
+.rankPlacementMarks span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #829484;
+  border-radius: 50%;
+  color: var(--rank-muted);
+}
+.rankPlacementMarks span[data-complete="true"] {
+  background: #e4c891;
+  color: #213629;
+  border-color: #e4c891;
+}
+.rankGuide {
+  border-bottom: 1px solid var(--rank-line);
+  padding-bottom: 12px;
+}
+.rankGuide summary {
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--rank-gold);
+  min-height: 32px;
+  align-content: center;
+}
+.rankTierRoad {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 12px 0 18px;
+  padding: 0;
+}
+.rankTierRoad li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding-block: 8px;
+  border-bottom: 2px solid transparent;
+  text-align: center;
+}
+.rankTierRoad li[data-current="true"] {
+  border-color: var(--rank-gold);
+  background: #304336;
+}
+.rankTierRoad img {
+  width: 46px;
+  height: 46px;
+  object-fit: contain;
+}
+.rankTierRoad strong {
+  font-size: 11px;
+}
+.rankTierRoad small {
+  font-size: 10px;
+  color: var(--rank-muted);
+}
+.rankGuideGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+}
+.rankGuideGrid h4 {
+  font-size: 13px;
+  margin-bottom: 6px;
+  color: var(--rank-ink);
+}
+.rankGuideGrid p {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--rank-muted);
+}
+.rankCabinetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+}
+.rankCabinetHead h3 {
+  font-size: 22px;
+}
+.rankCabinetHead h3 small {
+  color: var(--rank-muted);
+  font-size: 14px;
+  margin-left: 6px;
+}
+.rankShelfFilters {
+  display: flex;
+  gap: 3px;
+}
+.rankShelfFilters button {
+  background: none;
+  color: var(--rank-muted);
+  padding: 7px 9px;
+  min-height: 36px;
+  font-size: 12px;
+  border-radius: 4px;
+}
+.rankShelfFilters button[aria-pressed="true"] {
+  background: #e3c68a;
+  color: #152d23;
+}
+.rankCabinet {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.rankCabinet li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 16px 14px;
+  background: #1c3028;
+  border: 1px solid #516756;
+  border-radius: 7px;
+  position: relative;
+  min-height: 146px;
+}
+.rankCabinet li[data-earned="true"] {
+  background: #283b2d;
+  border-color: #948264;
+}
+.rankCabinet li[data-equipped="true"] {
+  border-color: #edcc8c;
+  box-shadow: inset 0 0 0 1px #edcc8c;
+}
+.rankMedallion {
+  border: 1px solid #637561;
+  color: #9aa99a;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+[data-earned="true"] > .rankMedallion {
+  color: #f4d99e;
+  border-color: #b49a67;
+  box-shadow:
+    inset 0 0 0 3px #283b2d,
+    inset 0 0 0 4px #897653;
+}
+.rankAchievementCopy {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.rankAchievementCopy strong {
+  color: #f5ecd4;
+  font-size: 16px;
+}
+.rankAchievementCopy p {
+  color: #d0d9ca;
+  line-height: 1.5;
+  font-size: 12px;
+}
+.rankAchievementCopy small {
+  color: #a8b9a8;
+  font-size: 11px;
+}
+.rankGoal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+}
+.rankGoal progress {
+  width: 100%;
+  min-width: 0;
+  height: 5px;
+  accent-color: #d8bd82;
+}
+.rankGoal small {
+  white-space: nowrap;
+}
+.rankEquip {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 9px;
+  min-height: 32px;
+  font-size: 12px;
+  color: #f4d99e;
+  background: #314a37;
+  border: 1px solid #899a76;
+  border-radius: 4px;
+}
+@media (max-width: 600px) {
+  .rankCabinet,
+  .rankGuideGrid {
+    grid-template-columns: 1fr;
+  }
+  .rankCabinetHead {
+    align-items: start;
+    flex-direction: column;
+  }
+  .rankTierRoad {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .rankGameBadge {
+    padding: 13px;
+  }
+  .rankMemberPass > div {
+    max-width: none;
+  }
+  .rankGameBadge .rankBadgeLine strong {
+    font-size: 18px;
+  }
+}

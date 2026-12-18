@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -48,7 +49,7 @@ test("admin initialized at the terminal logs in and hosts while signup is closed
     await page
       .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
       .click();
-    await page.getByRole("dialog").getByLabel("닉네임").fill("호스트");
+    await memberName(page, "호스트");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

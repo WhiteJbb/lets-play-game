@@ -47,3 +47,6 @@
 .avatarControls button svg {
   flex-shrink: 0;
 }
+
+/* Preserve the intentional hidden file picker despite shared input styling. */
+.avatarControls input[hidden] { display: none; }

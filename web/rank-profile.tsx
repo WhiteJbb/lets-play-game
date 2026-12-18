@@ -1,5 +1,13 @@
+import { achievementCatalog } from "../shared/rank-achievements.ts";
+import { RankGuide } from "./rank-guide.tsx";
 import { useState } from "react";
-import { Award, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  Award,
+  Check,
+  LockKeyhole,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { xpTotal } from "../shared/account.ts";
 import type { Profile } from "../shared/account.ts";
 import { catalog, ids, playerCounts, type Id } from "../shared/games.ts";
@@ -11,7 +19,6 @@ import type {
   RankProfile,
   RankStanding,
   RankStatistics,
-  RankTitle,
 } from "../shared/rank.ts";
 import {
   RankBadgeLine,
@@ -354,6 +361,7 @@ function Awards({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
+  const [shelf, setShelf] = useState<"all" | "earned" | "locked">("all");
   const update = async (change: Partial<RankPreferences>) => {
     if (busy) return;
     setBusy(true);
@@ -381,6 +389,11 @@ function Awards({
   };
   const selected = data.achievements.find(
     (entry) => entry.id === preferences.titleId,
+  );
+  const entries = achievementCatalog.filter(
+    (a) =>
+      shelf === "all" ||
+      (shelf === "earned") === data.achievements.some((e) => e.id === a.id),
   );
   return (
     <>
@@ -437,26 +450,122 @@ function Awards({
         )}
       </section>
       <section className="rankAwardShelf" aria-label="획득한 칭호와 업적">
-        <h3>획득한 칭호와 업적</h3>
-        {data.achievements.length ? (
-          <ul className="rankAwardList">
-            {data.achievements.map((entry: RankTitle) => (
-              <li key={entry.id}>
-                <Award size={20} aria-hidden="true" />
-                <strong>{entry.title}</strong>
-                {selected?.id === entry.id ? (
-                  <small>장착 중</small>
-                ) : (
-                  entry.unlockedAt && (
-                    <small>{date.format(entry.unlockedAt)}</small>
-                  )
+        <div className="rankCabinetHead">
+          <div>
+            <p className="rankKicker">TABLE COLLECTION</p>
+            <h3>
+              칭호 컬렉션{" "}
+              <small>
+                {data.achievements.length} / {achievementCatalog.length}
+              </small>
+            </h3>
+          </div>
+          <div className="rankShelfFilters" aria-label="칭호 필터">
+            {(
+              [
+                ["all", "전체"],
+                ["earned", "획득"],
+                ["locked", "도전 중"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={shelf === key}
+                onClick={() => setShelf(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="rankMuted">
+          승패와 상관없이 쌓이는 나만의 컬렉션. 칭호와 레벨은 RP에 영향을 주지
+          않아요.
+        </p>
+        <ul className="rankCabinet">
+          {entries.map((entry) => {
+            const earned = data.achievements.find((a) => a.id === entry.id);
+            const equipped = selected?.id === entry.id;
+            const progress = Math.min(
+              entry.goal ?? 0,
+              data.achievementProgress?.[entry.id] ?? 0,
+            );
+            return (
+              <li
+                key={entry.id}
+                data-earned={!!earned}
+                data-equipped={equipped}
+              >
+                <span className="rankMedallion" aria-hidden="true">
+                  {earned ? <Award size={28} /> : <LockKeyhole size={24} />}
+                </span>
+                <div className="rankAchievementCopy">
+                  <small>
+                    {entry.game ? catalog[entry.game].name : "플레이어 여정"}
+                  </small>
+                  <strong>{entry.title}</strong>
+                  <p>{entry.description}</p>
+                  {earned ? (
+                    <small>
+                      {earned.unlockedAt
+                        ? date.format(earned.unlockedAt) + " 획득"
+                        : "획득 완료"}
+                    </small>
+                  ) : entry.goal ? (
+                    <div className="rankGoal">
+                      <progress
+                        max={entry.goal}
+                        value={progress}
+                        aria-label={entry.title + " 진행"}
+                      />
+                      <small>
+                        {progress} / {entry.goal}
+                      </small>
+                    </div>
+                  ) : (
+                    <small>아직 잠겨 있어요</small>
+                  )}
+                  {!earned && entry.goal && progress === entry.goal && (
+                    <small>다음 기권 없는 경기 완료 시 수여</small>
+                  )}
+                </div>
+                {earned && (
+                  <button
+                    type="button"
+                    className="rankEquip"
+                    aria-label={
+                      entry.title + (equipped ? " 장착 해제" : " 장착")
+                    }
+                    disabled={busy}
+                    onClick={() =>
+                      void update({ titleId: equipped ? null : entry.id })
+                    }
+                  >
+                    {equipped ? (
+                      <>
+                        <Check size={14} /> 장착 중
+                      </>
+                    ) : (
+                      "장착"
+                    )}
+                  </button>
                 )}
               </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rankEmpty">아직 획득한 칭호가 없어요.</p>
+            );
+          })}
+        </ul>
+        {!entries.length && (
+          <p className="rankEmpty">
+            {shelf === "earned"
+              ? "첫 판을 끝내고 첫 칭호를 받아 보세요."
+              : "모든 칭호를 모았어요."}
+          </p>
         )}
+        <p className="rankMuted">
+          게스트·연습전과 기권은 여정 진행에서 제외돼요. 이전 전적 보관함은
+          합산하지 않아요.
+        </p>
       </section>
     </>
   );
@@ -512,9 +621,9 @@ export default function RankAccount({
   return (
     <div className="rankAccount">
       {visible && (
-        <section className="rankLevel" aria-label="계정 레벨">
+        <section className="rankLevel rankMemberPass" aria-label="계정 레벨">
           <span>
-            계정 레벨 <strong>Lv. {visible.level}</strong>
+            PLAYER LEVEL <strong>Lv. {visible.level}</strong>
           </span>
           <div>
             <p>
@@ -527,7 +636,10 @@ export default function RankAccount({
               value={toward}
             />
           </div>
-          {visible.title && <b>{visible.title.title}</b>}
+          <b className="rankEquippedTitle">
+            <Award size={16} aria-hidden="true" />
+            {visible.title?.title ?? "나만의 첫 칭호를 찾아보세요"}
+          </b>
         </section>
       )}
       <RankTabs<Tab>
@@ -648,10 +760,22 @@ export default function RankAccount({
                 <RankBadgeLine badge={rank} showRp />
                 <div>
                   {rank.placed < rank.placementGoal ? (
-                    <p>
-                      랭크 {rank.placementGoal - rank.placed}판을 더 마치면
-                      등급이 열려요.
-                    </p>
+                    <div>
+                      <div
+                        className="rankPlacementMarks"
+                        aria-label={`배치 ${rank.placed}/5 완료`}
+                      >
+                        {Array.from({ length: 5 }, (_, i) => (
+                          <span key={i} data-complete={i < rank.placed}>
+                            {i < rank.placed ? <Check size={15} /> : i + 1}
+                          </span>
+                        ))}
+                      </div>
+                      <p>
+                        랭크 {rank.placementGoal - rank.placed}판을 더 마치면
+                        등급이 열려요.
+                      </p>
+                    </div>
                   ) : (
                     <>
                       {rank.highest && (
@@ -672,6 +796,7 @@ export default function RankAccount({
                   )}
                 </div>
               </section>
+              {rank && <RankGuide badge={rank} />}
               <OwnStats stats={visible.stats} filter={visible.filter} />
               {visible.legacy && (
                 <LegacyArchive

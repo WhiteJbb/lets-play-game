@@ -576,8 +576,8 @@ export function rooms(
             return fail("게임 중이에요. 대기실로 돌아오면 입장할 수 있어요.", "roomCode");
         }
         const name =
-          typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
-        if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}]/u.test(name))
+          user ? auth.displayName(user) : typeof m.name === "string" ? m.name.trim().normalize("NFC") : "";
+        if (!user && (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(name)))
           return fail("닉네임은 1~10자로 입력해 주세요.", "nickname");
         const p: Player = {
           name,
@@ -620,7 +620,7 @@ export function rooms(
             roomIssue,
           );
         if (r.players.some((t) => t.name === name))
-          return fail("이미 사용 중인 닉네임이에요.", "nickname");
+          return fail(user ? "방에 같은 닉네임이 있어요. 프로필에서 닉네임을 변경해 주세요." : "이미 사용 중인 닉네임이에요.", "nickname");
         if (user && r.players.some((t) => t.userId === user.id))
           return fail(
             "이 계정으로 이미 입장했어요. 원래 탭에서 복귀해 주세요.",

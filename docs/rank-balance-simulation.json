@@ -1,0 +1,513 @@
+{
+  "seed": 593765,
+  "cycles": [
+    {
+      "size": 2,
+      "matches": 1200,
+      "before": {
+        "rp": [
+          1092,
+          1108
+        ],
+        "totalDrift": 0
+      },
+      "after": {
+        "rp": [
+          1092,
+          1108
+        ],
+        "totalDrift": 0
+      }
+    },
+    {
+      "size": 3,
+      "matches": 1200,
+      "before": {
+        "rp": [
+          1092,
+          1100,
+          1110
+        ],
+        "totalDrift": 2
+      },
+      "after": {
+        "rp": [
+          1091,
+          1100,
+          1109
+        ],
+        "totalDrift": 0
+      }
+    },
+    {
+      "size": 4,
+      "matches": 1200,
+      "before": {
+        "rp": [
+          1091,
+          1098,
+          1100,
+          1102
+        ],
+        "totalDrift": -9
+      },
+      "after": {
+        "rp": [
+          1100,
+          1100,
+          1100,
+          1100
+        ],
+        "totalDrift": 0
+      }
+    },
+    {
+      "size": 5,
+      "matches": 1200,
+      "before": {
+        "rp": [
+          1330,
+          1335,
+          1340,
+          1340,
+          1340
+        ],
+        "totalDrift": 1185
+      },
+      "after": {
+        "rp": [
+          1100,
+          1100,
+          1100,
+          1100,
+          1100
+        ],
+        "totalDrift": 0
+      }
+    },
+    {
+      "size": 6,
+      "matches": 1200,
+      "before": {
+        "rp": [
+          1289,
+          1293,
+          1297,
+          1300,
+          1300,
+          1300
+        ],
+        "totalDrift": 1179
+      },
+      "after": {
+        "rp": [
+          1100,
+          1100,
+          1100,
+          1100,
+          1100,
+          1100
+        ],
+        "totalDrift": 0
+      }
+    }
+  ],
+  "straightWins": [
+    {
+      "game": "one",
+      "gold": 7,
+      "platinum": 76,
+      "samples": [
+        {
+          "matches": 5,
+          "rp": [
+            1181,
+            1019
+          ],
+          "tier": "실버 I"
+        },
+        {
+          "matches": 10,
+          "rp": [
+            1228,
+            972
+          ],
+          "tier": "골드 III"
+        },
+        {
+          "matches": 25,
+          "rp": [
+            1305,
+            895
+          ],
+          "tier": "골드 II"
+        },
+        {
+          "matches": 100,
+          "rp": [
+            1424,
+            776
+          ],
+          "tier": "플래티넘 III"
+        },
+        {
+          "matches": 250,
+          "rp": [
+            1480,
+            720
+          ],
+          "tier": "플래티넘 II"
+        }
+      ]
+    },
+    {
+      "game": "chess",
+      "gold": 6,
+      "platinum": 57,
+      "samples": [
+        {
+          "matches": 5,
+          "rp": [
+            1195,
+            1005
+          ],
+          "tier": "실버 I"
+        },
+        {
+          "matches": 10,
+          "rp": [
+            1246,
+            954
+          ],
+          "tier": "골드 III"
+        },
+        {
+          "matches": 25,
+          "rp": [
+            1325,
+            875
+          ],
+          "tier": "골드 II"
+        },
+        {
+          "matches": 100,
+          "rp": [
+            1444,
+            756
+          ],
+          "tier": "플래티넘 III"
+        },
+        {
+          "matches": 250,
+          "rp": [
+            1500,
+            700
+          ],
+          "tier": "플래티넘 II"
+        }
+      ]
+    },
+    {
+      "game": "yacht",
+      "gold": 10,
+      "platinum": 102,
+      "samples": [
+        {
+          "matches": 5,
+          "rp": [
+            1164,
+            1036
+          ],
+          "tier": "실버 I"
+        },
+        {
+          "matches": 10,
+          "rp": [
+            1206,
+            994
+          ],
+          "tier": "골드 III"
+        },
+        {
+          "matches": 25,
+          "rp": [
+            1279,
+            921
+          ],
+          "tier": "골드 II"
+        },
+        {
+          "matches": 100,
+          "rp": [
+            1398,
+            802
+          ],
+          "tier": "골드 I"
+        },
+        {
+          "matches": 250,
+          "rp": [
+            1455,
+            745
+          ],
+          "tier": "플래티넘 III"
+        }
+      ]
+    }
+  ],
+  "cohorts": [
+    {
+      "label": "equal",
+      "groups": 200,
+      "matchesPerGroup": 200,
+      "tierCounts": {
+        "silver": 1172,
+        "gold": 12,
+        "bronze": 16
+      },
+      "players": [
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1128
+          ],
+          "finalP10P50P90": [
+            1044,
+            1100,
+            1148
+          ],
+          "goldAttainment": 0.155,
+          "firstGoldConditionalP10P50P90": [
+            39,
+            87,
+            167
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1128
+          ],
+          "finalP10P50P90": [
+            1048,
+            1105,
+            1164
+          ],
+          "goldAttainment": 0.15,
+          "firstGoldConditionalP10P50P90": [
+            62,
+            139,
+            196
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1128
+          ],
+          "finalP10P50P90": [
+            1030,
+            1096,
+            1154
+          ],
+          "goldAttainment": 0.16,
+          "firstGoldConditionalP10P50P90": [
+            49,
+            77,
+            175
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1128
+          ],
+          "finalP10P50P90": [
+            1047,
+            1095,
+            1151
+          ],
+          "goldAttainment": 0.185,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            110,
+            161
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1127
+          ],
+          "finalP10P50P90": [
+            1051,
+            1111,
+            1155
+          ],
+          "goldAttainment": 0.13,
+          "firstGoldConditionalP10P50P90": [
+            29,
+            117,
+            168
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1104,
+            1127
+          ],
+          "finalP10P50P90": [
+            1049,
+            1102,
+            1142
+          ],
+          "goldAttainment": 0.115,
+          "firstGoldConditionalP10P50P90": [
+            38,
+            102,
+            155
+          ]
+        }
+      ]
+    },
+    {
+      "label": "mixed",
+      "groups": 200,
+      "matchesPerGroup": 200,
+      "tierCounts": {
+        "gold": 313,
+        "silver": 542,
+        "bronze": 342,
+        "platinum": 3
+      },
+      "players": [
+        {
+          "weight": 4,
+          "placementP10P50P90": [
+            1104,
+            1128,
+            1166
+          ],
+          "finalP10P50P90": [
+            1297,
+            1338,
+            1376
+          ],
+          "goldAttainment": 1,
+          "firstGoldConditionalP10P50P90": [
+            10,
+            17,
+            30
+          ]
+        },
+        {
+          "weight": 2,
+          "placementP10P50P90": [
+            1081,
+            1104,
+            1129
+          ],
+          "finalP10P50P90": [
+            1162,
+            1207,
+            1256
+          ],
+          "goldAttainment": 0.965,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            69,
+            139
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1082,
+            1106
+          ],
+          "finalP10P50P90": [
+            1033,
+            1095,
+            1147
+          ],
+          "goldAttainment": 0.025,
+          "firstGoldConditionalP10P50P90": [
+            56,
+            161,
+            168
+          ]
+        },
+        {
+          "weight": 1,
+          "placementP10P50P90": [
+            1080,
+            1082,
+            1107
+          ],
+          "finalP10P50P90": [
+            1035,
+            1085,
+            1141
+          ],
+          "goldAttainment": 0.03,
+          "firstGoldConditionalP10P50P90": [
+            33,
+            79,
+            157
+          ]
+        },
+        {
+          "weight": 0.5,
+          "placementP10P50P90": [
+            1080,
+            1081,
+            1104
+          ],
+          "finalP10P50P90": [
+            923,
+            978,
+            1038
+          ],
+          "goldAttainment": 0,
+          "firstGoldConditionalP10P50P90": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "weight": 0.25,
+          "placementP10P50P90": [
+            1080,
+            1081,
+            1104
+          ],
+          "finalP10P50P90": [
+            841,
+            892,
+            949
+          ],
+          "goldAttainment": 0,
+          "firstGoldConditionalP10P50P90": [
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    }
+  ]
+}

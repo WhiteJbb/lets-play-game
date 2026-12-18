@@ -40,9 +40,6 @@ export default function Friends({
   const [targetError, setTargetError] = useState("");
   const [opened, setOpen] = useState(false);
   const [target, setTarget] = useState("");
-  const [name, nickname] = useState(
-    () => localStorage.getItem("hanpan.name") ?? "",
-  );
   const [removing, remove] = useState("");
   const [requested, setRequested] = useState(false);
   const { friends, outgoing, incoming, invitations } = list;
@@ -65,7 +62,6 @@ export default function Friends({
     dialog.current?.close();
     setOpen(false);
     remove("");
-    nickname(localStorage.getItem("hanpan.name") ?? "");
   }, [room?.code, !!room?.table]);
 
   useEffect(() => {
@@ -106,23 +102,13 @@ export default function Friends({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (!name.trim() || locked) return;
+              if (locked) return;
               setRequested(true);
-              send({ kind: "acceptInvite", invitation: card.id, name });
+              send({ kind: "acceptInvite", invitation: card.id });
             }}
           >
-            <input
-              className="sheetField"
-              aria-label="입장할 때 쓸 닉네임"
-              placeholder="닉네임"
-              value={name}
-              onChange={(e) => nickname(e.target.value)}
-              maxLength={10}
-              required
-              autoComplete="nickname"
-            />
             <button
-              disabled={locked || !name.trim()}
+              disabled={locked}
               className="friendAction sheetAction"
             >
               입장하기

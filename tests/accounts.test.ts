@@ -127,6 +127,7 @@ test(
       const body = (await response.json()) as AccountResponse;
       assert.deepEqual(Object.keys(body.profile!).sort(), [
         "byGame",
+        "displayName",
         "recent",
         "role",
         "stats",
@@ -202,6 +203,7 @@ test(
     );
     const bCookie = await pair("second_user");
 
+    for (const [Cookie, displayName] of [[aCookie,"민트"],[bCookie,"망고"]]) { assert.equal((await fetch(url+"/api/account/nickname",{method:"POST",headers:{Origin:url,Cookie,"Content-Type":"application/json"},body:JSON.stringify({displayName})})).status,200); }
     const connect = async (cookie?: string) => {
       const c = await client(url, cookie);
       connected.push(c);
@@ -377,7 +379,7 @@ test(
     try {
       assert.equal(
         inspect.prepare("PRAGMA user_version").get()!.user_version,
-        6,
+        7,
       );
       const hashes = inspect.prepare("SELECT password FROM users").all();
       assert.equal(new Set(hashes.map((v) => v.password)).size, 2);

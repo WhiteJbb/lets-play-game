@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
@@ -30,7 +31,7 @@ test("native fullscreen in a multiplayer game: rules, turns, browser exit and re
   await host
     .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
     .click();
-  await host.getByRole("dialog").getByLabel("닉네임").fill("강이");
+  await memberName(host, "강이");
   await host
     .getByRole("dialog")
     .getByRole("button", { name: "방 만들기", exact: true })

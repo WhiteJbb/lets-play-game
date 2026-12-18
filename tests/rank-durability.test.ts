@@ -296,7 +296,7 @@ test("migrate v5 without touching prior placements, receipts and compatibility m
     const before = state(),
       reopened = openDatabase(path);
     try {
-      assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 6);
+      assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 7);
       assert.equal(reopened.recoverRankResults(), 0);
       assert.deepEqual(state(), before);
       assert.equal(reopened.rank.personal(id, a.id)?.xp, 30);

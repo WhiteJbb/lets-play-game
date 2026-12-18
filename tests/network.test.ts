@@ -56,6 +56,20 @@ test(
       assert.equal(registration.status, 201);
       const cookie = registration.headers.get("set-cookie")?.split(";")[0];
       assert(cookie);
+      assert.equal(
+        (
+          await fetch(url + "/api/account/nickname", {
+            method: "POST",
+            headers: {
+              Origin: url,
+              Cookie: cookie,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ displayName: "A" }),
+          })
+        ).status,
+        200,
+      );
       const a = await client(cookie),
         b = await client(),
         c = await client();

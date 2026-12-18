@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import express from "express";
 import { once } from "node:events";
@@ -72,7 +73,7 @@ test("Yacht's original single roll button is visible before scroll at desktop si
     expect(signup.status()).toBe(201);
     await host.goto(origin);
     await button(host, "요트 다이스 2–6인").click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("솔");
+    await memberName(host, "솔");
     await button(host, "방 만들기").click();
     await expect(host.locator(".roomStage[data-phase=waiting]")).toBeVisible();
     await friend.goto(host.url());

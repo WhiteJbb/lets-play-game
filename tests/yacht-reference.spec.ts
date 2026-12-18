@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -52,7 +53,7 @@ test("Yacht live placement awards the 63-point bonus in the score sheet and on b
       .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
       .click();
     const details = host.getByRole("dialog", { name: "요트 다이스" });
-    await details.getByLabel("닉네임").fill("민트");
+    await memberName(host, "민트");
     await details
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

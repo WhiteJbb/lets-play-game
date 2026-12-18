@@ -158,7 +158,7 @@ test("reference vectors, Korean seasons and all placement thresholds", () => {
   );
   assert.deepEqual(
     ratingDeltas("hearts", ordered([1, 2, 2, 4]).units, Array(4).fill(1100)),
-    [20, 0, 0, -20],
+    [21, 0, 0, -21],
   );
   assert.deepEqual(
     ratingDeltas("one", winnerOnly(6, 0).units, Array(6).fill(1100)),
@@ -230,7 +230,7 @@ test("existing v3 bytes are not rewritten; legacy result is visible separately w
   const db = openDatabase(file.path);
   const raw = new DatabaseSync(file.path);
   try {
-    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 6);
+    assert.equal(raw.prepare("PRAGMA user_version").get()?.user_version, 7);
     assert.deepEqual(
       {
         ...raw
@@ -328,7 +328,7 @@ test("KST boundary, immutable begin RP, hidden placement and atomic rollback/ret
     assert.equal(receipt.xp, 30);
     assert.deepEqual(
       receipt.achievements.map((a) => a.id),
-      ["one-last-card"],
+      ["one-last-card", "table-first", "table-placed"],
     );
     assert.equal(
       check.prepare("SELECT day FROM rank_xp LIMIT 1").get()?.day,
@@ -474,7 +474,7 @@ test(
       const own = db.rank.profile(users[0], filtered());
       assert.equal(own.stats.matches, 1);
       assert.equal(own.xp, 30);
-      assert.equal(own.achievements.length, 1);
+      assert.equal(own.achievements.length, 2);
       assert.equal(own.badge.placed, 1);
     } finally {
       await Promise.all([...workers].map((w) => w.terminate()));

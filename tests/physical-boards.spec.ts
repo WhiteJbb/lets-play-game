@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -83,7 +84,7 @@ test("live physical tables: selectable domino ends, truthful reveal and visible 
     await a.goto(url);
     await by(a, "도미노 2–4인").click();
     const details = a.getByRole("dialog", { name: "도미노" });
-    await details.getByLabel("닉네임").fill("민트");
+    await memberName(a, "민트");
     await details
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();
@@ -280,7 +281,7 @@ test("craft: server-verified captures, clear facing kings, and legal Yut route p
     await a.goto(url);
     await by(a, "체스 2인").click();
     const details = a.getByRole("dialog", { name: "체스" });
-    await details.getByLabel("닉네임").fill("솔");
+    await memberName(a, "솔");
     await details
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

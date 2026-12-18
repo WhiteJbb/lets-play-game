@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { swipeYut } from "./yut-input.ts";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -146,7 +147,7 @@ test("friend-room chess stays synchronized while only one seat enters native ful
     await host.bringToFront();
     await host.goto(origin);
     await button(host, "체스 2인").click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("참새");
+    await memberName(host, "참새");
     await host
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

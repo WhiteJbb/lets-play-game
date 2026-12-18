@@ -35,7 +35,10 @@ async function room(t: TestContext, grace = 1500) {
       }),
     });
     assert.equal(res.status, 201);
-    return res.headers.get("set-cookie")!.split(";")[0];
+    const cookie=res.headers.get("set-cookie")!.split(";")[0];
+    const names: Record<string,string>={host_a:"단풍",peer_b:"봄",peer_c:"여름",owner:"바다",peer:"산"};
+    if(names[username]) assert.equal((await fetch(url+"/api/account/nickname",{method:"POST",headers:{Origin:url,Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({displayName:names[username]})})).status,200);
+    return cookie;
   }
   async function connect(cookie?: string) {
     const sock: Socket<Down, Up> = io(url, {
@@ -379,4 +382,35 @@ test("revoked login cannot resume; reauthentication restores an offline account 
   } finally {
     Date.now = now;
   }
+});
+
+test("saved member nickname is authoritative on create and join; guest entry remains explicit", async(t) => {
+  const {url, register, connect} = await room(t);
+  const host = await register("long_username_12345");
+  const peer = await register("member_peer");
+  const guest = await connect();
+  const save = (cookie: string, displayName: string, origin = url) => fetch(url+"/api/account/nickname",{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({displayName})});
+  const account = async(cookie:string) => (await (await fetch(url+"/api/account",{headers:{Cookie:cookie}})).json()).profile;
+  assert.equal((await account(host)).displayName,"long_username_12345");
+  assert.equal((await save("", "손님")).status,401);
+  assert.equal((await save(host,"잘못된","https://elsewhere.invalid")).status,403);
+  assert.equal((await save(host,"bad\u202E")).status,400);
+  assert.equal((await save(host,"  모카  ")).status,200);
+  assert.equal((await account(host)).username,"long_username_12345");
+  assert.equal((await account(host)).displayName,"모카");
+  const a=await connect(host), b=await connect(peer);
+  assert((await guest.req({kind:"create",game:"one",name:"손님"})).error);
+  const {code}=await a.act({kind:"create",game:"one",name:"forged"});
+  assert.equal(a.state.players[0].name,"모카");
+  assert.equal((await guest.req({kind:"join",code})).entryIssue,"nickname");
+  assert.equal((await save(peer,"모카")).status,200);
+  assert.equal((await b.req({kind:"join",code,name:"fake"})).entryIssue,"nickname");
+  assert.equal((await save(peer,"라떼")).status,200);
+  await b.act({kind:"join",code});
+  await guest.act({kind:"join",code,name:"손님"});
+  await a.req({kind:"sync"});
+  assert.deepEqual(a.state.players.map(p=>p.name),["모카","라떼","손님"]);
+  await save(host,"변경");
+  await a.req({kind:"sync"});
+  assert.equal(a.state.players[0].name,"모카");
 });

@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { once } from "node:events";
@@ -68,7 +69,7 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
     };
     await a.goto(url);
     await button(a, "블랙잭 2–6인").click();
-    await a.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await memberName(a, "민트");
     await a
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })

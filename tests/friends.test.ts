@@ -22,6 +22,7 @@ async function fixture(
   const cookies = new Map<string, string>();
   for (const username of ["alice", "berry", "carol"]) {
     const user = db.createUser(username, "unused")!;
+    db.setDisplayName(user.id, {alice:"모카",berry:"라떼",carol:"카라"}[username]!);
     const token = randomBytes(32).toString("base64url");
     const key = createHash("sha256").update(token).digest("hex");
     db.rotateSession(key, user.id, Date.now() + 3600_000, undefined);
@@ -185,11 +186,7 @@ test("only named recipients can accept; no code/token/seat leaks, single use and
     (await other.friend({ action: "dismiss", invitation: card.id })).error,
   );
   assert((await b.accept("not-an-invite", code)).error);
-  assert(
-    (await b.req({ kind: "acceptInvite", invitation: card.id, name: "모카" }))
-      .error,
-  );
-  const join = await b.accept(card.id, "BAD123");
+  const join = await b.req({ kind: "acceptInvite", invitation: card.id, name: "모카" });
   assert.equal(join.code, code);
   assert(join.token && join.token !== token);
   await until(

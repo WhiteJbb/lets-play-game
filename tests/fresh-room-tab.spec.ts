@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
@@ -59,7 +60,7 @@ test("PC: the same account can return by room code in a fresh tab without an old
       ),
     ).toBe("tab_test_0");
     await button(host, "오목 2인").click();
-    await host.getByRole("dialog").getByLabel("닉네임").fill("겨울");
+    await memberName(host, "겨울");
     await button(host, "방 만들기").click();
     await phase(host, "waiting");
     await expect(host).toHaveURL(/\?room=[A-Z2-9]{6}$/);
@@ -70,9 +71,8 @@ test("PC: the same account can return by room code in a fresh tab without an old
     await peer
       .getByRole("textbox", { name: "방 코드 또는 초대 링크" })
       .fill(code);
+    await memberName(peer, "여름");
     await button(peer, "입장").click();
-    await peer.getByRole("dialog").getByLabel("닉네임").fill("여름");
-    await button(peer, "입장하기").click();
     await phase(peer, "waiting");
     await button(host, "게임 시작").click();
     await phase(peer, "playing");

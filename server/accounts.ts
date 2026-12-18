@@ -254,6 +254,17 @@ export function accounts(
   }
   api.post("/register", sameOrigin, json, credentials(true));
   api.post("/login", sameOrigin, json, credentials(false));
+  api.post("/account/nickname", sameOrigin, json, (req, res) => {
+    const user = db.getSession(sessionKey(req));
+    if (!user) { res.status(401).json({error: "먼저 로그인해 주세요."}); return; }
+    const raw: unknown = req.body?.displayName;
+    const name = typeof raw === "string" ? raw.trim().normalize("NFC") : "";
+    if (!name || [...name].length > 10 || /[\p{Cc}\p{Cf}\p{Cs}]/u.test(name)) {
+      res.status(400).json({error: "닉네임은 1~10자로 입력해 주세요."}); return;
+    }
+    db.setDisplayName(user.id, name);
+    res.json({displayName: name});
+  });
   api.post("/logout", sameOrigin, (req, res) => {
     const key = sessionKey(req);
     db.removeSession(key);
@@ -434,6 +445,7 @@ export function accounts(
     origin,
     sessionKey,
     getUser: db.getSession,
+    displayName: db.displayName,
     avatarRef: db.avatars.ref,
     onAvatar(fn: (id: number) => void) {
       avatarListeners.add(fn);

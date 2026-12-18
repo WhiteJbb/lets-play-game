@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { swipeYut } from "./yut-input.ts";
 import { chooseWaitingGame } from "./waiting-choice.ts";
 import { test, expect } from "@playwright/test";
@@ -36,7 +37,7 @@ test("live classics: 2/4 seats, hidden draws and real moves from both perspectiv
   await a
     .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
     .click();
-  await a.getByRole("dialog").getByLabel("닉네임").fill("민트");
+  await memberName(a, "민트");
   await a
     .getByRole("dialog")
     .getByRole("button", { name: "방 만들기", exact: true })

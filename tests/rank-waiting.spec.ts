@@ -63,7 +63,9 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
       }),
     });
     expect(response.status).toBe(201);
-    return response.headers.get("set-cookie")!.split(";", 1)[0];
+    const cookie = response.headers.get("set-cookie")!.split(";", 1)[0];
+    expect((await fetch(origin + "/api/account/nickname",{method:"POST",headers:{Origin:origin,Cookie:cookie,"Content-Type":"application/json"},body:JSON.stringify({displayName:names[index]})})).status).toBe(200);
+    return cookie;
   }
   function socket(cookie?: string) {
     const link: { socket: Socket; view?: Snapshot } = {

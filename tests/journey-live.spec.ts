@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import express from "express";
@@ -48,7 +49,7 @@ test("journey live: two starting paths, authoritative pay, a replay-safe event a
     await a.goto(url);
     await bt(a, "인생 여정 2–6인").click();
     const invite = a.getByRole("dialog", { name: "인생 여정" });
-    await invite.getByLabel("닉네임").fill("솔");
+    await memberName(a, "솔");
     await invite
       .getByRole("button", { name: "방 만들기", exact: true })
       .click();

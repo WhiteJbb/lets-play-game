@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -43,7 +44,7 @@ for (const [width, height] of [
       await page.goto(url);
       await action(page, "요트 다이스 2–6인").click();
       const form = page.getByRole("dialog", { name: "요트 다이스" });
-      await form.getByLabel("닉네임").fill("민트");
+      await memberName(page, "민트");
       await form
         .getByRole("button", { name: "방 만들기", exact: true })
         .click();

@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { once } from "node:events";
@@ -100,12 +101,12 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await host.goto(url);
     await button(host, "블랙잭 2–6인").click();
     const book = host.getByRole("dialog");
-    await book.getByLabel("닉네임").fill("민트");
+    await memberName(host, "민트");
     await book.getByRole("button", { name: "방 만들기", exact: true }).click();
     await expect(host.locator(".copy b")).toHaveText(/^[A-Z2-9]{6}$/);
     const room = host.url();
     await guest.goto(room);
-    await guest.getByLabel("닉네임").fill("망고");
+    await memberName(guest, "망고");
     await button(guest, "입장하기").tap();
     await expect(host.locator(".waitingSeating")).toContainText("망고");
 

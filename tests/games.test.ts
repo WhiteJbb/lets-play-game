@@ -14,6 +14,11 @@ for (const id of ids) {
   test(id + " · all supported player counts finish by valid actions", () => {
     for (const count of playerCounts(id)) {
       const g = start[id](seq(count).map((i) => "player" + i));
+      let pickSeed = 593765 + count;
+      const nextPick = () => {
+        pickSeed = (Math.imul(pickSeed, 1664525) + 1013904223) >>> 0;
+        return pickSeed / 2 ** 32;
+      };
       for (let i = 0; !g.result && i < 1500; i++) {
         const auction = g.view(g.turn).nightMarket?.auction;
         const seat = auction?.replied.indexOf(false) ?? g.turn;
@@ -25,10 +30,17 @@ for (const id of ids) {
         assert(!g.act(seat, "unknown"));
         // Play a card/tile if possible, check/call in stud, bid low then
         // challenge, stand in blackjack and always take the next Yacht box.
+        // Always drawing position zero can circulate the same unmatched card
+        // forever now that Old Maid preserves player-controlled hand order.
+        // Vary legal picks reproducibly, keeping the same completion bound.
+        const fallback =
+          id === "oldmaid"
+            ? view.moves[Math.floor(nextPick() * view.moves.length)]
+            : view.moves[0];
         const m =
           view.moves.find(
             (a) => a.key.startsWith("score:") || a.key === "stand",
-          ) ?? view.moves[0];
+          ) ?? fallback;
         assert(g.act(seat, m.key));
       }
       assert(g.result, id + " did not finish");

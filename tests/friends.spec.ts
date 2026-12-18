@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -64,7 +65,7 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
       .getByRole("button", { name: "요트 다이스 2–6인", exact: true })
       .click();
 
-    await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
+    await memberName(page, "모카");
 
     await page
       .getByRole("dialog")
@@ -110,18 +111,18 @@ test("a desktop host invites an online mobile friend without any code or auto-jo
     const bannerSize = await inviteBanner.boundingBox();
     expect(bannerSize?.height).toBeLessThan(92);
     await button(phone, "초대 보기").click();
-    await phone.getByLabel("입장할 때 쓸 닉네임").fill("모카");
+    await memberName(phone,"모카");
     await button(phone, "입장하기").click();
     await expect(phone.getByRole("alert")).toContainText(
-      "이미 사용 중인 닉네임",
+      "같은 닉네임",
     );
-    await phone.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
+    await memberName(phone,"라떼");
     await phone.reload();
     await expect(
       phone.getByRole("region", { name: "받은 게임 초대" }),
     ).toBeVisible();
     await button(phone, "초대 보기").click();
-    await phone.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
+    await memberName(phone,"라떼");
     await phone.screenshot({
       path: info.outputPath("phone-invite.png"),
       timeout: 15_000,
@@ -183,7 +184,7 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     await register(second, friend, origin, signupCode);
     const card = page.getByRole("button", { name: /^원카드 2/ });
     await card.click();
-    await page.getByRole("dialog").getByLabel("닉네임").fill("모카");
+    await memberName(page, "모카");
     await button(page, "방 만들기").click();
     const plus = page.getByRole("button", { name: "빈 자리 2 · 친구 초대" });
     const noDuplicate = button(page, "친구 초대");
@@ -245,7 +246,7 @@ test("desktop seat plus opens the invitation selector, restores focus, and retai
     ).toHaveCount(0);
     await dialog.getByRole("button", { name: "초대하기" }).click();
     await button(second, "초대 보기").click();
-    await second.getByLabel("입장할 때 쓸 닉네임").fill("라떼");
+    await memberName(second,"라떼");
     await button(second, "입장하기").click();
     await expect(second.locator(".waitingSeating")).toContainText("라떼");
     await expect(second).toHaveURL(page.url());

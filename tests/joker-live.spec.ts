@@ -1,3 +1,4 @@
+import { memberName } from "./fixtures/nickname.ts";
 import { expect, test } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -57,7 +58,7 @@ test("live joker move: hidden opponent hand, distinct faces, unanswerable stacke
     await page
       .getByRole("button", { name: "원카드 2–6인", exact: true })
       .click();
-    await page.getByRole("dialog").getByLabel("닉네임").fill("민트");
+    await memberName(page, "민트");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "방 만들기", exact: true })
