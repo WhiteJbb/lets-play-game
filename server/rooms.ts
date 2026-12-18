@@ -686,6 +686,8 @@ export function rooms(
         const player = r.players.indexOf(p);
         const key = m.key;
         if (typeof key !== "string" || !r.board?.act(player, key)) {
+          if (r.game === "oldmaid" && typeof key === "string" && key.startsWith("maidPair:"))
+            return fail("같은 숫자나 글자의 카드 두 장을 골라 주세요. 조커는 짝이 없어요.");
           if (
             typeof key === "string" &&
             key.startsWith("card:") &&

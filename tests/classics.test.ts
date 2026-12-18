@@ -99,6 +99,8 @@ test("Old Maid: position maps to private draw, empty hands skip and only one pla
   g.phase = "draw";
   assert(!g.act(0, "draw:2"));
   assert(g.act(0, g.view(0).moves[1].key));
+  assert.equal(g.phase, "discard");
+  assert(g.act(0, g.view(0).moves[0].key));
   assert.deepEqual(g.hands, [[], [52], []]);
   assert.deepEqual(g.outcomes, ["win", "loss", "win"]);
   assert.match(g.view(0).receipt!, /♣4/);

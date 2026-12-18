@@ -16,7 +16,7 @@ export class OldMaid extends Game {
   private receipts: string[] = [];
   hands: number[][];
   target = 0;
-  phase: "prepare" | "draw" = "prepare";
+  phase: "prepare" | "draw" | "discard" = "prepare";
   private discards: { seq: number; actor: number; cards: [number, number] }[] =
     [];
   #nonce = globalThis.crypto.randomUUID();
@@ -54,10 +54,20 @@ export class OldMaid extends Game {
     this.advance(-1);
   }
   #pairKey(seat: number, a: number, b: number) {
-    return `maidPair:${this.#nonce}.${seat}.${this.#handRevision[seat]}:${a},${b}`;
+    return `${this.#pairBase(seat)}:${a},${b}`;
   }
-  private preparationMoves(seat: number) {
-    if (this.result || this.phase !== "prepare") return [];
+  #pairBase(seat: number) {
+    if (
+      this.result ||
+      (this.phase !== "prepare" &&
+        !(this.phase === "discard" && seat === this.turn)) ||
+      (this.hands[seat]?.length ?? 0) < 2
+    )
+      return;
+    return `maidPair:${this.#nonce}.${seat}.${this.#handRevision[seat]}`;
+  }
+  private pairMoves(seat: number) {
+    if (!this.#pairBase(seat)) return [];
     return this.pairSlots(seat).map(([a, b]) =>
       action(
         this.#pairKey(seat, a, b),
@@ -68,7 +78,11 @@ export class OldMaid extends Game {
           hand.splice(b, 1);
           hand.splice(a, 1);
           this.#handRevision[seat]++;
-          this.finishPreparation();
+          if (this.phase === "prepare") this.finishPreparation();
+          else if (!this.pairSlots(seat).length) {
+            this.phase = "draw";
+            this.advance(seat);
+          }
         },
       ),
     );
@@ -83,7 +97,7 @@ export class OldMaid extends Game {
   override view(me: number): Table {
     const view = super.view(me);
     if (this.phase === "prepare")
-      view.moves = this.preparationMoves(me).map(({ key, label }) => ({
+      view.moves = this.pairMoves(me).map(({ key, label }) => ({
         key,
         label,
       }));
@@ -150,8 +164,8 @@ export class OldMaid extends Game {
     if (this.result) return false;
     if (key.startsWith("maidOrder:")) return !!this.#parseOrder(seat, key);
     if (key.startsWith("maidShuffle:")) return key === this.#shuffleKey(seat);
-    if (this.phase === "prepare")
-      return this.preparationMoves(seat).some((m) => m.key === key);
+    if (this.phase !== "draw")
+      return this.pairMoves(seat).some((m) => m.key === key);
     return (
       seat === this.turn &&
       seq(this.hands[this.target].length).some(
@@ -167,8 +181,8 @@ export class OldMaid extends Game {
       this.#handRevision[seat]++;
       return true;
     }
-    if (this.phase === "prepare" && !key.startsWith("maidOrder:")) {
-      const move = this.preparationMoves(seat).find((m) => m.key === key);
+    if (this.phase !== "draw" && !key.startsWith("maidOrder:")) {
+      const move = this.pairMoves(seat).find((m) => m.key === key);
       if (!move) return false;
       move.run();
       this.cue = { index: this.cue.index + 1, kind: "play", actor: seat };
@@ -183,27 +197,17 @@ export class OldMaid extends Game {
     return true;
   }
   legal() {
-    if (this.phase === "prepare") return this.preparationMoves(this.turn);
+    if (this.phase !== "draw") return this.pairMoves(this.turn);
     return seq(this.hands[this.target].length).map((slot) =>
       action(this.#drawKey(slot), slot + 1 + "번째 뒷면 뽑기", () => {
         const [card] = this.hands[this.target].splice(slot, 1);
         this.#handRevision[this.target]++;
-        const mate = isJoker(card)
-          ? undefined
-          : this.hands[this.turn].find(
-              (c) => !isJoker(c) && c % 13 === card % 13,
-            );
-        const matched = pair(this.hands[this.turn], card);
-        if (matched && mate !== undefined)
-          this.publishPair(this.turn, mate, card);
+        this.hands[this.turn].push(card);
         this.#handRevision[this.turn]++;
-        this.receipts[this.turn] =
-          "내가 뽑은 카드 · " + cardName(card) + (matched ? " · 짝 완성!" : "");
-        this.note =
-          this.names[this.turn] +
-          " · " +
-          (matched ? "한 쌍을 버렸어요" : "한 장을 가져갔어요");
-        this.advance(this.turn);
+        this.receipts[this.turn] = "내가 뽑은 카드 · " + cardName(card);
+        this.note = this.names[this.turn] + " · 한 장을 가져갔어요";
+        if (this.pairSlots(this.turn).length) this.phase = "discard";
+        else this.advance(this.turn);
       }),
     );
   }
@@ -213,7 +217,9 @@ export class OldMaid extends Game {
         ? "마지막 한 장"
         : this.phase === "prepare"
           ? "먼저 내 패의 짝을 가운데에 버려요"
-          : this.names[this.target] + " 님의 패에서 한 장 뽑기",
+          : this.phase === "discard"
+            ? this.names[this.turn] + " 님이 짝을 직접 버리는 중"
+            : this.names[this.target] + " 님의 패에서 한 장 뽑기",
       receipt: this.receipts[me],
       maid: {
         phase: this.phase,
@@ -223,8 +229,10 @@ export class OldMaid extends Game {
           cards: [...d.cards] as [number, number],
         })),
         shuffleKey: this.#shuffleKey(me),
+        pairKey: this.#pairBase(me),
         pairs:
-          this.phase === "prepare"
+          this.phase === "prepare" ||
+          (this.phase === "discard" && me === this.turn)
             ? this.pairSlots(me).map(([a, b]) => ({
                 slots: [a, b] as [number, number],
                 key: this.#pairKey(me, a, b),

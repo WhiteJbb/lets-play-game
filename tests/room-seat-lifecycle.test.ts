@@ -125,6 +125,9 @@ for (const mode of ["ranked", "normal", "guest"] as const) {
       const board = host.state.boardVersion,
         match = host.state.rank?.matchId;
       await host.act({ kind: "move", key: host.state.table!.moves[0].key });
+      assert.equal(host.state.table?.maid?.phase, "discard");
+      assert.equal(host.state.players[0].finished, undefined);
+      await host.act({kind:"move",key:host.state.table!.moves[0].key});
       assert.equal(host.state.players[0].finished, true);
       assert.equal(host.state.players[1].finished, undefined);
       if (mode === "normal") {
@@ -148,6 +151,8 @@ for (const mode of ["ranked", "normal", "guest"] as const) {
       assert((await left.req({ kind: "join", code, name: "단풍" })).error);
       assert((await left.req({ kind: "resume", code, token })).error);
       await b.act({ kind: "move", key: b.state.table!.moves[0].key });
+      assert.equal(b.state.table?.maid?.phase,"discard");
+      await b.act({kind:"move",key:b.state.table!.moves[0].key});
       assert.deepEqual(b.state.table?.finalOutcomes, ["win", "win", "loss"]);
       if (mode !== "guest") {
         assert.equal(b.state.rankResult?.matchId, match);

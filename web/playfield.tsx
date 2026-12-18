@@ -429,7 +429,7 @@ export function Playfield({
       {s.game === "oldmaid" && t.hand ? (
         <Suspense fallback={<p role="status">내 패를 펼치고 있어요…</p>}>
           <MaidOwnHand key={s.boardVersion + ":" + s.me} hand={t.hand}
-            maid={t.maid} arrangeKey={t.maid?.arrangeKey} offered={t.maid?.phase === "draw" && t.maid?.target === s.me}
+            maid={t.maid} hints={s.cardHints !== false} hintSwitch={hintSwitch} ownReady={t.maid?.ready[s.me] ?? false} arrangeKey={t.maid?.arrangeKey} offered={t.maid?.phase === "draw" && t.maid?.target === s.me}
             locked={locked} move={move} player={s.players[t.turn]?.name}
             cue={cue?.actor === s.me || cue?.kind === "deal" ? cue : undefined} />
         </Suspense>

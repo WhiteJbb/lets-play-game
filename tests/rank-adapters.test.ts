@@ -185,6 +185,8 @@ test("Old Maid: last joker holder only, survivors are not fictitious winner rank
   g.target = 1;
   g.phase = "draw";
   move(g, g.view(0).moves[1].key);
+  assert.equal(g.phase, "discard");
+  move(g, g.view(0).moves[0].key);
   const f = close("oldmaid", g);
   assert.equal(f.shape, "lastOnly");
   assert.deepEqual(
@@ -487,11 +489,20 @@ test("Journey awards five riders only after real marriage, child and twins reach
   g.players[0].position = "J3-B01";
   move(g, "journeyRoll");
   assert.equal(g.players[0].passengers.length, 2);
+  const wedding = g.view(0).journeyCity!.checkpoint!;
+  assert.equal(wedding.receipt.cell, "J3-B03");
+  assert.equal(wedding.remaining, 1);
+  move(g, wedding.key);
   advanceToHost();
   g.players[0].position = "J3-C06";
   g.players[0].branchHistory.push({ segment: 4, lane: "B" });
   move(g, "journeyRoll");
   assert.equal(g.players[0].passengers.length, 3);
+  const child = g.view(0).journeyCity!.checkpoint!;
+  assert.equal(child.receipt.cell, "J4-B03");
+  assert.equal(child.remaining, 4);
+  move(g, child.key);
+  assert.equal(g.view(0).journeyCity!.pending?.kind, "twins");
   move(g, "journeyPick:welcome");
   assert.equal(g.players[0].passengers.length, 5);
   assert.equal(rankResult("journey", g), undefined);

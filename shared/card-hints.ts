@@ -1,7 +1,7 @@
 import { COLOR_JOKER } from "./games.ts";
 import type { Id, Table } from "./games.ts";
 
-const games = new Set<Id>(["one", "eights", "hearts", "sevens"]);
+const games = new Set<Id>(["one", "eights", "hearts", "sevens", "oldmaid"]);
 export const supportsCardHints = (game: Id) => games.has(game);
 
 export const cardNotAllowed =
@@ -30,6 +30,12 @@ export function withoutCardHints(
   enabled: boolean,
 ) {
   if (!t || enabled || !supportsCardHints(game)) return t;
+  if (game === "oldmaid" && t.maid)
+    return {
+      ...t,
+      moves: t.moves.filter(({ key }) => !key.startsWith("maidPair:")),
+      maid: { ...t.maid, pairs: [] },
+    };
   // Hide the aid from the wire too. Draw, pass and choose-suit are real
   // actions, not hints. The engine validates any attempted own-card move.
   return { ...t, moves: t.moves.filter(({ key }) => !key.startsWith("card:")) };

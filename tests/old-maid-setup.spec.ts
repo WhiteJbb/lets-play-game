@@ -3,6 +3,8 @@ import { once } from "node:events";
 import { randomBytes } from "node:crypto";
 import { io, type Socket } from "socket.io-client";
 import express from "express";
+import { start } from "../server/engine.ts";
+import { OldMaid } from "../server/oldmaid.ts";
 import { createApp } from "../server/app.ts";
 import {
   cardName,
@@ -20,7 +22,22 @@ test.use({
   },
 });
 
-async function setup() {
+async function setup(manualFixture = false) {
+  const previous = start.oldmaid;
+  if (manualFixture)
+    start.oldmaid = (names) => {
+      const game = new OldMaid(names);
+      game.phase = "draw";
+      game.turn = 0;
+      game.target = 1;
+      game.hands = [
+        [0, 2],
+        [13, 4],
+        [17, 52],
+        ...(names.length === 4 ? [[5, 6]] : []),
+      ];
+      return game;
+    };
   const inviteCode = randomBytes(32).toString("base64url");
   const { app, server, stop } = createApp({
     dbPath: ":memory:",
@@ -36,6 +53,7 @@ async function setup() {
     origin: "http://127.0.0.1:" + address.port,
     inviteCode,
     close: async () => {
+      start.oldmaid = previous;
       server.closeAllConnections();
       await stop();
     },
@@ -236,6 +254,9 @@ for (const count of [3, 4])
         await expect(page.locator(".maidPairTray")).toBeInViewport({
           ratio: 0.95,
         });
+        await page.screenshot({
+          path: info.outputPath(`oldmaid-${count}-initial-seat-${i}.png`),
+        });
         await expect(rack(page).last()).toBeInViewport({ ratio: 0.95 });
         if (count === 3) {
           await page.setViewportSize({ width: 1280, height: 720 });
@@ -243,6 +264,22 @@ for (const count of [3, 4])
           await page.setViewportSize({ width: 1440, height: 900 });
         }
       }
+      const hintSwitch = pages[0].getByRole("switch", { name: "카드 힌트" });
+      await expect(hintSwitch).toHaveAttribute("aria-checked", "true");
+      await hintSwitch.click();
+      for (const page of pages) {
+        await expect.poll(() => states.get(page)?.cardHints).toBe(false);
+        await expect(page.locator("[data-maid-match-hint]")).toHaveCount(0);
+        expect(states.get(page)!.table!.maid!.pairs).toEqual([]);
+        expect(
+          states
+            .get(page)!
+            .table!.moves.filter((m) => m.key.startsWith("maidPair:")),
+        ).toEqual([]);
+      }
+      await hintSwitch.click();
+      for (const page of pages)
+        await expect.poll(() => states.get(page)?.cardHints).toBe(true);
       const first = pages.find(
         (p) => states.get(p)!.table!.maid!.pairs.length,
       )!;
@@ -283,11 +320,37 @@ for (const count of [3, 4])
           cb = table.hand![b];
         await page.bringToFront();
         if (!dragDone) {
+          const beforeY = (await ownCard(page, a + 1, ca).boundingBox())!.y;
           await ownCard(page, a + 1, ca).dragTo(page.locator(".maidPairTray"));
-          await expect(page.locator(".maidPairTray")).toContainText(
-            cardName(ca),
+          await expect(ownCard(page, a + 1, ca)).toHaveAttribute(
+            "data-staged",
+            "true",
           );
+          await expect
+            .poll(async () => (await ownCard(page, a + 1, ca).boundingBox())!.y)
+            .toBeLessThan(beforeY - 8);
+          await expect(
+            page.getByRole("button", {
+              name: cardName(ca) + " 빼기",
+              exact: true,
+            }),
+          ).toBeVisible();
           await ownCard(page, b + 1, cb).dragTo(page.locator(".maidPairTray"));
+          expect(states.get(page)!.table!.maid!.discards.length).toBe(sequence);
+          await page.screenshot({
+            path: info.outputPath(`oldmaid-${count}-staged.png`),
+          });
+          await page
+            .getByRole("button", { name: cardName(ca) + " 빼기", exact: true })
+            .click();
+          await expect(ownCard(page, a + 1, ca)).not.toHaveAttribute(
+            "data-staged",
+            "true",
+          );
+          await ownCard(page, a + 1, ca).press("Enter");
+          await page
+            .getByRole("button", { name: "한 쌍 버리기", exact: true })
+            .click();
           dragDone = true;
         } else {
           await ownCard(page, a + 1, ca).press("Enter");
@@ -395,7 +458,10 @@ test("Old Maid solo preview bots finish their own setup and the result shortcut 
   });
   try {
     await page.goto(`http://127.0.0.1:${address.port}/debug`);
-    await page.getByLabel("미리볼 게임").selectOption("oldmaid");
+    await page
+      .getByRole("combobox", { name: "미리볼 게임", exact: true })
+      .click();
+    await page.getByRole("option", { name: "도둑잡기", exact: true }).click();
     await page.getByRole("button", { name: "게임 시작", exact: true }).click();
     await expect(
       page.locator('.maidReadySeats [data-ready="true"]'),
@@ -414,3 +480,156 @@ test("Old Maid solo preview bots finish their own setup and the result shortcut 
     await vite.close();
   }
 });
+
+for (const count of [3, 4])
+  test(`Old Maid ${count} PCs: drawn pair waits for manual discard with hints off and survives reconnect`, async ({
+    browser,
+  }, info) => {
+    const app = await setup(true),
+      pages: Page[] = [],
+      wires: Awaited<ReturnType<typeof wire>>[] = [];
+    const states = new Map<Page, Snapshot>();
+    try {
+      const { code, cookie, clients, seats } = await seed(app, count);
+      wires.push(...clients);
+      await expect.poll(() => clients[0].state()?.players.length).toBe(count);
+      expect(
+        (
+          await clients[0].send({
+            kind: "cardHints",
+            rev: clients[0].state()!.rev,
+            cardHints: false,
+          })
+        ).error,
+      ).toBeUndefined();
+      expect(
+        (await clients[0].send({ kind: "start", rev: clients[0].state()!.rev }))
+          .error,
+      ).toBeUndefined();
+      for (let i = 0; i < count; i++) {
+        const page = await browser.newPage({
+          viewport:
+            count === 3
+              ? { width: 1440, height: 900 }
+              : { width: 1280, height: 720 },
+          reducedMotion: "reduce",
+        });
+        pages.push(page);
+        const capture = (payload: string) => {
+          for (const raw of payload.split("\x1e"))
+            if (raw.startsWith('42["state",'))
+              states.set(page, JSON.parse(raw.slice(2))[1]);
+        };
+        page.on("websocket", (ws) =>
+          ws.on("framereceived", ({ payload }) => capture(payload.toString())),
+        );
+        page.on("response", (r) => {
+          if (r.url().includes("/socket.io/") && r.request().method() === "GET")
+            void r
+              .text()
+              .then(capture)
+              .catch(() => {});
+        });
+        if (i === 0)
+          await page.context().addCookies(
+            cookie.split("; ").map((row) => {
+              const a = row.indexOf("=");
+              return {
+                name: row.slice(0, a),
+                value: row.slice(a + 1),
+                url: app.origin,
+                httpOnly: true,
+              };
+            }),
+          );
+        await tokenSeat(page, app.origin, code, seats[i].token!);
+        await page.goto(app.origin + "/?room=" + code);
+        await expect(center(page)).toBeVisible();
+      }
+      const actor = pages[0];
+      await actor.bringToFront();
+      await pick(actor, 1).click();
+      for (const p of pages) {
+        await expect
+          .poll(() => states.get(p)?.table?.maid?.phase)
+          .toBe("discard");
+        expect(states.get(p)!.table!.turn).toBe(0);
+        expect(states.get(p)!.table!.maid!.discards).toEqual([]);
+        await expect(p.locator(".maidFan button")).toHaveCount(0);
+        await expect(p.locator("[data-maid-match-hint]")).toHaveCount(0);
+      }
+      expect(states.get(actor)!.table!.hand).toEqual([0, 2, 13]);
+      expect(states.get(actor)!.table!.moves).toEqual([]);
+      for (const p of pages.slice(1)) {
+        expect(states.get(p)!.table!.maid!.pairKey).toBeUndefined();
+        expect(states.get(p)!.table!.maid!.pairs).toEqual([]);
+      }
+      await actor.reload();
+      await expect(actor.locator(".maidPairTray")).toBeVisible();
+      await expect(ownCard(actor, 3, 13)).toBeVisible();
+      await actor.getByRole("button", { name: "전체 화면", exact: true }).click();
+      await expect(actor.locator(".roomStage.immersive")).toHaveCount(1);
+      await expect(actor.locator(".maidPairTray")).toBeInViewport({ ratio: 0.95 });
+      await expect(rack(actor).last()).toBeInViewport({ ratio: 0.95 });
+      await actor.screenshot({
+        path: info.outputPath(`oldmaid-${count}-postdraw-fullscreen.png`),
+      });
+      await actor.getByRole("button", { name: "전체 화면 종료", exact: true }).click();
+      await expect(actor.locator(".roomStage.immersive")).toHaveCount(0);
+      const toggle = actor.getByRole("switch", { name: "카드 힌트" });
+      await toggle.click();
+      await expect(actor.locator("[data-maid-match-hint]")).toHaveCount(2);
+      await toggle.click();
+      await expect(actor.locator("[data-maid-match-hint]")).toHaveCount(0);
+      // Hint-off still accepts deliberate input; neither button enablement nor DOM marks tell which pair is legal.
+      await ownCard(actor, 1, 0).press("Enter");
+      await ownCard(actor, 2, 2).press("Enter");
+      await expect(
+        actor.getByRole("button", { name: "한 쌍 버리기", exact: true }),
+      ).toBeEnabled();
+      await actor
+        .getByRole("button", { name: "한 쌍 버리기", exact: true })
+        .click();
+      await expect(
+        actor.getByText(
+          "같은 숫자나 글자의 카드 두 장을 골라 주세요. 조커는 짝이 없어요.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      expect(states.get(actor)!.table!.hand).toEqual([0, 2, 13]);
+      expect(states.get(actor)!.table!.maid!.discards).toEqual([]);
+      await actor
+        .getByRole("button", { name: "선택 취소", exact: true })
+        .click();
+      await ownCard(actor, 1, 0).press("Enter");
+      await ownCard(actor, 3, 13).press("Enter");
+      await expect(actor.locator(".maidStagingSlots .card")).toHaveCount(2);
+      // A removal badge must not restyle the nested card-print ink/canvas.
+      for (const face of await actor.locator(".maidStagingSlots .card").all()) {
+        const cardBox = (await face.boundingBox())!;
+        const canvasBox = (await face.locator(".cardPrintCanvas").boundingBox())!;
+        expect(canvasBox.width).toBeGreaterThan(cardBox.width * 0.9);
+        expect(canvasBox.height).toBeGreaterThan(cardBox.height * 0.9);
+      }
+      expect(states.get(actor)!.table!.hand).toEqual([0, 2, 13]);
+      await actor.screenshot({
+        path: info.outputPath(`oldmaid-${count}-postdraw-staged-hints-off.png`),
+      });
+      await actor
+        .getByRole("button", { name: "한 쌍 버리기", exact: true })
+        .click();
+      for (const p of pages) {
+        await expect.poll(() => states.get(p)?.table?.turn).toBe(1);
+        expect(states.get(p)!.table!.maid!.phase).toBe("draw");
+        expect(states.get(p)!.table!.maid!.discards).toEqual([
+          { seq: 1, actor: 0, cards: [0, 13] },
+        ]);
+      }
+      expect(states.get(actor)!.table!.hand).toEqual([2]);
+      await expect(pick(pages[1], 1)).toBeEnabled();
+    } finally {
+      await Promise.all(pages.map((p) => p.close()));
+      wires.forEach((s) => s.close());
+      await app.close();
+    }
+  });

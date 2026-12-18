@@ -809,7 +809,8 @@ function MaidPile({ s, t }: Pick<Props, "s" | "t">) {
 }
 function MaidBoard({ s, t, move, locked, capture }: Props) {
   const preparing = t.maid?.phase === "prepare";
-  const draw = !preparing && t.moves.length > 0;
+  const discarding = t.maid?.phase === "discard";
+  const draw = t.maid?.phase === "draw" && t.moves.length > 0;
   const target = t.maid && s.players[t.maid.target];
   const count = t.maid?.count ?? 0;
   return (
@@ -822,7 +823,6 @@ function MaidBoard({ s, t, move, locked, capture }: Props) {
       <MaidPile key={s.boardVersion + ":" + s.me} s={s} t={t} />
       {preparing ? (
         <div className="maidPreparation">
-          <strong>먼저 내 패의 짝을 버려요</strong>
           <div className="maidReadySeats">
             {s.players.map((p, i) => (
               <span key={i} data-ready={t.maid?.ready[i]}>
@@ -832,6 +832,15 @@ function MaidBoard({ s, t, move, locked, capture }: Props) {
             ))}
           </div>
           <small>모두 준비되면 차례대로 서로의 패에서 한 장씩 뽑아요.</small>
+        </div>
+      ) : discarding ? (
+        <div className="maidPendingTurn">
+          <strong>{s.players[t.turn]?.name}님이 짝을 버리는 중</strong>
+          <small>
+            {s.me === t.turn
+              ? "내 패에서 두 장을 골라 트레이에 올려 주세요."
+              : "짝을 버리면 다음 차례가 시작돼요."}
+          </small>
         </div>
       ) : !target || t.result ? (
         <p className="maidEnd">마지막 한 장 · 조커</p>

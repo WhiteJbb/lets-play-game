@@ -154,7 +154,7 @@ export const catalog = {
     tag: "마지막 조커를 피하고 짝을 맞춰요",
     rules: [
       "총 53장을 한 장 이내 차이로 나눠 갖고, 처음에는 같은 숫자나 글자 두 장씩 직접 끌어 버려요. 모두 짝을 정리하면 뽑기가 시작돼요.",
-      "내 다음 사람의 뒷면 중 한 장을 골라요. 짝이 맞으면 버리고, 손을 비우면 차례에서 빠져요.",
+      "내 다음 사람의 뒷면 중 한 장을 골라요. 뽑아 짝이 생기면 직접 두 장을 버린 뒤 차례를 넘겨요. 손을 비우면 차례에서 빠져요.",
       "내 패를 직접 정리하거나 버튼으로 섞으면 상대는 같은 순서의 뒷면을 봐요. 내 패에서 뽑는 중에는 순서를 바꿀 수 없어요.",
       "조커 한 장이 남은 사람만 패배, 나머지는 모두 승리예요.",
     ],
@@ -287,7 +287,8 @@ export type Table = {
   nightMarket?: import("./night-market.ts").NightMarketView;
   receipt?: string;
   maid?: {
-    phase: "prepare" | "draw";
+    phase: "prepare" | "draw" | "discard";
+    pairKey?: string;
     ready: boolean[];
     // Only completed discards are public. Pair capabilities/slots are private.
     discards: { seq: number; actor: number; cards: [number, number] }[];
