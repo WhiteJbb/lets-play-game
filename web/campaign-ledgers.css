@@ -1,0 +1,703 @@
+/* Campaign tables: a map and one continuous travel ledger, not dashboard cards.
+   Scope is deliberately limited to World Trip and Journey presentation. */
+.roomStage:is([data-night-market], [data-journey-city]) {
+  --campaign-ink: #f1f3ec;
+  --campaign-muted: #b9c6c0;
+  --campaign-rule: #455951;
+  --campaign-panel: #182b25;
+  --campaign-accent: #d6e4cd;
+}
+.roomStage[data-night-market] {
+  --campaign-panel: #1b282e;
+  --campaign-rule: #485b64;
+  --campaign-muted: #bdcbd0;
+  --campaign-accent: #dce5df;
+}
+.roomStage
+  :is(.campaignLedgerTitle, .campaignSeatMoney, .campaignSeatPortrait) {
+  min-width: 0;
+}
+.campaignLedgerTitle {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 16px 16px 10px;
+  color: var(--campaign-ink);
+}
+.campaignLedgerTitle > span {
+  color: var(--campaign-muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.campaignLedgerTitle > strong {
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+.roomStage :is(.nightMarketSidebar, .journeyPlayers) {
+  background: var(--campaign-panel);
+  border: 0;
+  border-inline-start: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  box-shadow: none;
+  gap: 0;
+  padding: 0;
+  color: var(--campaign-ink);
+}
+.roomStage :is(.nightPlayerRail, .journeyPlayers > ol) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0 12px;
+  flex-shrink: 0;
+}
+.roomStage :is(.nightPlayerRail > header, .journeyPlayers > header) {
+  border: 0;
+  padding: 12px 4px 8px;
+  margin: 0;
+  align-items: center;
+  min-height: 36px;
+}
+.roomStage .journeyPlayers > header {
+  padding-inline: 16px;
+}
+.roomStage :is(.nightPlayerRail > header strong, .journeyPlayers h2) {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--campaign-muted);
+}
+.roomStage .nightPlayerRail > header svg {
+  display: none;
+}
+.roomStage .nightPlayerRail ol {
+  padding: 0;
+}
+.roomStage :is(.nightPlayerRail li, .journeyPlayers li) {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.roomStage :is(.nightPlayerRail li > button, .journeyPlayers li > button) {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  min-height: 64px;
+  padding: 9px 4px;
+  gap: 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--campaign-ink);
+  box-shadow: none;
+}
+.roomStage
+  :is(
+    .nightPlayerRail li[data-is-turn="true"],
+    .journeyPlayers li[data-current="true"]
+  )
+  > button {
+  background: #e0e9d910;
+  border-inline-start: 3px solid var(--campaign-accent);
+  padding-inline-start: 5px;
+}
+.roomStage
+  :is(.nightPlayerRail li > button, .journeyPlayers li > button):focus-visible {
+  outline: 2px solid var(--campaign-accent);
+  outline-offset: -2px;
+}
+.roomStage .campaignSeatPortrait {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 38px;
+}
+.roomStage .campaignSeatPortrait .seatAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--seat-color, var(--journey-player));
+  background: #eef1e818;
+  color: #ecf1e9;
+  box-shadow: none;
+}
+.roomStage .campaignSeatPortrait > small {
+  position: absolute;
+  bottom: -1px;
+  right: -2px;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--campaign-panel);
+  color: var(--campaign-ink);
+  font: 700 10px/14px var(--type-utility, sans-serif);
+}
+.roomStage .campaignSeatMoney {
+  display: grid;
+  gap: 3px;
+  justify-items: end;
+  white-space: nowrap;
+}
+.roomStage .campaignSeatMoney > small {
+  color: var(--campaign-muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.roomStage .campaignSeatMoney > b,
+.roomStage .campaignSeatMoney > .nightSeatCash {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--campaign-ink);
+  font-variant-numeric: tabular-nums;
+}
+.roomStage :is(.nightSeatName strong, .journeyPlayerBody strong) {
+  font-size: 15px;
+  font-weight: 650;
+}
+.roomStage :is(.nightSeatInfo small, .journeyPlayerBody > span) {
+  color: var(--campaign-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.roomStage :is(.nightSeatName > b, .journeyPlayerName > small, .playSeatTurn) {
+  border: 0;
+  background: none;
+  color: var(--campaign-accent);
+}
+.roomStage .nightRailHint {
+  padding: 8px 4px;
+  font-size: 11px;
+  color: var(--campaign-muted);
+}
+.roomStage .campaignLedgerJournal {
+  overflow: auto;
+  min-height: 75px;
+  flex: 1 1 auto;
+  border-top: 1px solid var(--campaign-rule);
+  margin: 0 16px;
+}
+.roomStage :is(.nightFlowNote, .nightInspection) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 13px 0;
+  width: 100%;
+}
+.roomStage .nightFlowKicker {
+  font-size: 12px;
+  color: var(--campaign-muted);
+  font-weight: 500;
+}
+.roomStage .nightFlowHeading {
+  margin-block: 6px;
+  font-size: 18px;
+  color: var(--campaign-ink);
+}
+.roomStage .nightFlowNote p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--campaign-muted);
+}
+.roomStage .nightMarketSidebar .nightWallet {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 4px;
+  min-height: 0;
+  padding: 0 16px 12px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.roomStage .nightMarketSidebar .nightWalletBalance {
+  border: 0;
+  padding: 0;
+  gap: 4px;
+}
+.roomStage .nightMarketSidebar .nightWalletBalance > strong {
+  font-size: clamp(26px, 2.2vw, 34px);
+  color: var(--campaign-ink);
+  letter-spacing: -0.025em;
+}
+.roomStage .nightMarketSidebar .nightWalletBalance > small {
+  font-size: 12px;
+  color: var(--campaign-muted);
+}
+.roomStage .nightMarketSidebar .nightWalletBalance > button {
+  font-size: 13px;
+  color: var(--campaign-accent);
+  min-height: 32px;
+}
+.roomStage .nightMarketSidebar .nightWalletOpen {
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.roomStage .nightMarketSidebar .nightWalletTopline {
+  color: var(--campaign-muted);
+  font-size: 11px;
+}
+/* The miniature banknotes remain an inspectable physical wallet, not a second balance panel. */
+.roomStage .nightMarketSidebar .nightWalletOpen .nightNoteStacks {
+  height: 44px;
+  min-height: 0;
+  gap: 3px;
+  padding: 0;
+}
+.roomStage .nightMarketSidebar .nightWalletOpen .nightNoteWell {
+  padding: 0;
+  gap: 1px;
+}
+.roomStage .nightMarketSidebar .nightWalletOpen .nightNotePile {
+  height: 24px;
+  min-height: 0;
+}
+.roomStage .nightMarketSidebar .nightWalletOpen .nightNoteCount b {
+  font-size: 11px;
+}
+.roomStage .nightMarketSidebar .nightWalletOpen .nightNotePrint b {
+  font-size: 10px;
+}
+.roomStage .nightCommandDock {
+  background: var(--campaign-panel);
+  border: 0;
+  border-top: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 10px 16px;
+  min-height: 76px;
+}
+.roomStage .nightCommandTitle {
+  font-size: 19px;
+  color: var(--campaign-ink);
+}
+.roomStage .nightCommandDock[data-acting="self"] {
+  border-color: var(--campaign-accent);
+}
+.roomStage .nightPrimary {
+  color: #172c25;
+  background: #dce6dc;
+  border-color: #dce6dc;
+  border-radius: 4px;
+  box-shadow: none;
+}
+.roomStage .nightCenterRoll {
+  border-radius: 5px;
+  border-color: #dce5df;
+  background: #e5ece2;
+  color: #20342c;
+  box-shadow: 0 4px 0 #0d1619;
+}
+.roomStage .nightCenterRoll small {
+  color: #42554a;
+}
+.roomStage .journeyPlayers .journeyPocket {
+  flex-shrink: 0;
+  padding: 0 16px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--campaign-rule);
+  gap: 10px;
+}
+.roomStage .journeyPlayers .journeyPocket dl {
+  grid-template-columns: 1fr auto auto;
+  gap: 7px 16px;
+}
+.roomStage .journeyPlayers .journeyPocket dl > div:first-child {
+  display: block;
+  grid-column: 1 / -1;
+}
+.roomStage .journeyPlayers .journeyPocket dl > div:first-child dd {
+  font-size: clamp(26px, 2.2vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--campaign-ink);
+}
+.roomStage .journeyPocket dt {
+  color: var(--campaign-muted);
+  font-size: 12px;
+}
+.roomStage .journeyPocket dd {
+  color: var(--campaign-ink);
+  font-size: 14px;
+}
+.roomStage .journeyPocketTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.roomStage .journeyPocketTools > button {
+  border: 0;
+  border-bottom: 1px solid var(--campaign-rule);
+  background: none;
+  border-radius: 0;
+  padding: 3px 0;
+  min-height: 32px;
+  font-size: 13px;
+}
+.roomStage .journeyPlayerFoot {
+  padding: 10px 12px;
+  gap: 8px;
+  border-top: 1px solid var(--campaign-rule);
+}
+.roomStage .journeyPlayerFoot > button {
+  border: 0;
+  background: none;
+  font-size: 12px;
+  padding: 4px;
+}
+.roomStage .journeyMap {
+  border: 0;
+  border-radius: 0;
+  background: var(--campaign-panel);
+}
+.roomStage .journeyMapBar {
+  padding: 8px 12px;
+  border-color: var(--campaign-rule);
+}
+.roomStage .journeyMapTools > button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  min-height: 36px;
+}
+.roomStage .journeyMapTools > button[aria-pressed="true"] {
+  background: none;
+  color: var(--campaign-ink);
+  border-bottom-color: var(--campaign-accent);
+}
+.roomStage .journeyActionBar {
+  padding: 10px 16px;
+  display: block;
+  border: 0;
+  border-top: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  background: var(--campaign-panel);
+}
+.roomStage .journeyCommandHeading h2 {
+  font-size: 19px;
+  color: var(--campaign-ink);
+}
+.roomStage .journeyCommands {
+  gap: 4px;
+}
+.roomStage .journeyStepContent > p {
+  color: var(--campaign-muted);
+  font-size: 13px;
+}
+/* One opaque decision surface. Illustration is a card, not a competing header panel. */
+.roomStage dialog.journeyDecisionModal,
+.roomStage dialog.journeyVault {
+  background: #20342d;
+  color: #f0f3ed;
+  border: 1px solid #7d9386;
+  border-radius: 6px;
+  box-shadow: 0 18px 70px #0008;
+}
+.roomStage dialog.journeyDecisionModal {
+  padding: 22px;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionReason {
+  border: 0;
+  border-bottom: 1px solid #53685b;
+  padding: 0 0 12px;
+  color: #c1cfc4;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionSheet > header h3,
+.roomStage dialog.journeyDecisionModal .journeyDecisionCards > header h3 {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionCards {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 0 0;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoice button {
+  background: #2d4438;
+  border: 1px solid #6c8473;
+  border-radius: 4px;
+  box-shadow: none;
+  text-align: left;
+  padding: 16px;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoice[data-branch="B"] button {
+  background: #2d4438;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoiceTitle {
+  font-size: 19px;
+  color: #f2f3e9;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoiceDetail {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d4dfd2;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoice button:hover {
+  background: #3b5747;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionMap {
+  border: 0;
+  border-bottom: 1px solid #9aac9b;
+  border-radius: 0;
+  background: none;
+  margin-top: 16px;
+  color: #dde8dd;
+}
+.roomStage dialog.journeyVault .journeyVaultFace {
+  background: none;
+  border: 0;
+  border-left: 1px solid #637b69;
+  border-radius: 0;
+}
+.roomStage dialog.nightSheet.shellSheet {
+  background: #1b2a30;
+  border: 1px solid #82989e;
+  border-radius: 6px;
+  box-shadow: 0 18px 70px #0008;
+}
+.roomStage dialog.nightCitySheet.shellSheet {
+  width: min(780px, calc(100vw - 32px));
+}
+.roomStage dialog.nightSheet .nightSheetCard > header {
+  border-bottom: 1px solid #536870;
+  padding-bottom: 12px;
+}
+.roomStage dialog.nightSheet .nightSheetCard h2 {
+  color: #eef3ef;
+  font-size: 25px;
+}
+.roomStage dialog.nightCitySheet .nightCityHero {
+  border-radius: 3px;
+  box-shadow: none;
+}
+.roomStage dialog.nightCitySheet .nightDeedFacts {
+  border-block: 1px solid #536870;
+  padding-block: 14px;
+  background: none;
+  gap: 16px;
+}
+.roomStage dialog.nightCitySheet .nightDeedFacts dt {
+  color: #bdced1;
+  font-size: 13px;
+}
+.roomStage dialog.nightCitySheet .nightDeedFacts dd {
+  color: #eff3ec;
+  font-size: 20px;
+}
+.roomStage dialog.nightCitySheet .nightDeedActions {
+  padding-top: 8px;
+}
+@media (min-width: 1001px) {
+  .roomStage .nightMarketTable {
+    grid-template-columns: minmax(0, 1fr) clamp(270px, 22vw, 330px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+  .roomStage .nightMarketHall {
+    display: contents;
+  }
+  .roomStage .nightMarketMap {
+    grid-column: 1;
+    grid-row: 1;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .roomStage .nightMarketSidebar {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    min-height: 0;
+  }
+  .roomStage .nightSeatDock {
+    grid-column: 1;
+    grid-row: 2;
+    display: block;
+  }
+  .roomStage .journeyCityTable {
+    grid-template-columns: minmax(0, 1fr) clamp(270px, 22vw, 330px);
+    grid-template-rows: minmax(0, 1fr) 95px;
+    gap: 0 12px;
+  }
+  .roomStage .journeyCityTable[data-action-density="expanded"] {
+    grid-template-rows: minmax(0, 1fr) 95px;
+  }
+  .roomStage .journeyMap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .roomStage .journeyPlayers {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    overflow: auto;
+  }
+  .roomStage .journeyPlayers > ol {
+    overflow: visible;
+  }
+  .roomStage .journeyActionBar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .roomStage .journeyMapTools > button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}
+@media (min-width: 1001px) and (max-height: 800px) {
+  .roomStage .campaignLedgerTitle {
+    padding-top: 10px;
+    padding-bottom: 6px;
+  }
+  .roomStage .campaignLedgerTitle > strong {
+    font-size: 18px;
+  }
+  .roomStage :is(.nightPlayerRail li > button, .journeyPlayers li > button) {
+    min-height: 55px;
+    padding-block: 5px;
+  }
+  .roomStage .journeyPlayers .journeyPocket {
+    padding-bottom: 8px;
+    gap: 4px;
+  }
+  .roomStage .nightMarketSidebar .nightWallet {
+    padding-bottom: 8px;
+  }
+  .roomStage .journeyPlayerFoot {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 1000px) {
+  .roomStage .nightMarketTable {
+    height: auto;
+  }
+  .roomStage .nightMarketHall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roomStage .nightMarketMap {
+    min-height: 420px;
+  }
+  .roomStage .nightMarketSidebar {
+    max-height: none;
+  }
+  .roomStage .nightSeatDock {
+    display: block;
+  }
+  .roomStage .nightMarketSidebar .nightWalletOpen .nightNoteStacks {
+    max-width: 320px;
+  }
+  .roomStage .journeyCityTable {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 430px auto auto;
+  }
+  .roomStage .journeyMap {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .roomStage .journeyPlayers {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  .roomStage .journeyActionBar {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .roomStage .journeyPlayers > ol {
+    display: block;
+  }
+}
+
+/* Keep ledger and decision hierarchy independent of global banner alignment. */
+.roomStage .campaignLedgerTitle {
+  align-items: flex-start;
+  text-align: left;
+}
+.roomStage .nightMarketSidebar .nightWallet {
+  align-items: stretch;
+}
+.roomStage .nightMarketSidebar .nightWalletBalance {
+  justify-items: start;
+}
+.roomStage .nightMarketSidebar .nightWalletBalance > button {
+  border: 0;
+  border-bottom: 1px solid var(--campaign-rule);
+  border-radius: 0;
+  background: none;
+  padding-inline: 0;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionSheet > header {
+  display: grid;
+  gap: 7px;
+  justify-items: start;
+  text-align: left;
+  padding-bottom: 14px;
+}
+.roomStage dialog.journeyDecisionModal .journeyDecisionSheet > header > * {
+  margin: 0;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoiceTitle > strong {
+  font-size: 18px;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoiceTitle > small {
+  flex-basis: 100%;
+  color: #bfcebf;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoice button {
+  min-height: 124px;
+  height: 100%;
+}
+.roomStage dialog.journeyDecisionModal .journeyChoiceDetail {
+  margin-top: 8px;
+}
+.roomStage dialog.journeyDecisionModal .journeyHouseFace {
+  background: #e1e8df;
+  color: #243c2d;
+  border-color: #9eafa1;
+  border-radius: 4px;
+}
+.roomStage dialog.journeyDecisionModal .journeyHouseFace p {
+  color: #405341;
+}
+@media (min-width: 1001px) and (max-height: 800px) {
+  .roomStage[data-night-market] .campaignLedgerTitle > span {
+    display: none;
+  }
+  .roomStage .nightMarketSidebar .nightWallet {
+    gap: 0;
+  }
+  .roomStage .nightMarketSidebar .nightWalletOpen .nightNoteStacks {
+    height: 38px;
+  }
+  .roomStage .nightMarketSidebar .nightWalletOpen .nightNotePile {
+    height: 20px;
+  }
+  .roomStage .nightRailHint {
+    padding-block: 5px;
+  }
+}
+/* Preserve the compact landscape focus layout: the ledger's contents become
+   named grid rows, so the wallet cannot fall into an off-screen details rail. */
+@media (orientation: landscape) and (min-width: 680px) and (max-width: 899px) and (max-height: 500px) {
+  .roomStage.immersive[data-night-market] .nightMarketSidebar {
+    display: contents;
+  }
+  .roomStage.immersive[data-night-market] .campaignLedgerTitle,
+  .roomStage.immersive[data-night-market] .campaignLedgerJournal {
+    display: none;
+  }
+  .roomStage.immersive[data-night-market] .nightPlayerRail {
+    grid-area: details;
+    min-height: 0;
+    overflow: auto;
+  }
+  .roomStage.immersive[data-night-market] .nightWallet {
+    grid-area: wallet;
+  }
+}

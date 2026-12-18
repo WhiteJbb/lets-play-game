@@ -33,6 +33,8 @@ import {
 import { JourneySpinner } from "./journey-spinner.tsx";
 import { JourneyVault } from "./journey-vault.tsx";
 import "./journey-city-session.css";
+import "./campaign-ledgers.css";
+import { SeatAvatar } from "./seat-avatar.tsx";
 import { markOutcomeSeen, outcomeKey, outcomeSeen } from "./outcome-dialog.tsx";
 
 export type JourneyFinishActions = {
@@ -54,7 +56,7 @@ function cellName(id: string) {
   return node
     ? node.id === JOURNEY_START
       ? node.label
-      : node.label + " · " + node.id
+      : node.label
     : "위치 미표시";
 }
 const branchOf = (key: string): JourneyLane | undefined =>
@@ -243,7 +245,7 @@ export default function JourneyCitySession({
       : allDone
         ? "정산을 확인하세요"
         : roll
-          ? "회전판을 돌리세요"
+          ? "다음 정차 지점으로"
           : my?.retired
             ? "관전 중"
             : pending?.kind === "path"
@@ -285,7 +287,13 @@ export default function JourneyCitySession({
     });
   }, [choiceIdentity, actionLocked, s.rev, vault, shownSpin]);
   useEffect(() => {
-    if (!allDone || resultShown.current || vault || (!finish?.solo && outcomeSeen(match))) return;
+    if (
+      !allDone ||
+      resultShown.current ||
+      vault ||
+      (!finish?.solo && outcomeSeen(match))
+    )
+      return;
     const show = () => {
       if (resultShown.current || document.querySelector("dialog[open]")) return;
       resultShown.current = true;
@@ -295,7 +303,12 @@ export default function JourneyCitySession({
     };
     show();
     const watch = new MutationObserver(show);
-    watch.observe(document.body, {subtree:true, attributes:true, attributeFilter:["open"], childList:true});
+    watch.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["open"],
+      childList: true,
+    });
     return () => watch.disconnect();
   }, [allDone, finish?.solo, match, s.me, vault]);
   useEffect(() => {
@@ -581,100 +594,10 @@ export default function JourneyCitySession({
         </div>
       </section>
       <aside className="journeyPlayers" aria-label="참가자">
-        <header>
-          <h2>플레이어</h2>
-          <span>{revealed.players.length}명</span>
-        </header>
-        <ol>
-          {revealed.players.map((p) => (
-            <li
-              key={p.seat}
-              data-current={p.seat === activeSeat && !allDone}
-              data-retired={p.retired}
-              style={
-                {
-                  "--journey-player": JOURNEY_SEAT_COLORS[p.seat],
-                } as CSSProperties
-              }
-            >
-              <button
-                type="button"
-                onClick={() => followPlayer(p.seat)}
-                aria-current={
-                  p.seat === activeSeat && !allDone ? "step" : undefined
-                }
-                aria-label={(names[p.seat] ?? "플레이어") + " 차 보기"}
-                aria-description={
-                  p.seat === activeSeat && !allDone ? "현재 차례" : undefined
-                }
-              >
-                <span
-                  className="journeyCarToken"
-                  data-play-seat-avatar
-                  aria-hidden="true"
-                >
-                  {p.seat + 1}
-                </span>
-                <span
-                  className="journeyPlayerBody"
-                  title={[
-                    p.job?.title,
-                    p.home?.title,
-                    p.handCount ? "손패 " + p.handCount + "장" : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                >
-                  <strong className="journeyPlayerName">
-                    <span title={names[p.seat]}>{names[p.seat]}</span>
-                    {p.seat === s.me && <small>나</small>}
-                  </strong>
-                  <span className="journeyPlayerStatus">
-                    <span>
-                      {p.retired
-                        ? s.players[p.seat]?.departed ? "은퇴 · 나감" : "은퇴"
-                        : s.players[p.seat]?.online === false
-                          ? "연결 끊김"
-                          : (p.job?.title ?? "진로 선택 전")}
-                    </span>
-                    {p.seat === activeSeat && !allDone && (
-                      <span className="playSeatTurn">차례</span>
-                    )}
-                  </span>
-                  {(p.home || (p.seat !== s.me && p.handCount > 0)) && (
-                    <span className="journeyPlayerGear">
-                      {p.home?.title}
-                      {p.seat !== s.me && p.handCount > 0 && (
-                        <span
-                          className="journeyHiddenCards"
-                          aria-label={"손패 " + p.handCount + "장"}
-                        >
-                          <i aria-hidden="true" />
-                          {p.handCount}
-                        </span>
-                      )}
-                    </span>
-                  )}
-                </span>
-                <b>{cash(p.cash)}</b>
-              </button>
-            </li>
-          ))}
-        </ol>
-        <div className="journeyPlayerFoot">
-          <button
-            type="button"
-            aria-pressed={movesFast}
-            onClick={() => setMovesFast((fast) => !fast)}
-          >
-            <FastForward size={16} aria-hidden="true" /> 빠른 진행
-          </button>
-          <button type="button" onClick={() => openPassengers(s.me)}>
-            <Camera size={16} aria-hidden="true" /> 탑승 기록
-          </button>
+        <div className="campaignLedgerTitle">
+          <span>인생여정</span>
+          <strong>나의 여행 수첩</strong>
         </div>
-      </aside>
-      <footer className="journeyActionBar">
         <div className="journeyPocket">
           <dl>
             <div>
@@ -735,6 +658,105 @@ export default function JourneyCitySession({
             )}
           </div>
         </div>
+        <header>
+          <h2>함께 여행 중</h2>
+          <span>{revealed.players.length}명</span>
+        </header>
+        <ol>
+          {revealed.players.map((p) => (
+            <li
+              key={p.seat}
+              data-current={p.seat === activeSeat && !allDone}
+              data-retired={p.retired}
+              style={
+                {
+                  "--journey-player": JOURNEY_SEAT_COLORS[p.seat],
+                } as CSSProperties
+              }
+            >
+              <button
+                type="button"
+                onClick={() => followPlayer(p.seat)}
+                aria-current={
+                  p.seat === activeSeat && !allDone ? "step" : undefined
+                }
+                aria-label={(names[p.seat] ?? "플레이어") + " 차 보기"}
+                aria-description={
+                  p.seat === activeSeat && !allDone ? "현재 차례" : undefined
+                }
+              >
+                <span className="campaignSeatPortrait">
+                  <SeatAvatar
+                    avatar={s.players[p.seat]?.avatar}
+                    playSeat={p.seat}
+                  />
+                  <small>{String(p.seat + 1).padStart(2, "0")}</small>
+                </span>
+                <span
+                  className="journeyPlayerBody"
+                  title={[
+                    p.job?.title,
+                    p.home?.title,
+                    p.handCount ? "손패 " + p.handCount + "장" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                >
+                  <strong className="journeyPlayerName">
+                    <span title={names[p.seat]}>{names[p.seat]}</span>
+                    {p.seat === s.me && <small>나</small>}
+                  </strong>
+                  <span className="journeyPlayerStatus">
+                    <span>
+                      {p.retired
+                        ? s.players[p.seat]?.departed
+                          ? "은퇴 · 나감"
+                          : "은퇴"
+                        : s.players[p.seat]?.online === false
+                          ? "연결 끊김"
+                          : (p.job?.title ?? "진로 선택 전")}
+                    </span>
+                    {p.seat === activeSeat && !allDone && (
+                      <span className="playSeatTurn">차례</span>
+                    )}
+                  </span>
+                  {(p.home || (p.seat !== s.me && p.handCount > 0)) && (
+                    <span className="journeyPlayerGear">
+                      {p.home?.title}
+                      {p.seat !== s.me && p.handCount > 0 && (
+                        <span
+                          className="journeyHiddenCards"
+                          aria-label={"손패 " + p.handCount + "장"}
+                        >
+                          <i aria-hidden="true" />
+                          {p.handCount}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                </span>
+                <span className="campaignSeatMoney">
+                  <small>현금</small>
+                  <b>{cash(p.cash)} 원</b>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="journeyPlayerFoot">
+          <button
+            type="button"
+            aria-pressed={movesFast}
+            onClick={() => setMovesFast((fast) => !fast)}
+          >
+            <FastForward size={16} aria-hidden="true" /> 빠른 진행
+          </button>
+          <button type="button" onClick={() => openPassengers(s.me)}>
+            <Camera size={16} aria-hidden="true" /> 탑승 기록
+          </button>
+        </div>
+      </aside>
+      <footer className="journeyActionBar">
         <section
           className="journeyCommands"
           ref={actionRail}
@@ -850,7 +872,9 @@ export default function JourneyCitySession({
           close={() => {
             setVault(undefined);
             if (vault === "settlement" && allDone)
-              requestAnimationFrame(() => resultReopen.current?.focus({preventScroll:true}));
+              requestAnimationFrame(() =>
+                resultReopen.current?.focus({ preventScroll: true }),
+              );
           }}
           view={revealed}
           names={names}

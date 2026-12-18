@@ -126,12 +126,14 @@ async function clipMetrics(page: Page, width: number, height: number) {
     ratio: 0.98,
   });
   const metrics = await HUD(page).evaluate((n) => ({
+    tableWidth: n.getBoundingClientRect().width,
     visibleBoard: n.querySelector(".nightMarketMap")?.getBoundingClientRect()
       .width,
     extent: document.documentElement.scrollHeight,
     scroll: document.documentElement.scrollWidth,
   }));
-  expect(metrics.visibleBoard).toBeGreaterThan(width * 0.73);
+  // Compare to the actual table, not unused margins beyond its desktop max-width.
+  expect(metrics.visibleBoard).toBeGreaterThan(metrics.tableWidth * 0.75);
   expect(metrics.extent).toBeLessThanOrEqual(height + 1);
   expect(metrics.scroll).toBeLessThanOrEqual(width);
   console.log("Night board at " + width + "×" + height, metrics);
@@ -489,7 +491,13 @@ test("Night Market production friend room: physical wallet, distinct Seoul cues 
     const printed = host.locator(".nightWorld [data-city-art=true]");
     await expect(printed).toHaveCount(20);
     const noteWidth = await host.locator(".nightWallet .nightNote").first().evaluate((n) => n.getBoundingClientRect().width);
-    expect(noteWidth).toBeGreaterThanOrEqual(78);
+    // The ledger shows compact note thumbnails; opening the wallet retains
+    // full-size denomination art for inspection.
+    expect(noteWidth).toBeGreaterThanOrEqual(40);
+    await button(host, "지갑 펼치기").click();
+    const walletNotes = host.getByRole("dialog", {name:"내 지갑"}).locator(".nightNote");
+    expect(await walletNotes.first().evaluate(n => n.getBoundingClientRect().width)).toBeGreaterThanOrEqual(78);
+    await host.keyboard.press("Escape");
     if (!airportOnly) await captures(host, info, "world-1-centre-roll");
     await cast.press("Enter");
     if (airportOnly) {
