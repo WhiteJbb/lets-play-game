@@ -323,8 +323,8 @@ test("KST boundary, immutable begin RP, hidden placement and atomic rollback/ret
     assert.equal(receipt.seasonId, "2026-Q1");
     assert.equal(receipt.before?.rp, undefined);
     assert.equal(receipt.delta, undefined);
-    assert.equal(receipt.after?.rp, 1410);
-    assert.equal(receipt.after?.highestRp, 1410);
+    assert.equal(receipt.after?.rp, 2115);
+    assert.equal(receipt.after?.highestRp, 2115);
     assert.equal(receipt.xp, 30);
     assert.deepEqual(
       receipt.achievements.map((a) => a.id),

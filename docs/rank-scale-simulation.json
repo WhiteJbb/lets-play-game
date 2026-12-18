@@ -1,0 +1,826 @@
+{
+  "seed": 593765,
+  "ratingPolicy": "table5-s1-conserved.2",
+  "publicScale": "table5-rp150.1",
+  "formula": "floor(3 * ledgerRp / 2)",
+  "checkedStates": 1040000,
+  "tierOrPromotionMismatches": 0,
+  "placementGames": 5,
+  "straightWins": [
+    {
+      "game": "one",
+      "goldBefore": 7,
+      "goldAfter": 7,
+      "platinumBefore": 76,
+      "platinumAfter": 76,
+      "snapshots": [
+        {
+          "games": 1,
+          "old": 1120,
+          "displayed": 1680,
+          "oldDelta": 20,
+          "displayedDelta": 30,
+          "label": "배치 1/5"
+        },
+        {
+          "games": 5,
+          "old": 1181,
+          "displayed": 1771,
+          "oldDelta": 13,
+          "displayedDelta": 19,
+          "label": "실버 I"
+        },
+        {
+          "games": 10,
+          "old": 1228,
+          "displayed": 1842,
+          "oldDelta": 8,
+          "displayedDelta": 12,
+          "label": "골드 III"
+        },
+        {
+          "games": 25,
+          "old": 1305,
+          "displayed": 1957,
+          "oldDelta": 4,
+          "displayedDelta": 6,
+          "label": "골드 II"
+        },
+        {
+          "games": 100,
+          "old": 1424,
+          "displayed": 2136,
+          "oldDelta": 1,
+          "displayedDelta": 2,
+          "label": "플래티넘 III"
+        }
+      ]
+    },
+    {
+      "game": "chess",
+      "goldBefore": 6,
+      "goldAfter": 6,
+      "platinumBefore": 57,
+      "platinumAfter": 57,
+      "snapshots": [
+        {
+          "games": 1,
+          "old": 1125,
+          "displayed": 1687,
+          "oldDelta": 25,
+          "displayedDelta": 37,
+          "label": "배치 1/5"
+        },
+        {
+          "games": 5,
+          "old": 1195,
+          "displayed": 1792,
+          "oldDelta": 14,
+          "displayedDelta": 21,
+          "label": "실버 I"
+        },
+        {
+          "games": 10,
+          "old": 1246,
+          "displayed": 1869,
+          "oldDelta": 8,
+          "displayedDelta": 12,
+          "label": "골드 III"
+        },
+        {
+          "games": 25,
+          "old": 1325,
+          "displayed": 1987,
+          "oldDelta": 4,
+          "displayedDelta": 6,
+          "label": "골드 II"
+        },
+        {
+          "games": 100,
+          "old": 1444,
+          "displayed": 2166,
+          "oldDelta": 1,
+          "displayedDelta": 2,
+          "label": "플래티넘 III"
+        }
+      ]
+    },
+    {
+      "game": "yacht",
+      "goldBefore": 10,
+      "goldAfter": 10,
+      "platinumBefore": 102,
+      "platinumAfter": 102,
+      "snapshots": [
+        {
+          "games": 1,
+          "old": 1115,
+          "displayed": 1672,
+          "oldDelta": 15,
+          "displayedDelta": 22,
+          "label": "배치 1/5"
+        },
+        {
+          "games": 5,
+          "old": 1164,
+          "displayed": 1746,
+          "oldDelta": 11,
+          "displayedDelta": 17,
+          "label": "실버 I"
+        },
+        {
+          "games": 10,
+          "old": 1206,
+          "displayed": 1809,
+          "oldDelta": 7,
+          "displayedDelta": 11,
+          "label": "골드 III"
+        },
+        {
+          "games": 25,
+          "old": 1279,
+          "displayed": 1918,
+          "oldDelta": 4,
+          "displayedDelta": 6,
+          "label": "골드 II"
+        },
+        {
+          "games": 100,
+          "old": 1398,
+          "displayed": 2097,
+          "oldDelta": 1,
+          "displayedDelta": 2,
+          "label": "골드 I"
+        }
+      ]
+    }
+  ],
+  "cohorts": [
+    {
+      "name": "equal-2",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "silver": 393,
+        "gold": 4,
+        "bronze": 3
+      },
+      "displayedTierCounts": {
+        "silver": 393,
+        "gold": 4,
+        "bronze": 3
+      },
+      "displayedGroupResidualRange": [
+        -1,
+        0
+      ],
+      "players": [
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1044,
+            1096,
+            1157
+          ],
+          "displayFinalP10P50P90": [
+            1566,
+            1644,
+            1735
+          ],
+          "goldAttainment": 0.555,
+          "firstGoldConditionalP10P50P90": [
+            15,
+            79,
+            155
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1043,
+            1104,
+            1155
+          ],
+          "displayFinalP10P50P90": [
+            1564,
+            1656,
+            1732
+          ],
+          "goldAttainment": 0.51,
+          "firstGoldConditionalP10P50P90": [
+            22,
+            90,
+            168
+          ]
+        }
+      ]
+    },
+    {
+      "name": "equal-3",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "silver": 588,
+        "gold": 7,
+        "bronze": 5
+      },
+      "displayedTierCounts": {
+        "silver": 588,
+        "gold": 7,
+        "bronze": 5
+      },
+      "displayedGroupResidualRange": [
+        -1,
+        0
+      ],
+      "players": [
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1048,
+            1104,
+            1161
+          ],
+          "displayFinalP10P50P90": [
+            1572,
+            1656,
+            1741
+          ],
+          "goldAttainment": 0.35,
+          "firstGoldConditionalP10P50P90": [
+            19,
+            91,
+            181
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1038,
+            1091,
+            1157
+          ],
+          "displayFinalP10P50P90": [
+            1557,
+            1636,
+            1735
+          ],
+          "goldAttainment": 0.38,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            90,
+            160
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1049,
+            1100,
+            1154
+          ],
+          "displayFinalP10P50P90": [
+            1573,
+            1650,
+            1731
+          ],
+          "goldAttainment": 0.265,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            102,
+            180
+          ]
+        }
+      ]
+    },
+    {
+      "name": "equal-4",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "silver": 785,
+        "bronze": 10,
+        "gold": 5
+      },
+      "displayedTierCounts": {
+        "silver": 785,
+        "bronze": 10,
+        "gold": 5
+      },
+      "displayedGroupResidualRange": [
+        -2,
+        0
+      ],
+      "players": [
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1045,
+            1099,
+            1152
+          ],
+          "displayFinalP10P50P90": [
+            1567,
+            1648,
+            1728
+          ],
+          "goldAttainment": 0.22,
+          "firstGoldConditionalP10P50P90": [
+            26,
+            94,
+            185
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1047,
+            1105,
+            1154
+          ],
+          "displayFinalP10P50P90": [
+            1570,
+            1657,
+            1731
+          ],
+          "goldAttainment": 0.22,
+          "firstGoldConditionalP10P50P90": [
+            30,
+            113,
+            171
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1050,
+            1103,
+            1151
+          ],
+          "displayFinalP10P50P90": [
+            1575,
+            1654,
+            1726
+          ],
+          "goldAttainment": 0.255,
+          "firstGoldConditionalP10P50P90": [
+            26,
+            117,
+            176
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1042,
+            1097,
+            1149
+          ],
+          "displayFinalP10P50P90": [
+            1563,
+            1645,
+            1723
+          ],
+          "goldAttainment": 0.195,
+          "firstGoldConditionalP10P50P90": [
+            45,
+            102,
+            161
+          ]
+        }
+      ]
+    },
+    {
+      "name": "equal-5",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "silver": 987,
+        "bronze": 10,
+        "gold": 3
+      },
+      "displayedTierCounts": {
+        "silver": 987,
+        "bronze": 10,
+        "gold": 3
+      },
+      "displayedGroupResidualRange": [
+        -2,
+        0
+      ],
+      "players": [
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1039,
+            1102,
+            1152
+          ],
+          "displayFinalP10P50P90": [
+            1558,
+            1653,
+            1728
+          ],
+          "goldAttainment": 0.18,
+          "firstGoldConditionalP10P50P90": [
+            46,
+            87,
+            167
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1050,
+            1103,
+            1164
+          ],
+          "displayFinalP10P50P90": [
+            1575,
+            1654,
+            1746
+          ],
+          "goldAttainment": 0.215,
+          "firstGoldConditionalP10P50P90": [
+            34,
+            123,
+            183
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1037,
+            1093,
+            1142
+          ],
+          "displayFinalP10P50P90": [
+            1555,
+            1639,
+            1713
+          ],
+          "goldAttainment": 0.175,
+          "firstGoldConditionalP10P50P90": [
+            39,
+            107,
+            148
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1051,
+            1106,
+            1159
+          ],
+          "displayFinalP10P50P90": [
+            1576,
+            1659,
+            1738
+          ],
+          "goldAttainment": 0.145,
+          "firstGoldConditionalP10P50P90": [
+            41,
+            117,
+            187
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1045,
+            1104,
+            1142
+          ],
+          "displayFinalP10P50P90": [
+            1567,
+            1656,
+            1713
+          ],
+          "goldAttainment": 0.18,
+          "firstGoldConditionalP10P50P90": [
+            38,
+            104,
+            161
+          ]
+        }
+      ]
+    },
+    {
+      "name": "equal-6",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "silver": 1172,
+        "gold": 12,
+        "bronze": 16
+      },
+      "displayedTierCounts": {
+        "silver": 1172,
+        "gold": 12,
+        "bronze": 16
+      },
+      "displayedGroupResidualRange": [
+        -3,
+        0
+      ],
+      "players": [
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1044,
+            1100,
+            1148
+          ],
+          "displayFinalP10P50P90": [
+            1566,
+            1650,
+            1722
+          ],
+          "goldAttainment": 0.155,
+          "firstGoldConditionalP10P50P90": [
+            39,
+            87,
+            167
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1048,
+            1105,
+            1164
+          ],
+          "displayFinalP10P50P90": [
+            1572,
+            1657,
+            1746
+          ],
+          "goldAttainment": 0.15,
+          "firstGoldConditionalP10P50P90": [
+            62,
+            139,
+            196
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1030,
+            1096,
+            1154
+          ],
+          "displayFinalP10P50P90": [
+            1545,
+            1644,
+            1731
+          ],
+          "goldAttainment": 0.16,
+          "firstGoldConditionalP10P50P90": [
+            49,
+            77,
+            175
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1047,
+            1095,
+            1151
+          ],
+          "displayFinalP10P50P90": [
+            1570,
+            1642,
+            1726
+          ],
+          "goldAttainment": 0.185,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            110,
+            161
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1051,
+            1111,
+            1155
+          ],
+          "displayFinalP10P50P90": [
+            1576,
+            1666,
+            1732
+          ],
+          "goldAttainment": 0.13,
+          "firstGoldConditionalP10P50P90": [
+            29,
+            117,
+            168
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1049,
+            1102,
+            1142
+          ],
+          "displayFinalP10P50P90": [
+            1573,
+            1653,
+            1713
+          ],
+          "goldAttainment": 0.115,
+          "firstGoldConditionalP10P50P90": [
+            38,
+            102,
+            155
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mixed-6",
+      "groups": 200,
+      "gamesPerGroup": 200,
+      "oldTierCounts": {
+        "gold": 313,
+        "silver": 542,
+        "bronze": 342,
+        "platinum": 3
+      },
+      "displayedTierCounts": {
+        "gold": 313,
+        "silver": 542,
+        "bronze": 342,
+        "platinum": 3
+      },
+      "displayedGroupResidualRange": [
+        -3,
+        0
+      ],
+      "players": [
+        {
+          "weight": 4,
+          "oldFinalP10P50P90": [
+            1297,
+            1338,
+            1376
+          ],
+          "displayFinalP10P50P90": [
+            1945,
+            2007,
+            2064
+          ],
+          "goldAttainment": 1,
+          "firstGoldConditionalP10P50P90": [
+            10,
+            17,
+            30
+          ]
+        },
+        {
+          "weight": 2,
+          "oldFinalP10P50P90": [
+            1162,
+            1207,
+            1256
+          ],
+          "displayFinalP10P50P90": [
+            1743,
+            1810,
+            1884
+          ],
+          "goldAttainment": 0.965,
+          "firstGoldConditionalP10P50P90": [
+            32,
+            69,
+            139
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1033,
+            1095,
+            1147
+          ],
+          "displayFinalP10P50P90": [
+            1549,
+            1642,
+            1720
+          ],
+          "goldAttainment": 0.025,
+          "firstGoldConditionalP10P50P90": [
+            56,
+            161,
+            168
+          ]
+        },
+        {
+          "weight": 1,
+          "oldFinalP10P50P90": [
+            1035,
+            1085,
+            1141
+          ],
+          "displayFinalP10P50P90": [
+            1552,
+            1627,
+            1711
+          ],
+          "goldAttainment": 0.03,
+          "firstGoldConditionalP10P50P90": [
+            33,
+            79,
+            157
+          ]
+        },
+        {
+          "weight": 0.5,
+          "oldFinalP10P50P90": [
+            923,
+            978,
+            1038
+          ],
+          "displayFinalP10P50P90": [
+            1384,
+            1467,
+            1557
+          ],
+          "goldAttainment": 0,
+          "firstGoldConditionalP10P50P90": [
+            null,
+            null,
+            null
+          ]
+        },
+        {
+          "weight": 0.25,
+          "oldFinalP10P50P90": [
+            841,
+            892,
+            949
+          ],
+          "displayFinalP10P50P90": [
+            1261,
+            1338,
+            1423
+          ],
+          "goldAttainment": 0,
+          "firstGoldConditionalP10P50P90": [
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    }
+  ],
+  "seasonExamples": [
+    {
+      "oldBefore": 0,
+      "oldAfter": 275,
+      "displayBefore": 0,
+      "displayAfter": 412
+    },
+    {
+      "oldBefore": 799,
+      "oldAfter": 874,
+      "displayBefore": 1198,
+      "displayAfter": 1311
+    },
+    {
+      "oldBefore": 1100,
+      "oldAfter": 1100,
+      "displayBefore": 1650,
+      "displayAfter": 1650
+    },
+    {
+      "oldBefore": 1133,
+      "oldAfter": 1125,
+      "displayBefore": 1699,
+      "displayAfter": 1687
+    },
+    {
+      "oldBefore": 1334,
+      "oldAfter": 1276,
+      "displayBefore": 2001,
+      "displayAfter": 1914
+    },
+    {
+      "oldBefore": 1512,
+      "oldAfter": 1409,
+      "displayBefore": 2268,
+      "displayAfter": 2113
+    },
+    {
+      "oldBefore": 2000,
+      "oldAfter": 1775,
+      "displayBefore": 3000,
+      "displayAfter": 2662
+    }
+  ]
+}

@@ -127,7 +127,7 @@ export const achievementCatalog: readonly AchievementDefinition[] = [
     id: "janggi-upset",
     title: "한 수 위",
     game: "janggi",
-    description: "랭크전에서 경기 시작 RP가 나보다 100 이상 높은 상대에게 승리",
+    description: "랭크전에서 경기 시작 RP가 나보다 150 이상 높은 상대에게 승리",
   },
   {
     id: "journey-family",

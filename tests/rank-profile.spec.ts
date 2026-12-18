@@ -39,7 +39,8 @@ const users = [
   "proof_jinju",
   "proof_latte",
 ];
-const old = [1392, 1458, 1266, 1131, 1618, 1110];
+// Test fixtures are immutable ledger units; UI RP is projected at read time.
+const ledgerRpBefore = [1392, 1458, 1266, 1131, 1618, 1110];
 const placements = [25, 29, 11, 8, 31, 3];
 const history = [0, 1, 0, 1, 1, 2, 0, 2, 2, 0, 0, 1, 1, 1] as const;
 const named = (page: Page, name: string) =>
@@ -115,8 +116,8 @@ function seedHistory(dbPath: string) {
     );
     for (const [seat, id] of IDs.entries())
       set.run(
-        old[seat],
-        seat === 5 ? null : old[seat],
+        ledgerRpBefore[seat],
+        seat === 5 ? null : ledgerRpBefore[seat],
         placements[seat],
         id,
         season,
@@ -374,9 +375,10 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       ),
     ).toEqual(["points", "tier", "final"]);
     await expect(gain).toContainText("플래티넘 III 승급");
-    await expect(gain.locator(".rankRpMove")).toContainText("1,392");
-    await expect(gain.locator(".rankRpMove")).toContainText("1,408 RP");
-    await expect(gain.locator(".rankRpMove")).toContainText("+16 RP");
+    await expect(gain.locator(".rankRpMove")).toContainText("2,088");
+    await expect(gain.locator(".rankRpMove")).toContainText("2,112 RP");
+    await expect(gain.locator(".rankRpMove")).toContainText("+24 RP");
+    await expect(gain).toContainText("다음 등급까지 88 RP");
     await expect(gain).toContainText("6승 6패");
     await expect(gain).toContainText("누리 님과");
     await expect(gain).toContainText("함께 15판");
@@ -387,8 +389,8 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       "data-rank-reveal",
       "final",
     );
-    await expect(other.locator(".rankRpMove")).toContainText("1,453 RP");
-    await expect(other.locator(".rankRpMove")).not.toContainText("1,110");
+    await expect(other.locator(".rankRpMove")).toContainText("2,179 RP");
+    await expect(other.locator(".rankRpMove")).not.toContainText("1,665");
 
     if (process.env.RANK_STILLS === "1") {
       await page.screenshot({ path: info.outputPath("result-host-1440.png") });
@@ -438,25 +440,33 @@ test("actual six-seat One Card settles a private promotion, flips friend history
         animations: "disabled",
         path: info.outputPath("rank-cabinet-1440.png"),
       });
-      await page.setViewportSize({ width: 1280, height: 720 });
-      await page.screenshot({
-        animations: "disabled",
-        path: info.outputPath("rank-cabinet-1280.png"),
-      });
-      await page.setViewportSize({ width: 390, height: 844 });
-      expect(
-        await account.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
-      ).toBeTruthy();
-      await page.screenshot({
-        animations: "disabled",
-        path: info.outputPath("rank-cabinet-390.png"),
-      });
-      await page.setViewportSize({ width: 1440, height: 900 });
+      // The PC-only pass avoids resize churn on constrained cloud runners.
+      // Default proof still exercises both secondary responsive sizes.
+      if (process.env.RANK_PC_ONLY !== "1") {
+        await page.setViewportSize({ width: 1280, height: 720 });
+        await page.screenshot({
+          animations: "disabled",
+          path: info.outputPath("rank-cabinet-1280.png"),
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        expect(
+          await account.evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+        ).toBeTruthy();
+        await page.screenshot({
+          animations: "disabled",
+          path: info.outputPath("rank-cabinet-390.png"),
+        });
+        await page.setViewportSize({ width: 1440, height: 900 });
+      }
     }
     await chooseOption(account.getByLabel("대표 칭호"), "one-last-card");
     await expect(account.getByText("설정을 저장했어요.")).toBeVisible();
     await account.getByRole("tab", { name: "게임별 기록" }).click();
     await account.locator(".rankGuide summary").click();
+    await expect(account.locator(".rankGuide")).toContainText(
+      "1,800 / 1,900 / 2,000 RP",
+    );
+    await expect(account.locator(".rankGuide")).toContainText("승리 +30 RP");
     await expect(
       account.getByRole("list", { name: "티어별 시작 RP" }),
     ).toBeVisible();
@@ -471,7 +481,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await account.getByRole("tab", { name: "친구 순위" }).click();
     await expect(
       account.getByRole("list", { name: "친구 순위" }),
-    ).toContainText("1,408 RP");
+    ).toContainText("2,112 RP");
     if (process.env.RANK_STILLS === "1")
       await page.screenshot({
         path: info.outputPath("nested-account-1440.png"),
@@ -496,7 +506,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await expect(page.locator(".outcomeDialog[open]")).toHaveCount(0);
     await named(page, "결과 자세히 보기").click();
     await expect(gain).toHaveAttribute("data-rank-reveal", "final");
-    await expect(gain).toContainText("1,408 RP");
+    await expect(gain).toContainText("2,112 RP");
     // Existing host ownership transfers on disconnect. Resuming stays in the
     // same seat and restores this result, but does not take host back from Nuri.
     await expect.poll(() => sockets[2].view?.host).toBe(1);

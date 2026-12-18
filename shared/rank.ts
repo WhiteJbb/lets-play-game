@@ -1,5 +1,7 @@
 import type { Id } from "./games.ts";
 
+export type RankRpScale = "table5-rp150.1";
+
 export type RankMode = "normal" | "ranked";
 export type RankDivision = "solo" | "team";
 export type RankTierKey =
@@ -28,6 +30,8 @@ export type RankCanonical = {
   results: RankFinishSeat[];
 };
 export type RankBadge = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   tier: RankTierKey;
   label: string;
   placed: number;
@@ -63,6 +67,8 @@ export type RankVersus = {
 };
 export type RankTitle = { id: string; title: string; unlockedAt?: number };
 export type RankPersonalResult = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   matchId: string;
   game: Id;
   seasonId: string;
@@ -96,6 +102,8 @@ export type RankFilter = {
   page: number;
 };
 export type RankHistory = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   matchId: string;
   game: Id;
   endedAt: number;
@@ -125,6 +133,8 @@ export type RankPreferences = {
   titleId: string | null;
 };
 export type RankProfile = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   username: string;
   filter: RankFilter;
   badge: RankBadge;
@@ -144,6 +154,8 @@ export type RankProfile = {
   rivals?: { rival?: string; nemesis?: string };
 };
 export type RankRivalProfile = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   username: string;
   filter: RankFilter;
   versus: RankVersus;
@@ -155,6 +167,8 @@ export type RankRivalProfile = {
   recent: (RankHistory & { pair: RankPairOutcome })[];
 };
 export type RankStanding = {
+  /** Public RP scale; absent only on immutable legacy/internal receipts. */
+  rpScale?: RankRpScale;
   username: string;
   badge: RankBadge;
   position?: number;

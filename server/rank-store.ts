@@ -1,4 +1,12 @@
 import {
+  RP_SCALE,
+  displayRp,
+  displayRpDelta,
+  displayBadge,
+  displayPersonalResult,
+  nextDisplayRp,
+} from "../shared/rank-scale.ts";
+import {
   achievementCatalog,
   achievementNames,
 } from "../shared/rank-achievements.ts";
@@ -313,7 +321,7 @@ export function rankStore(
     showRp = true,
   ): RankBadge {
     const r = readLadder(id, f.game, f.division, f.seasonId);
-    return rankBadge(r.rp, r.played, r.peak, showRp);
+    return displayBadge(rankBadge(r.rp, r.played, r.peak, showRp));
   }
   const fields =
     "m.id,m.game,m.ended,m.mode,m.division,json_array_length(m.lineup) size,r.outcome,r.rank_no,r.forfeit,r.shared_win,r.before_rp,r.after_rp,r.before_played,r.after_played,(SELECT count(*) FROM rank_results win WHERE win.match_id=m.id AND win.outcome='win') top";
@@ -333,6 +341,7 @@ export function rankStore(
   }
   function historyRow(row: RankedHistoryRow): RankHistory {
     return {
+      rpScale: RP_SCALE,
       matchId: row.id,
       game: row.game,
       division: row.division,
@@ -348,7 +357,7 @@ export function rankStore(
         row.before_played >= 5 &&
         row.before_rp !== null &&
         row.after_rp !== null
-          ? row.after_rp - row.before_rp
+          ? displayRpDelta(row.before_rp, row.after_rp)
           : undefined,
     };
   }
@@ -929,7 +938,7 @@ export function rankStore(
     viewer: number,
   ): RankPersonalResult | undefined {
     const row = prepare(
-      "SELECT r.personal FROM rank_results r JOIN rank_matches m ON m.id=r.match_id WHERE r.match_id=? AND r.user_id=? AND m.status='final'",
+      "SELECT r.personal,m.lineup FROM rank_results r JOIN rank_matches m ON m.id=r.match_id WHERE r.match_id=? AND r.user_id=? AND m.status='final'",
     ).get(id, viewer);
     if (!row) return;
     const { quickRival, ...base } = json<Personal>(String(row.personal));
@@ -947,8 +956,23 @@ export function rankStore(
           after: quickRival.after,
           story: quickRival.story,
         };
+      // Stored stories and receipts stay in their original ledger units. Only
+      // this exact numeric story gets a presentation conversion, from immutable
+      // match-start endpoints, after the existing visibility check.
+      if (
+        base.rival &&
+        /^나보다 \d+ RP 높은 친구에게 앞섰어요\.$/.test(base.rival.story ?? "")
+      ) {
+        const lineup = json<Line[]>(String(row.lineup));
+        const own = lineup.find((p) => p.userId === viewer);
+        const other = lineup.find((p) => p.userId === quickRival.id);
+        base.rival.story =
+          own && other
+            ? `나보다 ${displayRp(other.rp) - displayRp(own.rp)} RP 높은 친구에게 앞섰어요.`
+            : undefined;
+      }
     }
-    return base;
+    return displayPersonalResult(base);
   }
   function seatBadge(
     user: number,
@@ -1038,13 +1062,15 @@ export function rankStore(
       draw: Number(legacyRow.draw),
     };
     return {
+      rpScale: RP_SCALE,
       username: username(id)!,
       filter,
       badge: badgeValue,
       xp,
       level: 1 + Math.floor(xp / 200),
       stats: stats(id, filter),
-      nextRp: badgeValue.rp !== undefined ? nextRp(badgeValue.rp) : undefined,
+      nextRp:
+        badgeValue.rp !== undefined ? nextDisplayRp(badgeValue.rp) : undefined,
       recent: recent.slice(0, 10).map(historyRow),
       hasMore: recent.length > 10,
       legacy: legacy.matches ? legacy : undefined,
@@ -1088,6 +1114,7 @@ export function rankStore(
         story = "오늘 누가 한 판 앞서갈까요?";
     }
     return {
+      rpScale: RP_SCALE,
       username: targetName,
       filter,
       versus,
@@ -1120,6 +1147,7 @@ export function rankStore(
       if (rp !== undefined && rp !== prev) rank = i + 1;
       prev = rp;
       return {
+        rpScale: RP_SCALE,
         username: r.username,
         badge: r.badge,
         me: r.id === viewer,

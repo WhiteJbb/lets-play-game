@@ -1,3 +1,4 @@
+import { displayRp } from "../shared/rank-scale.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -162,7 +163,10 @@ test("legacy queued four-seat result replays with original rounding, once", () =
     assert.deepEqual(old, [20, -7, -7, -7]);
     assert.deepEqual(ratingDeltas("one", r.units, ratings), [21, -7, -7, -7]);
     users.forEach((u, i) =>
-      assert.equal(db.rank.personal(id, u)?.after?.rp, ratings[i] + old[i]),
+      assert.equal(
+        db.rank.personal(id, u)?.after?.rp,
+        displayRp(ratings[i] + old[i]),
+      ),
     );
     assert.equal(
       raw.prepare("SELECT count(*) n FROM rank_results").get()?.n,

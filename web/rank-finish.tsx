@@ -1,3 +1,4 @@
+import { RP_SCALE_HELP } from "../shared/rank-scale.ts";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import type { Snapshot } from "../shared/games.ts";
@@ -202,7 +203,7 @@ export function RankFinishProgress({
                 : (badge?.label ??
                   (result.mode === "normal" ? "일반전 기록" : "랭크전 기록"))}
           </p>
-          <div className="rankRpMove" aria-hidden="true">
+          <div className="rankRpMove" aria-hidden="true" title={RP_SCALE_HELP}>
             {showChange && beforeRp !== undefined && score !== undefined ? (
               <>
                 {before && <small>{before.label}</small>}

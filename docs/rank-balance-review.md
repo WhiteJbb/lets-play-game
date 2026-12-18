@@ -1,5 +1,7 @@
 # Rank / profile review · 2026-12-18
 
+> **Unit note:** all numerical RP in this earlier audit and `rank-balance-simulation.json` are the immutable internal ledger units, not today’s UI numbers. The current UI uses `floor(1.5 × ledgerRP)`; see [100-point scale](rank-score-scale.md). The rating formula, observed tiers and match counts below remain unchanged.
+
 Source: `server/rank-rules.ts`, `rank-store.ts`, adapters, room/HTTP integration tests and the original rank brief. This is a simulation and local-room audit, **not live player retention research**. No production database was opened or rewritten.
 
 ## Decision

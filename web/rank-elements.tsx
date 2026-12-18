@@ -1,3 +1,4 @@
+import { RP_SCALE_HELP } from "../shared/rank-scale.ts";
 import { containDialogTab } from "./dialog-keyboard.ts";
 import {
   useEffect,
@@ -172,7 +173,9 @@ export function RankBadgeLine({
     <div className="rankBadgeLine" data-rank-tier={badge.tier}>
       <TierPin tier={badge.tier} />
       <strong>{badge.label}</strong>
-      {publicRp !== undefined && <b>{rpText(publicRp)}</b>}
+      {publicRp !== undefined && (
+        <b title={RP_SCALE_HELP}>{rpText(publicRp)}</b>
+      )}
     </div>
   );
 }
