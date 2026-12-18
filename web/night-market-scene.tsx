@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import {
   nightSpaces,
   won,
@@ -11,11 +17,8 @@ import type {
   SceneState,
   WorldLayout,
 } from "./night-market-world.ts";
-import {
-  worldReady,
-  worldReadyFor,
-  type WorldPresentation,
-} from "./night-market-timing.ts";
+import { worldReady, type WorldPresentation } from "./night-market-timing.ts";
+import { createWorldPlayback } from "./night-market-playback.ts";
 import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
 import { WorldMark } from "./night-city-deed.tsx";
 import "./night-market-scene.css";
@@ -58,11 +61,56 @@ export default function NightMarketScene({
   const [layout, setLayout] = useState<WorldLayout | null>(null);
   const [side, setSide] = useState(false);
   const [lost, setLost] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [speed, setSpeed] = useState(false);
   const [motion, setMotion] = useState<WorldPresentation>(worldReady);
   const callback = useRef(onPresentation);
   callback.current = onPresentation;
   const effectiveFast = fast ?? speed;
+  const playback = useRef<ReturnType<typeof createWorldPlayback> | null>(null);
+  if (!playback.current)
+    playback.current = createWorldPlayback(
+      (value) => {
+        setMotion(value);
+        callback.current?.(value);
+      },
+      (plan, elapsed) => api.current?.setPlayback(plan, elapsed),
+      () => {
+        if (!api.current) return;
+        api.current.dispose();
+        api.current = null;
+        setSlow(true);
+        setLost(true);
+      },
+    );
+  useLayoutEffect(() => {
+    playback.current!.set(
+      market,
+      active ?? -1,
+      performance.now(),
+      !!silent || effectiveFast || document.hidden,
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+  }, [market, active, silent, effectiveFast]);
+  useEffect(() => {
+    let frame = 0;
+    const tick = (now: number) => {
+      playback.current!.tick(now);
+      frame = requestAnimationFrame(tick);
+    };
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const hidden = () => {
+      if (document.hidden || query.matches) playback.current!.skip();
+    };
+    frame = requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", hidden);
+    query.addEventListener("change", hidden);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", hidden);
+      query.removeEventListener("change", hidden);
+    };
+  }, []);
   const nextBuild =
     own !== null && own === active && market.phase === "build"
       ? market.construction
@@ -102,11 +150,9 @@ export default function NightMarketScene({
     void import("./night-market-world.ts")
       .then(({ newNightWorld }) => {
         if (canceled) return;
-        api.current = newNightWorld(node, setLayout, (value) => {
-          setMotion(value);
-          callback.current?.(value);
-        });
+        api.current = newNightWorld(node, setLayout);
         api.current.set(session.current);
+        playback.current!.sync();
       })
       .catch(() => {
         if (!canceled) setLost(true);
@@ -134,11 +180,6 @@ export default function NightMarketScene({
           : undefined,
     };
     if (api.current) api.current.set(session.current);
-    else {
-      const ready = worldReadyFor(market, active ?? -1);
-      setMotion(ready);
-      callback.current?.(ready);
-    }
   }, [
     market,
     active,
@@ -153,18 +194,12 @@ export default function NightMarketScene({
     motion.phase,
   ]);
 
-  useEffect(() => {
-    if (!lost) return;
-    const ready = worldReadyFor(session.current.market, session.current.active);
-    setMotion(ready);
-    callback.current?.(ready);
-  }, [lost]);
-  const busy = mode === "three" && motion.phase !== "ready";
+  const busy = motion.phase !== "ready";
   const movingSeat = busy ? motion.actor : undefined;
   const positions = new Map<number, number[]>();
   market.positions.forEach((actual, seat) => {
     const id = seat === movingSeat ? (motion.tile ?? actual) : actual;
-    if (market.bankrupt[seat]) return;
+    if (market.bankrupt[seat] && seat !== movingSeat) return;
     const at = positions.get(id) ?? [];
     at.push(seat);
     positions.set(id, at);
@@ -182,7 +217,13 @@ export default function NightMarketScene({
       data-world-motion-id={motion.id}
       data-world-step={busy ? motion.tile : undefined}
       aria-label="세계 도시 야경 보드"
-      style={{ "--night-city-atlas": cityTilesAtlas ? `url("${cityTilesAtlas}")` : undefined } as CSSProperties}
+      style={
+        {
+          "--night-city-atlas": cityTilesAtlas
+            ? `url("${cityTilesAtlas}")`
+            : undefined,
+        } as CSSProperties
+      }
     >
       <canvas ref={canvas} className="nightWorldCanvas" aria-hidden="true" />
       <div className="nightWorldLegend" aria-hidden="true">
@@ -197,12 +238,12 @@ export default function NightMarketScene({
         <button
           type="button"
           className="nightWorldCamera nightWorldSkip"
-          onClick={() => api.current?.skipPresentation()}
+          onClick={() => playback.current!.skip()}
         >
           연출 건너뛰기
         </button>
       )}
-      {mode === "three" && fast === undefined && (
+      {fast === undefined && (
         <button
           type="button"
           className="nightWorldCamera nightWorldSpeed"
@@ -212,14 +253,75 @@ export default function NightMarketScene({
           빠른 진행
         </button>
       )}
-      {busy && motion.phase === "windup" && motion.dice && (
-        <output
-          className="nightWorldDiceResult"
-          aria-label={`주사위 ${motion.dice[0]}와 ${motion.dice[1]}, 합계 ${motion.dice[0] + motion.dice[1]}`}
+      {busy &&
+        motion.showDice &&
+        (motion.phase === "dice" || motion.phase === "windup") && (
+          <div
+            className="nightWorldRollReveal"
+            role="status"
+            aria-live="polite"
+            data-world-roll-reveal
+          >
+            <small>
+              {movingSeat === own
+                ? "내 주사위"
+                : `${players[movingSeat ?? 0]?.name ?? "플레이어"}의 주사위`}
+            </small>
+            {motion.dice ? (
+              <>
+                <div
+                  className="nightWorldRevealDice"
+                  aria-label={`주사위 ${motion.dice[0]}와 ${motion.dice[1]}`}
+                >
+                  {motion.dice.map((value, i) => (
+                    <span key={i}>
+                      {["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"][value]}
+                    </span>
+                  ))}
+                </div>
+                <strong>
+                  {motion.dice[0] + motion.dice[1]}
+                  <small>칸</small>
+                </strong>
+                <p>
+                  {market.phase === "transfer"
+                    ? "잠시 후 환승권을 선택해요"
+                    : "잠시 후 표시된 말이 이동해요"}
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="nightWorldRevealTumble" aria-hidden="true">
+                  ⚄ ⚂
+                </div>
+                <p>주사위를 굴리는 중</p>
+              </>
+            )}
+          </div>
+        )}
+      {busy && movingSeat !== undefined && (
+        <div
+          className="nightWorldTraveler"
+          role="status"
+          style={
+            {
+              "--traveler-color": marketSeatColors[movingSeat],
+            } as CSSProperties
+          }
         >
-          {motion.dice[0]} + {motion.dice[1]}{" "}
-          <b>= {motion.dice[0] + motion.dice[1]}</b>
-        </output>
+          <i />{" "}
+          <b>{movingSeat === own ? "내 말" : players[movingSeat]?.name}</b>
+          <span>
+            {motion.tile === undefined ? "" : nightSpaces[motion.tile]?.name}
+          </span>
+          <small>
+            {motion.phase === "travel"
+              ? "이동 중"
+              : motion.phase === "landing"
+                ? "도착"
+                : "출발 준비"}
+          </small>
+        </div>
       )}
       {mode === "three" && !busy && nextBuild && (
         <button
@@ -298,8 +400,15 @@ export default function NightMarketScene({
               data-market-owner={title?.owner ?? "none"}
               data-edge={edge(sp)}
               data-active={onTurn || undefined}
-              data-own-position={(own !== null && owners.includes(own)) || undefined}
-              data-city-art={!!cityTilesAtlas && !!print && (title?.level ?? 0) === 0}
+              data-own-position={
+                (own !== null && owners.includes(own)) || undefined
+              }
+              data-city-art={
+                !!cityTilesAtlas && !!print && (title?.level ?? 0) === 0
+              }
+              data-motion-actor={
+                busy && motion.tile === sp.id ? movingSeat : undefined
+              }
               data-motion-step={(busy && motion.tile === sp.id) || undefined}
               aria-label={resultTitle}
               title={resultTitle}
@@ -307,9 +416,7 @@ export default function NightMarketScene({
               onClick={() => onInspect(sp.id)}
             >
               <span className="nightWorldTileName">
-                {!isCity && (
-                  <WorldMark kind={sp.kind} />
-                )}
+                {!isCity && <WorldMark kind={sp.kind} />}
                 <span>{sp.name}</span>
                 {title && (
                   <b className="nightWorldTileOwner" aria-hidden="true">
@@ -325,7 +432,11 @@ export default function NightMarketScene({
               {mode !== "three" && owners.length > 0 && (
                 <span aria-hidden="true" className="nightWorldFallbackPawns">
                   {owners.map((o) => (
-                    <span key={o} style={{ color: marketSeatColors[o] }}>
+                    <span
+                      key={o}
+                      data-pawn-seat={o}
+                      style={{ color: marketSeatColors[o] }}
+                    >
                       {o + 1}
                     </span>
                   ))}
@@ -375,7 +486,9 @@ export default function NightMarketScene({
       </span>
       {lost && (
         <small className="nightWorld2d" role="status">
-          3D를 사용할 수 없어 평면 지도로 표시합니다.
+          {slow
+            ? "3D 응답이 느려 평면 지도로 전환했어요. 이동은 계속됩니다."
+            : "3D를 사용할 수 없어 평면 지도로 표시합니다."}
         </small>
       )}
     </div>

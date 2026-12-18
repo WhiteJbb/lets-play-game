@@ -85,9 +85,11 @@ function DetailSheet({
   children,
   close,
   city = false,
+  required = false,
 }: {
   title: string;
   city?: boolean;
+  required?: boolean;
   children: ReactNode;
   close: () => void;
 }) {
@@ -113,10 +115,10 @@ function DetailSheet({
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (!required) close();
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (!required && e.target === e.currentTarget) close();
       }}
     >
       <div className="nightSheetCard">
@@ -128,15 +130,17 @@ function DetailSheet({
           >
             {title}
           </h2>
-          <button
-            type="button"
-            className="nightClose"
-            onClick={close}
-            aria-label="닫기"
-            data-night-autofocus={city ? undefined : true}
-          >
-            <X size={21} />
-          </button>
+          {!required && (
+            <button
+              type="button"
+              className="nightClose"
+              onClick={close}
+              aria-label="닫기"
+              data-night-autofocus={city ? undefined : true}
+            >
+              <X size={21} />
+            </button>
+          )}
         </header>
         {children}
       </div>
@@ -664,6 +668,7 @@ function CommandDock({
     return (
       !selector.some((prefix) => key.startsWith(prefix + ":")) &&
       !(rollCentered && key === "roll") &&
+      !key.startsWith("marketAdjust:") &&
       !(deedCentered && /^(marketBuy|marketBuild|marketSkip)$/.test(key))
     );
   });
@@ -711,7 +716,8 @@ function CommandDock({
   // for destination context, while observers and motion keep their status.
   const centeredReady = rollCentered && !presenting && !auction && !t.result;
   let heading = centeredReady
-    ? (nightSpaces[view.positions[s.me]]?.name ?? "현재 도시") + "에서 다음 도시로"
+    ? (nightSpaces[view.positions[s.me]]?.name ?? "현재 도시") +
+      "에서 다음 도시로"
     : prompt.title;
   if (presenting && !auction)
     heading =
@@ -1330,17 +1336,14 @@ export default function NightMarketSession({
   const [stageMotion, setStageMotion] = useState<WorldPresentation>({
     phase: "ready",
   });
-  const [bypassMotion, setBypassMotion] = useState<number | string>();
   const activeCue =
     view.phase === "transfer" && view.dice
       ? `transfer:${view.round}:${t.turn}`
       : view.movement?.id;
-  const validCue = activeCue !== undefined && !s.silent && !t.result;
+  const validCue = activeCue !== undefined && !s.silent;
   const motionReady = stageMotion.id === activeCue;
   const presenting =
-    validCue &&
-    bypassMotion !== activeCue &&
-    (!motionReady || stageMotion.phase !== "ready");
+    validCue && (!motionReady || stageMotion.phase !== "ready");
   const presentation: WorldPresentation = motionReady
     ? stageMotion
     : { phase: "ready" };
@@ -1367,6 +1370,10 @@ export default function NightMarketSession({
     const handle = window.setTimeout(() => setPauseDeal(dealId), 770);
     return () => window.clearTimeout(handle);
   }, [dealId, delayActions, pauseForArrival]);
+  useLayoutEffect(() => {
+    setSheet(undefined);
+    setReadCity(undefined);
+  }, [activeCue]);
   const actionableDeal = Boolean(dealId && !delayActions);
   const showDeal = Boolean(
     actionableDeal &&
@@ -1394,13 +1401,6 @@ export default function NightMarketSession({
       }));
     }
   }, [activeCue, liveBalance, presenting, s.silent]);
-  useEffect(() => {
-    if (!validCue) return;
-    // Optional local presentation cannot block an authoritative move if the
-    // canvas cannot report a final frame (suspended tab, lost context, etc.).
-    const id = window.setTimeout(() => setBypassMotion(activeCue), 4200);
-    return () => window.clearTimeout(id);
-  }, [activeCue, validCue]);
   useLayoutEffect(() => {
     const panel = stage.current;
     if (!panel) return;
@@ -1493,8 +1493,19 @@ export default function NightMarketSession({
       focus?.focus({ preventScroll: true });
     });
   }
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!locked) submitted.current = false;
+  }, [locked, s.rev]);
   function send(key: string) {
-    if (locked || delayActions || !t.moves.some((m) => m.key === key)) return;
+    if (
+      submitted.current ||
+      locked ||
+      delayActions ||
+      !t.moves.some((m) => m.key === key)
+    )
+      return;
+    submitted.current = true;
     move(key);
   }
   const owned = view.titles.filter((tile) => tile?.owner === s.me).length;
@@ -1522,6 +1533,12 @@ export default function NightMarketSession({
             onPresentation={setStageMotion}
             silent={!!s.silent}
           />
+          {!presenting && view.phase === "transfer" && t.turn !== s.me && (
+            <div className="nightTransferWaiting" role="status">
+              <Ticket size={22} /> {party(s, t.turn)} 님이 환승권을 선택하고
+              있어요.
+            </div>
+          )}
           {!showDeal && (roll || actionableDeal) && (
             <div className="nightCenterControls" aria-label="내 차례 행동">
               {roll ? (
@@ -1694,14 +1711,78 @@ export default function NightMarketSession({
         stage={stage}
         presenting={presenting}
       />
-      {sheet === "wallet" && (
+      {!presenting && sheet === "wallet" && (
         <WalletSheet s={s} view={view} close={close} openCity={openCity} />
       )}
-      {sheet === "deeds" && (
+      {!presenting && sheet === "deeds" && (
         <DetailSheet title="내 도시 증서" close={close}>
           <TitleList s={s} view={view} openCity={openCity} />
         </DetailSheet>
       )}
+      {!presenting &&
+        !t.result &&
+        view.phase === "transfer" &&
+        t.turn === s.me &&
+        view.dice && (
+          <DetailSheet
+            title="환승권을 사용할까요?"
+            close={() => {}}
+            required
+            city
+          >
+            <div className="nightTransferChoice" data-world-transfer-dialog>
+              <div className="nightTransferSummary">
+                <Ticket size={38} aria-hidden="true" />
+                <div>
+                  <small>
+                    주사위 {view.dice[0]} + {view.dice[1]}
+                  </small>
+                  <strong>기본 {view.dice[0] + view.dice[1]}칸 이동</strong>
+                </div>
+              </div>
+              <p>
+                환승권 한 장으로 이동을 한 칸 줄이거나 늘릴 수 있어요.
+                <br />
+                아래에서 선택하면 표시된 말이 출발해요.
+              </p>
+              <div className="nightTransferOptions">
+                {[0, -1, 1].map((delta) => {
+                  const action = t.moves.find(
+                    (m) => keyOf(m) === `marketAdjust:${delta}`,
+                  );
+                  if (!action) return null;
+                  const steps = view.dice![0] + view.dice![1] + delta;
+                  let target = view.positions[t.turn];
+                  for (let n = 0; n < steps; n++)
+                    target = nightSpaces[target].next;
+                  return (
+                    <button
+                      key={delta}
+                      type="button"
+                      data-market-choice={`marketAdjust:${delta}`}
+                      disabled={locked}
+                      onClick={() => send(action.key)}
+                    >
+                      <small>
+                        {delta === 0 ? "환승권 보관" : "환승권 1장 사용"}
+                      </small>
+                      <strong>
+                        {delta === 0
+                          ? "그대로 이동"
+                          : delta < 0
+                            ? "−1칸 이동"
+                            : "+1칸 이동"}
+                      </strong>
+                      <span>
+                        {steps}칸 · {nightSpaces[target].name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </DetailSheet>
+        )}
       {showDeal && deal && (
         <DetailSheet
           key={deal.id}
@@ -1723,7 +1804,7 @@ export default function NightMarketSession({
           />
         </DetailSheet>
       )}
-      {detail?.kind === "city" && (
+      {!presenting && detail?.kind === "city" && (
         <DetailSheet
           key={detail.id}
           city

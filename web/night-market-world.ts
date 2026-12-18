@@ -9,14 +9,7 @@ import {
   marketMaterials,
   marketSeatColors,
 } from "./night-market-models.ts";
-import {
-  worldFrame,
-  advanceWorldClock,
-  worldPlan,
-  worldReadyFor,
-  type WorldPlan,
-  type WorldPresentation,
-} from "./night-market-timing.ts";
+import { worldFrame, type WorldPlan } from "./night-market-timing.ts";
 import { cityPrintCell, cityTilesAtlas } from "./night-city-art.ts";
 import worldLand from "./media/market/ne-110m-land.json";
 
@@ -117,7 +110,6 @@ const rand = (seed: number) => {
 export function newNightWorld(
   canvas: HTMLCanvasElement,
   onResize: (x: WorldLayout) => void,
-  onPresentation: (value: WorldPresentation) => void = () => {},
 ) {
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -196,19 +188,10 @@ export function newNightWorld(
     lastPaint = 0,
     raf = 0;
   let plan: WorldPlan | undefined;
-  let presentationKey = "";
-  let lastFrameAt = 0;
   let presentationElapsed = 0;
   let ready = false,
     sourcesOff = false,
     lost = false;
-  function present(value: WorldPresentation) {
-    const key = JSON.stringify(value);
-    if (key !== presentationKey) {
-      presentationKey = key;
-      onPresentation(value);
-    }
-  }
   let pipes: Pipe[] = [];
   let routeHash = "";
   let push: { start: number; length: number; target: T.Vector3 } | null = null;
@@ -557,15 +540,24 @@ export function newNightWorld(
     cityTexture = new T.TextureLoader().load(cityTilesAtlas, () => {
       if (sourcesOff) return;
       dirty = true;
-      canvas.dataset.cityPrints = String(tiles.filter((tile) => !!tile.print).length);
+      canvas.dataset.cityPrints = String(
+        tiles.filter((tile) => !!tile.print).length,
+      );
     });
     cityTexture.colorSpace = T.SRGBColorSpace;
-    cityTexture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    cityTexture.anisotropy = Math.min(
+      4,
+      renderer.capabilities.getMaxAnisotropy(),
+    );
   }
-  const printMaterial = (ink: string) => new T.MeshBasicMaterial({
-    color: ink, map: cityTexture, toneMapped: false,
-  });
-  const freePrint = printMaterial("#c1cfe1"), ownedPrint = printMaterial("#fff1da");
+  const printMaterial = (ink: string) =>
+    new T.MeshBasicMaterial({
+      color: ink,
+      map: cityTexture,
+      toneMapped: false,
+    });
+  const freePrint = printMaterial("#c1cfe1"),
+    ownedPrint = printMaterial("#fff1da");
   for (const sp of nightSpaces) {
     const spot = tileAt(sp),
       obj = new T.Group();
@@ -602,8 +594,11 @@ export function newNightWorld(
       const uv = paper.attributes.uv;
       const pad = 0.009; // Trim just the cell edge; native atlas rows start at the top.
       for (let i = 0; i < uv.count; i++) {
-        uv.setXY(i, (cell.col + pad + uv.getX(i) * (1 - 2 * pad)) / 5,
-          (3 - cell.row + pad + uv.getY(i) * (1 - 2 * pad)) / 4);
+        uv.setXY(
+          i,
+          (cell.col + pad + uv.getX(i) * (1 - 2 * pad)) / 5,
+          (3 - cell.row + pad + uv.getY(i) * (1 - 2 * pad)) / 4,
+        );
       }
       print = new T.Mesh(paper, freePrint);
       print.position.set(0, printY, -0.102);
@@ -1031,28 +1026,9 @@ export function newNightWorld(
     raf = requestAnimationFrame(frame);
     if (!data || document.hidden || width === 0 || height === 0) return;
     const wallReduced = motionQuery.matches || data.fast;
-    if (plan) {
-      const next = wallReduced
-        ? null
-        : advanceWorldClock(plan, presentationElapsed, lastFrameAt, t);
-      if (next === null) {
-        plan = undefined;
-        dirty = true;
-      } else presentationElapsed = next;
-    }
-    lastFrameAt = t;
     const animated = plan && worldFrame(plan, plan.start + presentationElapsed);
     const moving = animated?.state.phase === "travel";
     const spinning = animated?.state.phase === "dice";
-    if (animated?.state.phase === "ready") {
-      present(animated.state);
-      plan = undefined;
-      dirty = true;
-    } else if (animated) {
-      present(animated.state);
-    } else if (!presentationKey.includes('"ready"')) {
-      if (data) present(worldReadyFor(data.market, data.active));
-    }
     const inPresentation = !!plan;
     const curveFlying = !inPresentation && pipes.length > 0 && !wallReduced;
     const anims = tiles.some((x) => x.tween);
@@ -1085,11 +1061,12 @@ export function newNightWorld(
     const { market } = data;
     for (const [i, pawn] of pawns.entries()) {
       const id = market.positions[i];
-      pawn.visible = id !== undefined && !market.bankrupt[i];
+      pawn.visible =
+        id !== undefined && (!market.bankrupt[i] || plan?.actor === i);
       if (!pawn.visible) continue;
       let pos = tileAt(nightSpaces[id]);
       let jump = 0;
-      if (plan && animated && i === plan.actor && plan.path.length > 1) {
+      if (plan && animated && i === plan.actor && plan.path.length > 0) {
         if (plan.kind === "flight") {
           if (moving) pawn.visible = false;
         } else if (moving) {
@@ -1256,34 +1233,10 @@ export function newNightWorld(
     dirty = true;
     const animateChanges =
       ready &&
-      !!canvas.dataset.nightRenderReady &&
       !document.hidden &&
       !motionQuery.matches &&
       !state.silent &&
       !state.fast;
-    if (!animateChanges) {
-      plan = undefined;
-      push = null;
-      if (data) present(worldReadyFor(data.market, data.active));
-    } else if (before) {
-      const next = worldPlan(
-        { ...before.market, active: before.active },
-        { ...state.market, active: state.active },
-        now(),
-      );
-      if (next) {
-        plan = next;
-        presentationElapsed = 0;
-        present(worldFrame(next, next.start).state);
-      } else if (
-        before.market.phase !== state.market.phase ||
-        before.market.history.at(-1)?.id !== state.market.history.at(-1)?.id ||
-        before.active !== state.active
-      ) {
-        plan = undefined;
-        if (data) present(worldReadyFor(data.market, data.active));
-      }
-    }
     if (changedCamera) {
       push = null;
       zen.zoom = 1;
@@ -1405,7 +1358,6 @@ export function newNightWorld(
     plan = undefined;
     push = null;
     dirty = true;
-    if (data) present(worldReadyFor(data.market, data.active));
   };
   const repaint = () => {
     if (document.hidden || motionQuery.matches) skipPresentation();
@@ -1424,7 +1376,11 @@ export function newNightWorld(
   raf = requestAnimationFrame(frame);
   return {
     set,
-    skipPresentation,
+    setPlayback: (next: WorldPlan | undefined, elapsed: number) => {
+      plan = next;
+      presentationElapsed = elapsed;
+      dirty = true;
+    },
     dispose: () => {
       if (sourcesOff) return;
       sourcesOff = true;

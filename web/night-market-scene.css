@@ -400,3 +400,35 @@
   .nightWorld[data-market-3d="three"][data-market-camera="side"] .nightWorldTile:focus-visible > * { opacity: 1; }
   .nightWorldTile:focus-visible { outline-color: Highlight; }
 }
+
+/* A short, legible result card leaves the perimeter/pawn track unobscured. */
+.nightWorldRollReveal {
+  position: absolute; z-index: 8; left: 50%; top: 45%; transform: translate(-50%, -50%);
+  width: min(320px, 47%); box-sizing: border-box; padding: 18px 22px;
+  text-align: center; background: #f0eadc; color: #193b32;
+  border: 1px solid #ac9874; border-radius: 5px;
+  box-shadow: 0 12px 36px #0008, inset 0 0 0 4px #ddd3bf;
+  pointer-events: none;
+}
+.nightWorldRollReveal > small { font-size: 13px; font-weight: 750; }
+.nightWorldRevealDice, .nightWorldRevealTumble { font-family: sans-serif; font-size: clamp(46px, 6cqw, 66px); line-height: 1.15; display: flex; justify-content: center; gap: 14px; }
+.nightWorldRevealTumble { animation: world-dice-shake .18s ease-in-out infinite alternate; }
+.nightWorldRollReveal > strong { display: block; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.nightWorldRollReveal strong small { font-size: 17px; margin-left: 5px; }
+.nightWorldRollReveal p { font-size: 12px; line-height: 1.35; margin: 10px 0 0; }
+.nightWorldTraveler {
+  position: absolute; z-index: 7; left: 50%; top: 75%; transform: translate(-50%, -50%);
+  display: flex; align-items: center; gap: 7px; padding: 8px 13px;
+  border-radius: 4px; background: #101d2cf2; color: #f5f2e8; border: 1px solid var(--traveler-color);
+  font-size: 12px; white-space: nowrap; pointer-events: none;
+}
+.nightWorldTraveler i { width: 11px; height: 11px; border-radius: 50%; background: var(--traveler-color); border: 1px solid #fff8; }
+.nightWorldTraveler small { color: #d3c4a3; }
+.nightWorldTile[data-motion-step="true"]::before {
+  content: "▼"; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  color: #fff2bc; font-size: clamp(18px, 2.6cqw, 28px); line-height: 1; text-shadow: 0 2px 3px #000;
+}
+.nightWorld:not([data-market-3d="three"]) .nightWorldFallbackPawns span { width: 18px; height: 18px; line-height: 16px; font-size: 12px; font-weight: 850; background: #071323; border-width: 2px; }
+@keyframes world-dice-shake { from { transform: rotate(-9deg) translateY(-3px); } to { transform: rotate(9deg) translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { .nightWorldRevealTumble { animation: none; } }
+@media (max-height: 750px) { .nightWorldRollReveal { padding: 12px 18px; } .nightWorldRevealDice, .nightWorldRevealTumble { font-size: 44px; } .nightWorldRollReveal > strong { font-size: 30px; } }

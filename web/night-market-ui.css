@@ -1455,3 +1455,19 @@ dialog.nightCitySheet.shellSheet {
 .nightLookAtPreview { margin-inline-end: auto; }
 .nightCenterRoll > svg { flex: none; }
 .nightAirportReceipt small { font-weight: 750; }
+
+.nightTransferChoice { padding: 8px 4px 4px; }
+.nightTransferSummary { display: flex; justify-content: center; align-items: center; gap: 18px; color: #e8d4a4; padding: 12px; }
+.nightTransferSummary div { display: grid; gap: 5px; }
+.nightTransferSummary small { font-size: 14px; color: #c7cdc5; }
+.nightTransferSummary strong { font-size: 26px; }
+.nightTransferChoice > p { text-align: center; line-height: 1.7; color: #e0e5dc; font-size: 14px; margin: 10px 0 22px; }
+.nightTransferOptions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nightTransferOptions button { display: grid; gap: 9px; background: #193d34; color: #f4ecda; border: 1px solid #788b74; border-radius: 5px; padding: 19px 12px; text-align: center; }
+.nightTransferOptions button:first-child { background: #ece5d4; color: #19372f; border-color: #c2ab78; }
+.nightTransferOptions button:hover { outline: 2px solid #d9bd80; outline-offset: 2px; }
+.nightTransferOptions button small { font-size: 12px; opacity: .8; }
+.nightTransferOptions button strong { font-size: 19px; }
+.nightTransferOptions button span { font-size: 13px; }
+.nightTransferWaiting { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); padding: 14px 20px; display: flex; gap: 9px; align-items: center; color: #f1e7cb; background: #172d29f5; border: 1px solid #a2916f; border-radius: 5px; font-size: 14px; width: max-content; max-width: 65%; }
+@media (max-width: 540px) { .nightTransferOptions { grid-template-columns: 1fr; } .nightTransferOptions button { padding: 12px; gap: 5px; } }

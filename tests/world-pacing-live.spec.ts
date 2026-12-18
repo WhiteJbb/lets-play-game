@@ -153,14 +153,16 @@ test("World Trip no-WebGL live rolls and reconnect never hold authoritative acti
       String(snapshot!.table!.nightMarket!.movement!.id),
       { timeout: 10000 },
     );
-    await expect(world).toHaveAttribute("data-world-motion", "ready");
+    await expect(world).toHaveAttribute("data-world-motion", "ready", {
+      timeout: 20000,
+    });
     await expect(world.locator(".nightWorldDiceResult")).toHaveCount(0);
     await expect(
       world.locator('[data-market-world-tile="13"] .nightWorldFallbackPawns'),
     ).toContainText("1");
     await page.setViewportSize({ width: 1280, height: 720 });
     await page
-      .locator('.nightCommands [data-market-choice="marketSkip"]')
+      .locator('dialog [data-market-choice="marketSkip"]')
       .click();
     await expect
       .poll(() => snapshot?.table?.moves.some((m) => m.key.startsWith("roll@")))
@@ -176,14 +178,18 @@ test("World Trip no-WebGL live rolls and reconnect never hold authoritative acti
       ).error,
     ).toBeUndefined();
     await expect.poll(() => snapshot?.table?.nightMarket?.positions[1]).toBe(2);
-    await expect(world).toHaveAttribute("data-world-motion", "ready");
+    await expect(world).toHaveAttribute("data-world-motion", "ready", {
+      timeout: 20000,
+    });
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await expect(world).toHaveAttribute("data-market-3d", "fallback", {
       timeout: 45000,
     });
-    await expect(world).toHaveAttribute("data-world-motion", "ready");
+    await expect(world).toHaveAttribute("data-world-motion", "ready", {
+      timeout: 20000,
+    });
     expect(
       await page.evaluate(
         () => (window as typeof window & { beats: string[] }).beats,

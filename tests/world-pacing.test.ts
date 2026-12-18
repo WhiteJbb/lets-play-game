@@ -31,6 +31,7 @@ test("authoritative roll stays at its origin through exact dice result before st
     actor: 0,
     tile: route.from,
     dice: undefined,
+    showDice: true,
   });
   t += worldPacing.tumble;
   assert.deepEqual(worldFrame(plan, t).state.dice, [1, 3]);
@@ -81,7 +82,11 @@ test("voucher roll presents once; adjusted route does not spin the same authoriz
   )!;
   assert.equal(adjusted.path.length, 6);
   assert.equal(adjusted.tumble, 0);
-  assert.equal(worldFrame(adjusted, 1000).state.phase, "travel");
+  assert.equal(worldFrame(adjusted, 1000).state.phase, "windup");
+  assert.equal(
+    worldFrame(adjusted, 1000 + adjusted.hold).state.phase,
+    "travel",
+  );
 });
 
 test("slow drawing preserves the next beat instead of queueing a replay after a stall", () => {
@@ -92,6 +97,12 @@ test("slow drawing preserves the next beat instead of queueing a replay after a 
   const plan = worldPlan(before, read(), 500)!;
   const elapsed = advanceWorldClock(plan, 1100, 1000, 1470);
   assert.equal(elapsed, 1100 + worldPacing.renderCap);
-  assert.equal(advanceWorldClock(plan, 1100, 1470, 3100), null);
-  assert.equal(advanceWorldClock(plan, 1000, 4500, 4700), null);
+  assert.equal(
+    advanceWorldClock(plan, 1100, 1470, 3100),
+    1100 + worldPacing.renderCap,
+  );
+  assert.equal(
+    advanceWorldClock(plan, 1000, 4500, 4700),
+    1000 + worldPacing.renderCap,
+  );
 });
