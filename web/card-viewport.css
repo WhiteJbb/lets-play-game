@@ -1,0 +1,206 @@
+/* Keep the physical card court, but budget its height for desktop windows.
+   Never scale the surrounding text with the cards. */
+@media (min-width: 1024px) and (max-height: 950px) {
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .hand[data-dense="true"]
+    .cards {
+    --hand-width: 60px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: safe center;
+    scrollbar-width: thin;
+    padding-inline: 5px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .hand[data-dense="true"]
+    .paper {
+    flex-shrink: 0;
+    margin: 0;
+    rotate: none;
+    translate: none;
+  }
+  /* A compass plus thirteen cards exceeds a laptop's height. Keep the four
+     named trick slots together in the same row, as in short fullscreen. */
+  .roomStage:not(.immersive)
+    .play[data-game="hearts"]
+    .cardCourt
+    .heartScene
+    .trickWells {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 5px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="hearts"]
+    .cardCourt
+    .heartScene
+    .trickWell[data-slot] {
+    grid-area: auto;
+    align-self: start;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="hearts"]
+    .cardCourt
+    .heartScene
+    .wellCard {
+    width: min(100%, 75px);
+  }
+}
+@media (min-width: 1024px) and (max-height: 790px) {
+  .roomStage:not(.immersive) .play[data-card-table] > .felt {
+    padding: 12px 22px;
+    gap: 5px;
+  }
+  .roomStage:not(.immersive) .play[data-card-table] .felt .cardCourt {
+    padding-block: 96px 8px;
+    gap: 4px;
+  }
+  .roomStage:not(.immersive) .play[data-card-table] .cardCourt > .tableBody {
+    min-height: 144px;
+  }
+  .roomStage:not(.immersive) .play[data-card-table] .cardCourt .hand .cards {
+    --hand-width: 82px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .hand[data-dense="true"]
+    .cards {
+    --hand-width: 54px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .shedScene
+    :is(.stackedDeck, .discardPad) {
+    width: 82px;
+    min-width: 0;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .shedScene
+    .stationsPocket
+    .card {
+    width: 70px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .sevenScene
+    .lanes
+    > div
+    > :is(b, span) {
+    min-height: 0;
+    height: 37px;
+    aspect-ratio: auto;
+  }
+  .roomStage:not(.immersive)
+    .play[data-card-table]
+    .cardCourt
+    .sevenScene
+    .lanes
+    .laid
+    :is(.motionCard, .motionCardPlane, .motionCardFace, .card) {
+    max-width: 26px;
+  }
+  .roomStage:not(.immersive) .play[data-card-table] .felt > .dock {
+    padding-block: 3px 2px;
+  }
+}
+
+/* A three-player Old Maid deal starts with 17–18 cards, unlike the nine-card
+   six-player fixture. Give that rack its own horizontal travel, not new rows
+   that hide the pairing tray and turn controls below the viewport. */
+@media (min-width: 1024px) {
+  .roomStage
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    .maidOwnHand
+    .maidOwnCards:has(> :nth-child(14)) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    justify-content: safe center;
+    scrollbar-width: thin;
+    padding-block: 14px 4px;
+  }
+}
+
+/* The fullscreen side seats grow independently of the card court's inset.
+   Reserve their entire width before stretching the 52-slot Sevens board. */
+@media (min-width: 1024px) and (min-height: 620px) {
+  .roomStage.immersive .play[data-game="sevens"] .felt .cardCourt .sevenScene {
+    width: min(calc(100% - 12dvw), 1700px);
+  }
+}
+
+/* Seventh street exposes seven cards. The old wrapping rule made narrow
+   opponents four cards tall and spilled them into the action strip. */
+@media (min-width: 1024px) {
+  .roomStage
+    .play[data-game="stud"][data-card-table]
+    .cardCourt
+    .tableSeat
+    .publicHand {
+    --stud-opponent-card: clamp(30px, 3.1dvw, 42px);
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0;
+  }
+  .roomStage
+    .play[data-game="stud"][data-card-table]
+    .cardCourt
+    .tableSeat
+    .publicHand
+    .card {
+    width: var(--stud-opponent-card);
+  }
+  .roomStage
+    .play[data-game="stud"][data-card-table]
+    .cardCourt
+    .tableSeat
+    .publicHand
+    > span
+    + span {
+    margin-inline-start: calc(var(--stud-opponent-card) * -0.66);
+  }
+  .roomStage.immersive
+    .play[data-game="stud"][data-card-table]
+    .cardCourt
+    .tableSeat
+    .publicHand {
+    --stud-opponent-card: clamp(45px, 6.1dvh, 69px);
+  }
+}
+@media (min-width: 1024px) and (max-height: 790px) {
+  .roomStage:not(.immersive) .play[data-game="stud"] .felt .cardCourt {
+    padding-block-start: 116px;
+  }
+  .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt > .tableBody,
+  .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt .studScene {
+    min-height: 112px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="stud"]
+    .cardCourt
+    .studScene
+    .studClay {
+    width: 130px;
+  }
+  .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt .hand .cards {
+    --hand-width: 76px;
+  }
+}
+@media (min-width: 1024px) {
+  .roomStage:not(.immersive)
+    .play[data-game="sevens"]
+    .felt
+    .cardCourt
+    .sevenScene {
+    width: calc(100% - 40px);
+  }
+}

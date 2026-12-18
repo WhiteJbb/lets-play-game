@@ -41,6 +41,7 @@ import "./stage-assets.css";
 import "./fullscreen-fit.css";
 import "./play-seat-standard.css";
 import "./player-edition.css";
+import "./card-viewport.css";
 type Send = (m: Request) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
 type OpenRankAccount = (anchor: HTMLButtonElement, tab?: "awards") => void;
