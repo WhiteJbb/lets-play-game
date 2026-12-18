@@ -799,3 +799,14 @@
   > .tableBody {
   min-height: 0;
 }
+
+.maidTrayStatus {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #ede2be;
+}
+.maidTrayStatus[data-pair-feedback="true"] {
+  color: #f4dba1;
+}

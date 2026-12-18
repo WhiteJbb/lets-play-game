@@ -8,6 +8,7 @@ import {
 import { cardName, type Table } from "../shared/games.ts";
 import type { ActiveCue } from "./cues.ts";
 import { Card } from "./cards-art.tsx";
+import { maidPairPlacement } from "./maid-pair-input.ts";
 import { MotionCard } from "./table-motion.tsx";
 import "./maid-hand.css";
 
@@ -36,7 +37,14 @@ export function MaidOwnHand({
   move: (key: string) => void;
   cue?: ActiveCue;
 }) {
-  const [staged, stage] = useState<number[]>([]);
+  const [staged, setStaged] = useState<number[]>([]);
+  const staging = useRef<number[]>([]);
+  const stage = (cards: number[]) => {
+    staging.current = cards;
+    setStaged(cards);
+  };
+  const [feedback, setFeedback] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const preparing = maid?.phase === "prepare";
   const pairing = preparing || (maid?.phase === "discard" && !!maid.pairKey);
   const [trayOver, setTrayOver] = useState(false);
@@ -48,7 +56,9 @@ export function MaidOwnHand({
   const pending = useRef<
     { card: number; key: string; ordinal: number } | undefined
   >(undefined);
-  const discarded = useRef<number[] | undefined>(undefined);
+  const discarded = useRef<
+    { cards: number[]; key: string; sawLock: boolean } | undefined
+  >(undefined);
   const focus = useRef(new Map<number, HTMLButtonElement>());
   const ready = Boolean(arrangeKey) && hand.length > 1 && !offered;
   const selectedAt = selected === undefined ? -1 : hand.indexOf(selected);
@@ -59,24 +69,41 @@ export function MaidOwnHand({
   };
 
   function discard(cards: number[]) {
-    if (!maid?.pairKey || cards.length !== 2 || locked) return;
+    if (!maid?.pairKey || cards.length !== 2 || locked || discarded.current)
+      return;
     const slots = cards.map((c) => hand.indexOf(c)).sort((a, b) => a - b);
     if (slots[0] < 0 || slots[0] === slots[1]) return;
-    discarded.current = cards;
+    // Set the synchronous guard before emitting. Two click/drop events in the
+    // same render cannot submit the same pair twice while the ack is pending.
+    discarded.current = { cards, key: maid.pairKey, sawLock: false };
+    setSubmitting(true);
+    stage(cards);
+    setFeedback("");
     move(maid.pairKey + ":" + slots.join(","));
   }
-  function stageCard(card: number) {
-    if (locked) return;
-    stage(
-      stagedCards.includes(card)
-        ? stagedCards.filter((c) => c !== card)
-        : [...stagedCards.slice(-1), card],
-    );
+  function stageCard(card: number, toggle = false) {
+    if (locked || discarded.current || !pairing) return;
+    const placement = maidPairPlacement(hand, staging.current[0], card, toggle);
+    if (placement.kind === "ignore") return;
+    if (placement.kind === "reject") {
+      setFeedback("같은 숫자·글자만 올려 주세요.");
+      announce("다른 카드는 넣을 수 없어요. 먼저 올린 카드는 그대로 있어요.");
+      return;
+    }
+    setFeedback("");
+    if (placement.kind === "pair") discard(placement.cards);
+    else stage(placement.cards);
+  }
+  function clearStaging() {
+    if (locked || discarded.current) return;
+    stage([]);
+    setFeedback("");
   }
   function place(from: number, to: number) {
     if (
       !ready ||
       locked ||
+      discarded.current ||
       !arrangeKey ||
       from === to ||
       from < 0 ||
@@ -95,20 +122,32 @@ export function MaidOwnHand({
   // Keying each face by our own card keeps it stable as the snapshot reorders.
   // On ack, recover focus on that same card and only announce a confirmed move.
   useLayoutEffect(() => {
-    if (
-      discarded.current &&
-      discarded.current.every((c) => !hand.includes(c))
-    ) {
-      discarded.current = undefined;
-      stage([]);
-      const next = maid?.pairs[0]?.slots[0] ?? 0;
-      focus.current.get(hand[next])?.focus({ preventScroll: true });
-      announce(
-        "한 쌍을 버렸어요." +
-          (ownReady || maid?.phase === "draw"
-            ? " 내 패 정리 완료."
-            : " 다음 짝을 골라 주세요."),
-      );
+    const submission = discarded.current;
+    if (submission) {
+      if (locked) submission.sawLock = true;
+      if (submission.cards.every((c) => !hand.includes(c))) {
+        discarded.current = undefined;
+        setSubmitting(false);
+        stage([]);
+        const next = maid?.pairs[0]?.slots[0] ?? 0;
+        focus.current.get(hand[next])?.focus({ preventScroll: true });
+        announce(
+          "한 쌍을 버렸어요." +
+            (ownReady || maid?.phase === "draw"
+              ? " 내 패 정리 완료."
+              : " 다음 짝을 골라 주세요."),
+        );
+      } else if (
+        submission.key !== maid?.pairKey ||
+        (submission.sawLock && !locked)
+      ) {
+        // A changed hand offer or a rejected/reconnected request must not
+        // strand the tray. Retain the first surviving face for another attempt.
+        discarded.current = undefined;
+        setSubmitting(false);
+        stage(submission.cards.filter((c) => hand.includes(c)).slice(0, 1));
+        setFeedback("패를 확인하고 짝을 다시 올려 주세요.");
+      }
     }
     if (!pairing && staged.length) stage([]);
     const change = pending.current;
@@ -125,7 +164,7 @@ export function MaidOwnHand({
       }
     }
     if (drag.current && drag.current.key !== arrangeKey) clearDrag();
-  }, [arrangeKey, hand, locked, pairing, ownReady]);
+  }, [arrangeKey, hand, locked, pairing, ownReady, maid?.pairKey]);
 
   return (
     <section
@@ -141,11 +180,12 @@ export function MaidOwnHand({
         <button
           type="button"
           className="maidShuffle"
-          disabled={!maid?.shuffleKey || locked}
+          disabled={!maid?.shuffleKey || locked || submitting}
           onClick={() => {
-            if (maid?.shuffleKey) {
+            if (maid?.shuffleKey && !discarded.current) {
               move(maid.shuffleKey);
               stage([]);
+              setFeedback("");
               select(undefined);
             }
           }}
@@ -172,10 +212,16 @@ export function MaidOwnHand({
         <div
           className="maidPairTray"
           data-pair-tray="true"
+          data-pair-submitting={submitting || undefined}
+          aria-busy={submitting}
           data-tray-over={trayOver || undefined}
           aria-label="짝 버리기 트레이"
           onDragOver={(event) => {
-            if (drag.current?.key === arrangeKey && !locked) {
+            if (
+              drag.current?.key === arrangeKey &&
+              !locked &&
+              !discarded.current
+            ) {
               event.preventDefault();
               event.dataTransfer.dropEffect = "move";
               setTrayOver(true);
@@ -189,7 +235,13 @@ export function MaidOwnHand({
           }}
           onDrop={(event) => {
             const source = drag.current;
-            if (!source || source.key !== arrangeKey || locked) return;
+            if (
+              !source ||
+              source.key !== arrangeKey ||
+              locked ||
+              discarded.current
+            )
+              return;
             event.preventDefault();
             clearDrag();
             setTrayOver(false);
@@ -203,7 +255,7 @@ export function MaidOwnHand({
             <small>
               {preparing && ownReady
                 ? "다른 사람을 기다려요"
-                : "끌어 놓거나 클릭해 두 장을 골라요"}
+                : "짝을 올리면 바로 함께 버려져요"}
             </small>
           </div>
           <div
@@ -216,13 +268,13 @@ export function MaidOwnHand({
                 type="button"
                 key={i}
                 className="maidStagedCard"
-                disabled={stagedCards[i] === undefined || locked}
+                disabled={stagedCards[i] === undefined || locked || submitting}
                 aria-label={
                   stagedCards[i] === undefined
                     ? `${i + 1}번째 빈 자리`
                     : `${cardName(stagedCards[i])} 빼기`
                 }
-                onClick={() => stage(stagedCards.filter((_, j) => j !== i))}
+                onClick={clearStaging}
               >
                 {stagedCards[i] === undefined ? (
                   <span aria-hidden="true">+</span>
@@ -236,19 +288,26 @@ export function MaidOwnHand({
             ))}
           </div>
           <div className="maidTrayActions">
-            <button
-              type="button"
-              disabled={stagedCards.length !== 2 || !maid?.pairKey || locked}
-              onClick={() => discard(stagedCards)}
+            <span
+              className="maidTrayStatus"
+              role="status"
+              aria-live="polite"
+              data-pair-feedback={!!feedback}
             >
-              한 쌍 버리기
-            </button>
-            <small>{stagedCards.length}/2장 선택 · 누르면 빼기</small>
+              {feedback ||
+                (submitting
+                  ? "짝을 버리는 중…"
+                  : stagedCards.length
+                    ? "같은 숫자·글자 한 장을 더 올려요"
+                    : "짝이 맞으면 바로 버려져요")}
+            </span>
+            <small>{stagedCards.length}/2장 · 올려둔 카드를 누르면 빼기</small>
             {stagedCards.length > 0 && (
               <button
                 className="maidClearTray"
                 type="button"
-                onClick={() => stage([])}
+                disabled={locked || submitting}
+                onClick={clearStaging}
               >
                 선택 취소
               </button>
@@ -274,8 +333,8 @@ export function MaidOwnHand({
                 else focus.current.delete(card);
               }}
               className="paper maidOwnSlot"
-              disabled={!ready || locked}
-              draggable={ready && !locked}
+              disabled={!ready || locked || submitting}
+              draggable={ready && !locked && !submitting}
               data-own-slot={i + 1}
               data-drop-over={over === i || undefined}
               data-staged={(pairing && stagedCards.includes(card)) || undefined}
@@ -305,7 +364,7 @@ export function MaidOwnHand({
               style={{ "--hand-order": i + 1 } as CSSProperties}
               onClick={() =>
                 pairing
-                  ? stageCard(card)
+                  ? stageCard(card, true)
                   : select((current) => (current === card ? undefined : card))
               }
               onKeyDown={(event) => {
@@ -331,7 +390,7 @@ export function MaidOwnHand({
                 place(i, to);
               }}
               onDragStart={(event) => {
-                if (!arrangeKey || !ready || locked) {
+                if (!arrangeKey || !ready || locked || discarded.current) {
                   event.preventDefault();
                   return;
                 }
@@ -346,6 +405,7 @@ export function MaidOwnHand({
                   !drag.current ||
                   drag.current.key !== arrangeKey ||
                   locked ||
+                  discarded.current ||
                   !ready
                 )
                   return;
@@ -356,13 +416,21 @@ export function MaidOwnHand({
               }}
               onDrop={(event) => {
                 const source = drag.current;
-                if (!source || source.key !== arrangeKey || !ready || locked)
+                if (
+                  !source ||
+                  source.key !== arrangeKey ||
+                  !ready ||
+                  locked ||
+                  discarded.current
+                )
                   return;
                 event.preventDefault();
                 clearDrag();
-                if (pairing && source.slot !== i)
-                  stage([hand[source.slot], card]);
-                else place(source.slot, i);
+                if (pairing && source.slot !== i) {
+                  const alreadyStaged = staging.current.length > 0;
+                  stageCard(hand[source.slot]);
+                  if (!alreadyStaged) stageCard(card);
+                } else place(source.slot, i);
               }}
               onDragEnd={clearDrag}
             >

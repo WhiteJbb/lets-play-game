@@ -24,9 +24,6 @@ export async function prepareOldMaid(pages: Page[], debug = false) {
         count = faces.length;
       await rack.nth(a).click();
       await rack.nth(b).click();
-      await page
-        .getByRole("button", { name: "한 쌍 버리기", exact: true })
-        .click();
       await expect(rack).toHaveCount(count - 2);
       discarded = true;
       break;
