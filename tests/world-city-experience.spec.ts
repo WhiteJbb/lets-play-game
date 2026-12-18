@@ -1,3 +1,4 @@
+import { campaignDialogMatrix } from "./campaign-dialog-layout.ts";
 import { test, expect, type Page } from "@playwright/test";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -107,7 +108,7 @@ for (const scenario of [
   "card-bankrupt",
 ] as const) {
   test(`World city experience ${scenario}`, async ({ page, browser }, info) => {
-    test.setTimeout(90000);
+    test.setTimeout(180000);
     const prior = start["world-trip"];
     let game: NightMarket;
     const rewardCase = [
@@ -176,6 +177,10 @@ for (const scenario of [
     page.on("pageerror", (e) => errors.push(e.message));
     guestPage.on("pageerror", (e) => errors.push(e.message));
     try {
+      // Keep gameplay time real by default. Only pause the short-lived receipt
+      // while collecting its six layout samples, then resume the actual flow.
+      if (rewardCase)
+        for (const p of [page, guestPage]) await p.clock.install();
       await observe(page, true);
       await observe(guestPage, true);
 
@@ -417,6 +422,12 @@ for (const scenario of [
             guestPage.locator("[data-world-takeover-dialog]"),
           ).toHaveCount(0);
           await expect(tile).toContainText("02 소유");
+          await campaignDialogMatrix(
+            page,
+            page.locator("dialog[open]"),
+            info,
+            scenario,
+          );
           await page.screenshot({ path: info.outputPath(scenario + ".png") });
           const previous = game!.wallets[1];
           if (scenario === "takeover") {
@@ -489,6 +500,13 @@ for (const scenario of [
               (d) => getComputedStyle(d, "::backdrop").backdropFilter,
             ),
           ).toBe("none");
+          for (const p of [page, guestPage])
+            await p.clock.pauseAt(await p.evaluate(() => Date.now() + 100));
+          try {
+            await campaignDialogMatrix(page, card, info, scenario, true);
+          } finally {
+            for (const p of [page, guestPage]) await p.clock.resume();
+          }
           const cb = await card.boundingBox(),
             mb = await page.locator(".nightMarketMap").boundingBox();
           expect(cb!.x).toBeGreaterThan(mb!.x + mb!.width * 0.1);

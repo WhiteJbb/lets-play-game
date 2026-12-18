@@ -156,7 +156,7 @@ dialog.nightBoardCard::backdrop {
   font-size: 10px;
 }
 .nightBoardCard .nightArrivalReward > button {
-  min-height: 35px;
+  min-height: 44px;
   background: #284e3e;
   border-color: #284e3e;
   color: #fff5dd;
@@ -198,4 +198,29 @@ dialog.nightBoardCard::backdrop {
 .nightBoardCard .nightTransferSummary > div > span {
   font-size: 11px;
   color: #68735d;
+}
+
+/* A short PC map still leaves the route visible. Compact illustration/spacing
+   before the board-fit transform so its confirmation remains a real hit target. */
+@media (min-width: 1001px) and (max-height: 800px) {
+  .nightBoardCard .nightArrivalReward {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+  .nightBoardCard .nightRewardPrint {
+    gap: 4px;
+  }
+  .nightBoardCard .nightRewardPrint .worldSpecialArt {
+    --world-special-art-width: 96px;
+  }
+  .nightBoardCard .nightRewardPrint > span:not(.worldSpecialArt) {
+    display: none;
+  }
+  .nightBoardCard .nightRewardEffect p {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .nightBoardCard .nightArrivalReward > button {
+    min-height: 48px;
+  }
 }

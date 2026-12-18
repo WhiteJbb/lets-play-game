@@ -23,7 +23,7 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
   page,
   browser,
 }, info) => {
-  test.setTimeout(100000);
+  test.setTimeout(180000);
   const previous = start.journey;
   let game: JourneyCity | undefined;
   start.journey = (names) => {
@@ -71,6 +71,14 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
       },
     });
     expect(registered.status()).toBe(201);
+    expect(
+      (
+        await page.request.post(origin + "/api/account/nickname", {
+          headers: { Origin: origin },
+          data: { displayName: "가을" },
+        })
+      ).status(),
+    ).toBe(200);
     const cookie = (await page.context().cookies(origin))
       .map((c) => c.name + "=" + c.value)
       .join("; ");
@@ -117,26 +125,48 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     const modal = page.locator("dialog.journeyDecisionModal[open]");
     const fit = async (kind: string) => {
       await expect(modal).toHaveAttribute("data-journey-prompt", kind);
-      expect(
-        await modal.evaluate((node) => {
-          const rect = node.getBoundingClientRect();
-          return (
-            Math.abs(rect.left + rect.width / 2 - innerWidth / 2) <= 2 &&
-            Math.abs(rect.top + rect.height / 2 - innerHeight / 2) <= 2 &&
-            [...node.querySelectorAll("button")]
-              .filter((button) => !button.closest(".journeyHouseChoices"))
-              .every((button) => {
-                const r = button.getBoundingClientRect();
-                return (
-                  r.top >= rect.top &&
-                  r.bottom <= rect.bottom &&
-                  r.bottom <= innerHeight
-                );
-              }) &&
-            node.scrollHeight <= node.clientHeight + 1
-          );
-        }),
-      ).toBe(true);
+      const original = page.viewportSize()!;
+      const fullscreen = await page.evaluate(
+        () => !!document.fullscreenElement,
+      );
+      for (const [width, height] of fullscreen
+        ? [[original.width, original.height]]
+        : [
+            [1152, 768],
+            [1280, 720],
+            [1440, 900],
+            [1744, 1350],
+            [1920, 1080],
+            [2560, 1080],
+          ]) {
+        if (!fullscreen) await page.setViewportSize({ width, height });
+        await page.waitForTimeout(70);
+        expect(
+          await modal.evaluate((node) => {
+            const rect = node.getBoundingClientRect();
+            return (
+              Math.abs(rect.left + rect.width / 2 - innerWidth / 2) <= 2 &&
+              Math.abs(rect.top + rect.height / 2 - innerHeight / 2) <= 2 &&
+              [...node.querySelectorAll("button")]
+                .filter((button) => !button.closest(".journeyHouseChoices"))
+                .every((button) => {
+                  const r = button.getBoundingClientRect();
+                  return (
+                    r.top >= rect.top &&
+                    r.bottom <= rect.bottom &&
+                    r.bottom <= innerHeight
+                  );
+                }) &&
+              node.scrollHeight <= node.clientHeight + 1
+            );
+          }),
+        ).toBe(true);
+        if (process.env.JOURNEY_CARD_STILLS === "1")
+          await page.screenshot({
+            path: info.outputPath(`${kind}-${width}x${height}.png`),
+          });
+      }
+      if (!fullscreen) await page.setViewportSize(original);
     };
     await fit("path");
     await page.keyboard.press("Escape");

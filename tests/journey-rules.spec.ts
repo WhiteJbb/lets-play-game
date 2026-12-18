@@ -48,7 +48,7 @@ for (const scenario of [
             p.cash = 1000;
           }
           const p = game.players[0];
-        p.carSeats = 6;
+          p.carSeats = 6;
           p.passengers.push(
             { id: "w", role: "spouse", seat: 1, eventId: "w" },
             ...Array.from({ length: 3 }, (_, i) => ({
@@ -223,6 +223,21 @@ for (const scenario of [
           );
           expect(game!.players[1].settlement!.arrivalBonus).toBe(200);
           expect(game!.players[0].settlement!.net).toBe(2600);
+          const album = a
+            .locator(".journeyVault[open]")
+            .getByRole("button", { name: "내 카드 펼치기", exact: true });
+          await expect(album).toBeInViewport({ ratio: 1 });
+          expect(
+            await album.evaluate((el) => {
+              const r = el.getBoundingClientRect();
+              return el.contains(
+                document.elementFromPoint(
+                  r.x + r.width / 2,
+                  r.y + r.height / 2,
+                ),
+              );
+            }),
+          ).toBe(true);
           await a.screenshot({
             path: info.outputPath("retirement-final-720.png"),
           });

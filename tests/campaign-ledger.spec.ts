@@ -27,6 +27,7 @@ const button = (p: Page, name: string) =>
 for (const game of ["world-trip", "journey"] as const)
   test(`${game}: ledger PC viewport matrix and real room choices (${gpu ? "WebGL" : "fallback"})`, async ({
     page,
+    browser,
   }, info) => {
     test.setTimeout(gpu ? 300000 : 180000);
     const prior = start[game];
@@ -50,9 +51,13 @@ for (const game of ["world-trip", "journey"] as const)
     const addr = server.address();
     if (!addr || typeof addr === "string") throw Error("No test port");
     const origin = `http://127.0.0.1:${addr.port}`;
+    const viewer = await browser.newPage({
+      viewport: { width: 1152, height: 768 },
+    });
     const sockets: Socket<Down, Up>[] = [];
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    viewer.on("pageerror", (e) => errors.push(e.message));
     async function peer(cookie = "") {
       const socket: Socket<Down, Up> = io(origin, {
         forceNew: true,
@@ -103,13 +108,21 @@ for (const game of ["world-trip", "journey"] as const)
       const host = await peer(cookie);
       const seat = await host.ask({ kind: "create", game, name: "동건" });
       expect(seat.error).toBeUndefined();
+      let viewerSeat: Reply | undefined;
       for (const name of game === "world-trip"
         ? ["민트", "서연", "준", "윤슬"]
         : ["민트", "서연", "준", "윤슬", "도하"]) {
         const guest = await peer();
-        expect(
-          (await guest.ask({ kind: "join", code: seat.code!, name })).error,
-        ).toBeUndefined();
+        const joined = await guest.ask({
+          kind: "join",
+          code: seat.code!,
+          name,
+        });
+        expect(joined.error).toBeUndefined();
+        if (!viewerSeat) {
+          viewerSeat = joined;
+          guest.socket.close();
+        }
       }
       await page.addInitScript(
         ({ code, token }) =>
@@ -121,7 +134,19 @@ for (const game of ["world-trip", "journey"] as const)
       );
       host.socket.close();
       await page.goto(origin + "?room=" + seat.code);
+      await viewer.addInitScript(
+        ({ code, token }) =>
+          sessionStorage.setItem(
+            "hanpan.seat",
+            JSON.stringify({ code, token }),
+          ),
+        { code: seat.code, token: viewerSeat!.token },
+      );
+      await viewer.goto(origin + "?room=" + seat.code);
       await button(page, "게임 시작").click();
+      await expect(
+        viewer.locator(game === "journey" ? ".journeyCity" : ".nightWorld"),
+      ).toBeVisible();
       const scene = page.locator(
         game === "journey" ? ".journeyCity" : ".nightWorld",
       );
@@ -161,9 +186,12 @@ for (const game of ["world-trip", "journey"] as const)
       for (const [width, height] of process.env.CAMPAIGN_QUICK === "1"
         ? [[1440, 900]]
         : [
+            [1152, 768],
             [1280, 720],
             [1440, 900],
+            [1744, 1350],
             [1920, 1080],
+            [2560, 1080],
           ]) {
         await page.setViewportSize({ width, height });
         for (const full of [false, true]) {
@@ -194,7 +222,21 @@ for (const game of ["world-trip", "journey"] as const)
               ...document.querySelectorAll(
                 ".journeyPlayers li > button, .nightPlayerRail li > button",
               ),
-            ].map((n) => n.getBoundingClientRect());
+            ].map((n) => {
+              const r = n.getBoundingClientRect();
+              return {
+                height: r.height,
+                bottom: r.bottom,
+                hit: n.contains(
+                  document.elementFromPoint(
+                    r.x + r.width / 2,
+                    r.y + r.height / 2,
+                  ),
+                ),
+              };
+            });
+            const footer = document.querySelector(".journeyPlayerFoot");
+            const f = footer?.getBoundingClientRect();
             const focus = document.querySelector<HTMLElement>(
               ".journeySpinnerReady, .nightCenterRoll",
             );
@@ -204,7 +246,8 @@ for (const game of ["world-trip", "journey"] as const)
               bottom: controls.bottom,
               stage: stage.width,
               ledger: ledger.width,
-              rows: rows.map((r) => ({ height: r.height, bottom: r.bottom })),
+              rows,
+              footerBottom: f?.bottom,
               hit:
                 !r ||
                 focus!.contains(
@@ -215,13 +258,6 @@ for (const game of ["world-trip", "journey"] as const)
                 ),
             };
           });
-          expect(metrics.overflow).toBeLessThanOrEqual(1);
-          expect(metrics.bottom).toBeLessThanOrEqual(height + 1);
-          expect(metrics.stage).toBeGreaterThan(width * 0.65);
-          expect(
-            metrics.rows.every((r) => r.height >= 44 && r.bottom <= height),
-          ).toBe(true);
-          expect(metrics.hit).toBe(true);
           console.log(
             game,
             width,
@@ -235,6 +271,19 @@ for (const game of ["world-trip", "journey"] as const)
             ),
             timeout: 45000,
           });
+          expect(metrics.overflow).toBeLessThanOrEqual(1);
+          expect(metrics.bottom).toBeLessThanOrEqual(height + 1);
+          expect(metrics.stage).toBeGreaterThan(
+            (full ? width : Math.min(width, 1720)) * 0.65,
+          );
+          expect(
+            metrics.rows.every(
+              (r) => r.height >= 44 && r.bottom <= height && r.hit,
+            ),
+          ).toBe(true);
+          expect(metrics.hit).toBe(true);
+          if (metrics.footerBottom)
+            expect(metrics.footerBottom).toBeLessThanOrEqual(height);
           if (full) {
             await button(page, "전체 화면 종료").click();
             await expect(page.locator(".roomStage")).toHaveAttribute(
@@ -259,6 +308,9 @@ for (const game of ["world-trip", "journey"] as const)
         await expect(page.locator("[data-night-cash]")).toHaveText(
           "4,800,000원",
         );
+        await expect(
+          viewer.locator(".nightPlayerRail li").first(),
+        ).toContainText("4,800,000원");
         await button(page, "지갑 펼치기").click();
         await expect(
           page.getByRole("dialog", { name: "내 지갑" }),
@@ -277,6 +329,7 @@ for (const game of ["world-trip", "journey"] as const)
       }
       expect(errors).toEqual([]);
     } finally {
+      await viewer.close();
       for (const s of sockets) s.close();
       stop();
       server.close();

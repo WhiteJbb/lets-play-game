@@ -701,3 +701,48 @@
     grid-area: wallet;
   }
 }
+
+/* A six-seat journey must not push the last traveler or the playback controls
+   below a short PC window. The roster owns any overflow, not the whole ledger. */
+@media (min-width: 1001px) {
+  .roomStage .journeyPlayers {
+    overflow: hidden;
+  }
+  .roomStage .journeyPlayers > ol {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+  .roomStage .journeyPlayerFoot {
+    flex-shrink: 0;
+  }
+}
+@media (min-width: 1001px) and (max-height: 800px) {
+  .roomStage .journeyPlayers .campaignLedgerTitle > span {
+    display: none;
+  }
+  .roomStage .journeyPlayers li > button {
+    min-height: 44px;
+    padding-block: 3px;
+  }
+}
+
+/* Preserve readable type while fitting the retirement summary and its album
+   action in a 720p window. The long keepsake collection remains scrollable. */
+@media (min-width: 1001px) and (max-height: 800px) {
+  .roomStage dialog.journeyVault[data-mode="settlement"] {
+    padding: 16px;
+  }
+  .roomStage dialog.journeyVault[data-mode="settlement"] > header {
+    margin-bottom: 10px;
+  }
+  .roomStage dialog.journeyVault[data-mode="settlement"] nav {
+    margin-bottom: 8px;
+  }
+  .roomStage dialog.journeyVault[data-mode="settlement"] .journeyVaultFace {
+    padding-block: 12px;
+  }
+  .roomStage dialog.journeyVault[data-mode="settlement"] dl div {
+    padding-block: 4px;
+  }
+}
