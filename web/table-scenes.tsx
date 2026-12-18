@@ -135,7 +135,7 @@ export function Cup({
   );
 }
 
-export function LiarScene({ t, s, cue }: Props) {
+export function LiarScene({ t, s, cue, identity }: Props & { identity?: ReactNode }) {
   const bid = t.liarBid;
   const revealed = t.stats.some((p) => p.dice);
   const tally = t.liarReveal;
@@ -183,6 +183,7 @@ export function LiarScene({ t, s, cue }: Props) {
       </div>
       {revealed ? (
         <div className="liarEvidence">
+          {identity}
           {tally && (
             <div
               className="liarTally"
@@ -243,7 +244,7 @@ export function LiarScene({ t, s, cue }: Props) {
             <Cup count={t.dice?.length ?? 0} />
           </div>
           <div className="liarCupOpen">
-            <strong>내 주사위</strong>
+            {identity || <strong>내 주사위</strong>}
             {!!t.dice?.length && <small>나만 볼 수 있어요</small>}
             <DiceCourt
               className="liarDice"
@@ -746,7 +747,7 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   );
 }
 
-export function DominoScene({ t, cue, move, locked }: Props & Actions) {
+export function DominoScene({ t, cue, move, locked, identity }: Props & Actions & { identity?: ReactNode }) {
   const [selected, select] = useState<number>();
   const chain = t.chain!;
   const possible = t.moves.filter((m) => m.key.startsWith("tile:"));
@@ -861,7 +862,7 @@ export function DominoScene({ t, cue, move, locked }: Props & Actions) {
       </div>
       <div className="boneRail" data-motion-square="dominoHand">
         <div className="dominoRackHeader">
-          <strong>내 패 {t.tiles?.length ?? 0}개</strong>
+          {identity || <strong>내 패 {t.tiles?.length ?? 0}개</strong>}
           <span className="dominoStock">
             <i aria-hidden="true" /> 더미 {t.count}개
           </span>

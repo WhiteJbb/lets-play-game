@@ -22,6 +22,7 @@ import {
 } from "./table-scenes.tsx";
 
 import { SeatAvatar } from "./seat-avatar.tsx";
+import { PlayerIdentity } from "./player-identity.tsx";
 import { SuitPicker } from "./suit-picker.tsx";
 import { YachtScorebook } from "./yacht-scorebook.tsx";
 import "./card-table.css";
@@ -194,6 +195,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
     (_, i) => (s.me + i + 1) % s.players.length,
   );
   const cardMode = cardTables.has(s.game);
+  const refreshed = s.game !== "one" && s.game !== "yacht";
   return (
     <div
       className={"tableSeats " + (s.game === "stud" ? "stud" : "")}
@@ -220,7 +222,8 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
               cardMode ? seatCourts[order.length]?.[j] : undefined
             }
           >
-            <div className="seatTop">
+            <div className="seatTop" aria-current={active ? "step" : undefined}>
+              {refreshed ? <PlayerIdentity s={s} t={t} seat={i} /> : <>
               <SeatAvatar avatar={player.avatar} className="seatNumber" playSeat={i} />
               <div className="playSeatIdentity">
                 <strong title={player.name}>{player.name}</strong>
@@ -233,6 +236,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
                   )}
                 </span>
               </div>
+              </>}
             </div>
             {visible && (
               <div className="seatHand publicHand" aria-label="상대 공개 카드">
@@ -389,9 +393,15 @@ export function Playfield({
   const props = { t, s, cue };
   const actions = { move, locked };
   const cardMode = cardTables.has(s.game);
+  const refreshed = s.game !== "one" && s.game !== "yacht";
+  const inlineIdentity = s.game === "liar" || s.game === "domino";
+  const playerMark = <div className={"selfTag scenePlayer " + (mine ? "selfActive" : "")} aria-current={mine ? "step" : undefined}>
+    <PlayerIdentity s={s} t={t} seat={s.me} self />
+  </div>;
   const selfSeat = (
     <div className={"selfSeat " + (mine ? "selfActive" : "")}>
-      <div className="selfTag">
+      {!inlineIdentity && <div className="selfTag" aria-current={mine ? "step" : undefined}>
+        {refreshed ? <PlayerIdentity s={s} t={t} seat={s.me} self /> : <>
         <SeatAvatar avatar={s.players[s.me].avatar} playSeat={s.me} />
         <strong>
           <span
@@ -403,7 +413,8 @@ export function Playfield({
           <i className="mySeatLabel">나</i>
         </strong>
         <small>{t.stats[s.me].value}</small>
-      </div>
+        </>}
+      </div>}
       {t.receipt && (
         <p className="privateReceipt" role="status">
           {t.receipt}
@@ -468,9 +479,9 @@ export function Playfield({
             <JourneyBoard {...props} {...actions} />
           </Suspense>
         )}
-        {t.chain && <DominoScene key={s.rev} {...props} {...actions} />}
+        {t.chain && <DominoScene key={s.rev} {...props} {...actions} identity={playerMark} />}
         {t.yacht && <YachtScene {...props} {...actions} />}
-        {s.game === "liar" && <LiarScene {...props} />}
+        {s.game === "liar" && <LiarScene {...props} identity={playerMark} />}
         {t.shedding && (
           <ShedScene
             {...props}
@@ -489,13 +500,13 @@ export function Playfield({
         {t.heartTrick && <HeartScene {...props} />}
         {t.lanes && <SevenScene {...props} />}
         {t.stud && <StudScene {...props} />}
-        {!cardMode && selfSeat}
+        {!cardMode && (!inlineIdentity || t.receipt) && selfSeat}
       </div>
     </>
   );
   return (
     <section
-      className={"play " + (t.sheet ? "yacht" : "")}
+      className={"play " + (t.sheet ? "yacht" : "") + (refreshed ? " seatEdition" : "")}
       data-game={s.game}
       data-card-table={cardMode || undefined}
       data-layout={boardTable ? "board" : "table"}

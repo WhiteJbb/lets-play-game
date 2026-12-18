@@ -35,7 +35,7 @@ test("native fullscreen enlarges Yut’s real throw stage, sticks and input targ
         const visible = (el: Element) => el.getBoundingClientRect().width > 0;
         const names = [
           ...play.querySelectorAll(
-            ".playSeatIdentity > strong, .selfTag > strong",
+            ".playSeatIdentity > strong, .selfTag > strong, .playerSignature > strong",
           ),
         ].filter(visible);
         const avatars = [

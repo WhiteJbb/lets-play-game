@@ -1,0 +1,507 @@
+/* TABLE NO. 5 / player edition
+   Quiet, readable nameplates sit with the actual pieces. No profile cards,
+   status pills, extra containers or synthetic stats. One Card/Yacht opt out. */
+.roomStage .play.seatEdition {
+  --player-size: 42px;
+  --player-name: 16px;
+  --player-detail: 13px;
+  --player-accent: #e8d2a3;
+  --player-paper: #f1f3e9;
+}
+.roomStage.immersive .play.seatEdition {
+  --player-size: clamp(42px, 3.2vw, 56px);
+  --player-name: clamp(16px, 1.15vw, 21px);
+  --player-detail: clamp(13px, 0.95vw, 17px);
+}
+.roomStage .play.seatEdition .felt {
+  border-color: #33463c;
+  box-shadow: 0 14px 32px #08120d33;
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 18px;
+  padding: 10px 2px 12px;
+  min-height: 48px;
+  border-bottom: 1px solid #b9cab52c;
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop .turn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  color: #d5dfd2;
+  font-size: 14px;
+  font-weight: 600;
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop .turn::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  transform: rotate(-45deg);
+  margin-right: 3px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: inherit;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop .turn.your {
+  color: var(--player-accent);
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop .tableBrief {
+  text-align: left;
+  justify-content: flex-start;
+  border-left: 1px solid #b9cab533;
+  padding-left: 18px;
+  min-width: 0;
+}
+.roomStage .play.seatEdition[data-game] .felt > .fieldTop .tableBrief strong {
+  font: 600 14px/1.4 var(--type-utility);
+  color: #f0f2e8;
+}
+.roomStage .play.seatEdition .tableSeats .tableSeat {
+  padding: 10px 8px;
+  gap: 8px;
+  justify-items: center;
+  border: 0;
+}
+.roomStage .play.seatEdition .tableSeats .tableSeat + .tableSeat {
+  border: 0;
+}
+.roomStage .play.seatEdition :is(.seatTop, .selfTag) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px;
+  text-align: left;
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.roomStage .play.seatEdition .cardCourt .tableSeat .seatTop {
+  padding: 4px;
+  gap: 10px;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar] {
+  width: var(--player-size);
+  height: var(--player-size);
+  min-width: var(--player-size);
+  border: 2px solid #142c22;
+  background: #bdc9bc;
+  color: #21382d;
+  box-shadow: 0 2px 5px #07140d60;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar][data-seat-token="1"] {
+  background: #a6c3b5;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar][data-seat-token="2"] {
+  background: #d3aaa1;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar][data-seat-token="3"] {
+  background: #a5bdce;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar][data-seat-token="4"] {
+  background: #bcb0cb;
+}
+.roomStage
+  .play.seatEdition
+  :is(.tableSeats .tableSeat, .selfSeat .selfTag, .scenePlayer)
+  [data-play-seat-avatar][data-seat-token="5"] {
+  background: #c2bf96;
+}
+.roomStage .play.seatEdition .seatTurn [data-play-seat-avatar],
+.roomStage .play.seatEdition .selfActive [data-play-seat-avatar] {
+  outline: 2px solid var(--player-accent);
+  outline-offset: 2px;
+}
+.roomStage .play.seatEdition .playerSignature {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.roomStage .play.seatEdition .playerSignature > strong {
+  display: block;
+  max-width: 100%;
+  color: var(--player-paper);
+  font: 700 var(--player-name)/1.2 var(--type-utility);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.025em;
+}
+.roomStage .play.seatEdition .playerSignature > strong > small {
+  margin-left: 6px;
+  font: 500 11px/1 var(--type-utility);
+  color: #c1cdbf;
+}
+.roomStage .play.seatEdition .playerSignature .playerResource {
+  color: #cad5c8;
+  font: 500 var(--player-detail)/1.25 var(--type-utility);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.roomStage .play.seatEdition .playerConnection {
+  color: #edc1b0;
+  font: 500 12px/1.3 var(--type-utility);
+}
+.roomStage .play.seatEdition .selfSeat .selfTag {
+  max-width: 100%;
+  margin-block: 6px;
+}
+/* Remove the UI-within-a-UI: cups and dominoes live on the table itself. */
+.roomStage
+  .play.seatEdition:is([data-game="liar"], [data-game="domino"])
+  .tableBody::before {
+  background-image: none;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarScene[data-reveal="false"] {
+  padding: 20px 12px 10px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  gap: 24px;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarScene .bidSlate {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #c7d7c038;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 0 20px;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarScene .bidSlate strong {
+  color: #f0f1e4;
+  font: 600 clamp(19px, 1.8vw, 28px)/1.35 var(--type-utility);
+  margin-top: 8px;
+}
+.roomStage
+  .play.seatEdition[data-game="liar"]
+  .liarScene
+  .bidSlate
+  :is(.bidSpoken, .diceTotal, small, div > span) {
+  color: #cad6c4;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarScene .bidSpoken {
+  font: inherit;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarMyCup {
+  border: 0;
+  background: none;
+  padding: 12px 0;
+  box-shadow: none;
+  gap: 22px;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarCoaster {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.roomStage .play.seatEdition[data-game="liar"] .tableSeats {
+  justify-items: center;
+}
+.roomStage .play.seatEdition[data-game="liar"] .tableSeat {
+  width: 100%;
+}
+.roomStage .play.seatEdition[data-game="liar"] .leatherMini {
+  width: 50px;
+}
+.roomStage .play.seatEdition[data-game="domino"] .dominoTrack {
+  background: #0a241b33;
+  border: 0;
+  border-block: 1px solid #c0d1b637;
+  box-shadow: none;
+  border-radius: 0;
+}
+.roomStage .play.seatEdition[data-game="domino"] .dominoEnds > div {
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+/* Captured pieces are a tray beside the board, not two dashboard cards. */
+.roomStage .play.seatEdition[data-layout="board"] .takenWell {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.roomStage .play.seatEdition[data-layout="board"] .duelTaken header {
+  border-color: #c7d1b33d;
+}
+@media (min-width: 900px) {
+  .roomStage:not(.immersive) .play.seatEdition[data-layout="board"] .tableSeats,
+  .roomStage:not(.immersive) .play.seatEdition[data-layout="board"] .selfSeat {
+    width: min(100%, 570px);
+    margin-inline: auto;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition[data-layout="board"]
+    .tableSeats
+    .tableSeat {
+    justify-items: start;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-layout="board"] .selfSeat {
+    align-items: start;
+    justify-items: start;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-layout="board"] .selfTag {
+    justify-content: start;
+    margin-inline: 0 auto;
+  }
+}
+@media (max-width: 700px) {
+  .roomStage .play.seatEdition {
+    --player-size: 30px;
+    --player-name: 13px;
+    --player-detail: 11px;
+  }
+  .roomStage .play.seatEdition :is(.seatTop, .selfTag),
+  .roomStage .play.seatEdition .cardCourt .tableSeat .seatTop {
+    gap: 6px;
+  }
+  .roomStage .play.seatEdition .tableSeats .tableSeat {
+    padding: 6px 2px;
+  }
+  .roomStage .play.seatEdition[data-game] .felt > .fieldTop {
+    gap: 10px;
+    padding-block: 7px;
+  }
+  .roomStage .play.seatEdition[data-game] .felt > .fieldTop .tableBrief {
+    padding-left: 10px;
+  }
+  .roomStage
+    .play.seatEdition[data-game]
+    .felt
+    > .fieldTop
+    :is(.turn, .tableBrief strong) {
+    font-size: 12px;
+  }
+  .roomStage .play.seatEdition[data-game="liar"] .tableSeats {
+    grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
+  }
+  .roomStage
+    .play.seatEdition[data-game="liar"]
+    .liarScene[data-reveal="false"] {
+    padding: 10px 2px;
+    gap: 10px;
+  }
+  .roomStage .play.seatEdition[data-game="liar"] .liarScene .bidSlate {
+    padding-bottom: 10px;
+  }
+  .roomStage .play.seatEdition[data-game="liar"] .liarMyCup {
+    gap: 10px;
+  }
+}
+
+/* The local name now anchors the resources it owns, rather than floating in
+   a redundant footer below the dice or rack. */
+.roomStage .play.seatEdition .scenePlayer {
+  justify-content: start;
+  width: fit-content;
+  margin: 0 0 8px;
+  gap: 10px;
+  padding: 4px;
+}
+.roomStage .play.seatEdition .scenePlayer.selfActive [data-play-seat-avatar] {
+  outline: 2px solid var(--player-accent);
+  outline-offset: 2px;
+}
+.roomStage .play.seatEdition[data-game="liar"] .liarCupOpen > small {
+  margin-left: 4px;
+}
+.roomStage .play.seatEdition[data-game="domino"] .dominoRackHeader {
+  align-items: center;
+  padding: 6px 8px 8px;
+}
+.roomStage
+  .play.seatEdition[data-game="domino"]
+  .dominoRackHeader
+  .scenePlayer {
+  margin: 0;
+}
+@media (min-width: 900px) {
+  .roomStage
+    .play.seatEdition[data-game="liar"]
+    .liarScene[data-reveal="false"] {
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .roomStage .play.seatEdition[data-game="liar"] .liarMyCup {
+    padding-bottom: 6px;
+  }
+}
+
+/* Normal PC chess/janggi use a board-side score rail as well. This keeps the
+   two players and last move in view without stacking tall bands above/below. */
+@media (min-width: 1100px) and (min-height: 650px) {
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    > .felt {
+    --normal-board-fit: min(660px, calc(100dvh - 190px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    grid-template-rows: auto auto auto auto auto auto minmax(0, 1fr);
+    grid-template-areas: "stage brief" "stage seats" "stage warning" "stage captured" "stage dock" "stage notation" "stage self";
+    gap: 10px 22px;
+    align-items: start;
+    padding: 18px;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    :is(.tableBody, .duelFrame) {
+    display: contents;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .tableBody::before {
+    content: none;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .woodRim {
+    grid-area: stage;
+    width: min(100%, var(--normal-board-fit));
+    justify-self: center;
+    align-self: center;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="janggi"] .woodRim {
+    width: min(100%, calc(var(--normal-board-fit) * 0.9));
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .fieldTop {
+    grid-area: brief;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .fieldTop
+    .tableBrief {
+    border: 0;
+    padding: 0;
+    flex-basis: 100%;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .tableSeats {
+    grid-area: seats;
+    width: 100%;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .duelPlate {
+    grid-area: warning;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .duelTaken {
+    grid-area: captured;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .takenWell {
+    position: static;
+    width: 100%;
+    min-height: 48px;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .duelNotation {
+    grid-area: notation;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .selfSeat {
+    grid-area: self;
+    width: 100%;
+    margin: 0;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .dock {
+    grid-area: dock;
+  }
+}
+@media (min-width: 1100px) and (min-height: 650px) {
+  /* The frame becomes display:contents in the side-rail layout. Keep cqw
+     piece lettering measured against the board, never against the viewport. */
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    .woodRim {
+    container-type: inline-size;
+  }
+}
+/* Card-court legacy selectors are intentionally more specific than generic
+   seat typography; the edition opts in once, including six-seat tables. */
+.roomStage
+  .play.seatEdition[data-game]
+  :is(.tableSeats .tableSeat .seatTop, .selfSeat .selfTag, .scenePlayer)
+  .playerSignature
+  > strong {
+  font: 700 var(--player-name)/1.2 var(--type-utility);
+  color: var(--player-paper);
+}
+@media (max-width: 700px) {
+  .roomStage
+    .play.seatEdition
+    .tableSeats:is([data-opponents="4"], [data-opponents="5"])
+    .seatTop {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+  }
+  .roomStage
+    .play.seatEdition
+    .tableSeats:is([data-opponents="4"], [data-opponents="5"])
+    .playerSignature {
+    width: 100%;
+  }
+}
+@media (min-width: 1100px) and (min-height: 650px) {
+  .roomStage:not(.immersive)
+    .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
+    > .felt {
+    min-height: calc(var(--normal-board-fit) + 36px);
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="chess"] .woodRim {
+    aspect-ratio: 1;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="janggi"] .woodRim {
+    aspect-ratio: 0.9;
+  }
+}
+/* Cup already exposes its public count through role=img/aria-label. The
+   nameplate is the sole visible count, including the local player's cup. */
+.roomStage .play.seatEdition[data-game="liar"] .leatherCup > b {
+  display: none;
+}
