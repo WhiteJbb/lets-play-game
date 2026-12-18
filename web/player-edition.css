@@ -450,6 +450,13 @@
     .play.seatEdition:is([data-game="chess"], [data-game="janggi"])
     .dock {
     grid-area: dock;
+    /* Override the older absolute side-action layout. With a grid area as its
+       containing block, 22% was only ~51px and wrapped the pass label vertically. */
+    position: static;
+    inset: auto;
+    width: 100%;
+    transform: none;
+    margin: 0;
   }
 }
 @media (min-width: 1100px) and (min-height: 650px) {
@@ -504,4 +511,68 @@
    nameplate is the sole visible count, including the local player's cup. */
 .roomStage .play.seatEdition[data-game="liar"] .leatherCup > b {
   display: none;
+}
+
+/* Gomoku used a tall stacked header + players + board in ordinary PC windows.
+   The 548px board alone ran below a 768px screen. Use the same board/rail
+   composition as chess without shrinking the playable intersections. */
+@media (min-width: 1100px) and (min-height: 650px) {
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] > .felt {
+    --normal-board-fit: min(660px, calc(100dvh - 190px));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    grid-template-areas: "stage brief" "stage seats" "stage key" "stage instructions" "stage dock" "stage self" "stage .";
+    grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+    min-height: calc(var(--normal-board-fit) + 36px);
+    gap: 10px 22px;
+    align-items: start;
+    padding: 18px;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition[data-game="gomoku"]
+    :is(.tableBody, .gomokuScene) {
+    display: contents;
+  }
+  .roomStage:not(.immersive)
+    .play.seatEdition[data-game="gomoku"]
+    .tableBody::before {
+    content: none;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .woodGrid {
+    grid-area: stage;
+    width: min(100%, var(--normal-board-fit));
+    justify-self: center;
+    align-self: center;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .fieldTop {
+    grid-area: brief;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .tableBrief {
+    border: 0;
+    padding: 0;
+    flex-basis: 100%;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .tableSeats {
+    grid-area: seats;
+    width: 100%;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .gomokuKey {
+    grid-area: key;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .gomokuFoot {
+    grid-area: instructions;
+    justify-content: start;
+    flex-wrap: wrap;
+    margin-top: 0;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .dock {
+    grid-area: dock;
+  }
+  .roomStage:not(.immersive) .play.seatEdition[data-game="gomoku"] .selfSeat {
+    grid-area: self;
+    width: 100%;
+    margin: 0;
+  }
 }

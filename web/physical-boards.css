@@ -69,7 +69,8 @@
   .janggiFrame
   .man:is([data-piece="s"], [data-piece="a"])
   b {
-  font-size: 5.4cqw;
+  /* The token itself is the query container, including these smaller ranks. */
+  font-size: 60cqw;
 }
 
 .felt[data-game="yut"] .yutCourseHead {

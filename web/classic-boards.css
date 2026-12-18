@@ -8,7 +8,10 @@
   place-items: center;
   gap: 12px;
 }
-.duelFrame {
+/* Coordinate labels need a real board box even when the frame is flattened
+   into the fullscreen/desktop side-rail grid via display: contents. */
+.duelFrame,
+.duelFrame .woodRim {
   container-type: inline-size;
 }
 .woodRim,
@@ -110,6 +113,9 @@
   stroke-width: 1.55;
 }
 .janggiFrame .man {
+  /* Lettering scales with this token, including the smaller soldiers/guards,
+     never with a removed frame container or the viewport. */
+  container-type: inline-size;
   width: 86%;
   background: #85512c;
   clip-path: polygon(
@@ -131,7 +137,7 @@
   background: linear-gradient(120deg, #fffbe3, #ead199);
   clip-path: inherit;
   font:
-    bold 6.05cqw/1 "Noto Serif CJK KR",
+    bold 60cqw/1 "Noto Serif CJK KR",
     "Noto Sans CJK KR",
     "Malgun Gothic",
     serif;
