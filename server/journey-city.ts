@@ -14,6 +14,7 @@ import {
   type JourneyPassenger,
   type JourneyPending,
   type JourneyReceipt,
+  type JourneyCheckpoint,
 } from "../shared/journey-city.ts";
 import {
   JOURNEY_EVENTS,
@@ -56,6 +57,9 @@ type Controls = {
   random?: (min: number, max: number) => number;
   events?: readonly JourneyEvent[];
   starter?: boolean;
+  /** Rule-only legacy fixtures can disable presentation checkpoints. Production defaults on. */
+  checkpoints?: boolean;
+  now?: () => number;
 };
 const format = new Intl.NumberFormat("ko-KR");
 const n = (value: number) => format.format(value);
@@ -63,6 +67,20 @@ const n = (value: number) => format.format(value);
 export class JourneyCity extends Game {
   readonly players: Player[];
   private turnId = 1;
+  private readonly checkpoints: boolean;
+  private readonly now: () => number;
+  private checkpoint?: JourneyCheckpoint;
+  private drawDeadline?: number;
+  private checkpointKeepsChoice = false;
+  private journey?: {
+    remaining: number;
+    roll: number;
+    id: number;
+    offset: number;
+  };
+  private interrupted = false;
+  private ending = false;
+
   private receipts: JourneyReceipt[] = [];
   private serial = 0;
   private pending?: Pending;
@@ -78,6 +96,8 @@ export class JourneyCity extends Game {
     if (names.length < 2 || names.length > 6)
       throw new RangeError("Journey supports 2–6 seats");
     this.rnd = controls.random ?? uniformInt;
+    this.checkpoints = controls.checkpoints !== false;
+    this.now = controls.now ?? Date.now;
     this.starter = !!controls.starter;
     this.events =
       controls.events ?? (this.starter ? JOURNEY_TEST_EVENTS : JOURNEY_EVENTS);
@@ -117,7 +137,9 @@ export class JourneyCity extends Game {
     return `J-${kind}-${++this.serial}`;
   }
   override seatFinished(seat: number) {
-    return this.players[seat]?.retired === true;
+    return (
+      this.players[seat]?.retired === true && this.checkpoint?.actor !== seat
+    );
   }
   private active() {
     return this.players[this.turn];
@@ -163,6 +185,15 @@ export class JourneyCity extends Game {
     return card;
   }
   private endTurn() {
+    if (this.checkpoints) {
+      this.ending = true;
+      return;
+    }
+    this.finishTurn();
+  }
+  private finishTurn() {
+    this.journey = undefined;
+
     if (this.players.every((p) => p.retired)) {
       const best = Math.max(...this.players.map((p) => p.settlement!.net));
       const winners = this.players.filter((p) => p.settlement!.net === best);
@@ -530,18 +561,30 @@ export class JourneyCity extends Game {
     }
   }
   private roll(p: Player) {
-    const roll = this.rand(1, 11),
-      from = p.position;
+    const roll = this.rand(1, 11);
+    this.journey = { remaining: roll, roll, id: ++this.serial, offset: 0 };
+    this.advanceJourney(p, false);
+  }
+  private advanceJourney(p: Player, continuation: boolean) {
+    const travel = this.journey;
+    if (!travel) return;
+    if (continuation && !travel.remaining) {
+      this.arrive(p, JOURNEY_CELLS[p.position]);
+      return;
+    }
     this.movement = {
       id: ++this.serial,
       actor: p.seat,
-      roll,
-      from,
+      roll: travel.roll,
+      rollId: travel.id,
+      offset: travel.offset,
+      continuation,
+      from: p.position,
       path: [],
       cues: [],
     };
-    this.note = `${this.names[p.seat]} · ${roll}칸`;
-    for (let step = 1; step <= roll; step++) {
+    this.note = `${this.names[p.seat]} · ${travel.remaining}칸 남음`;
+    while (travel.remaining > 0) {
       const current = JOURNEY_CELLS[p.position];
       const selected = p.branchHistory.at(-1)?.lane;
       const next =
@@ -551,8 +594,15 @@ export class JourneyCity extends Game {
       if (!next) throw new Error("Missing Journey road from " + current.id);
       const cell = JOURNEY_CELLS[next];
       p.position = next;
-      this.movement.path.push(next);
+      this.movement!.path.push(next);
+      const cuesBefore = this.movement!.cues.length;
+      travel.remaining--;
+      travel.offset++;
       this.pass(p, cell);
+      if (this.checkpoints && this.movement!.cues.length > cuesBefore) {
+        this.interrupted = true;
+        return;
+      }
       if (cell.effects.includes("retire")) {
         this.addCue(cell.id, "retire");
         this.retire(p);
@@ -649,7 +699,24 @@ export class JourneyCity extends Game {
           ? this.events.find((item) => item.id === "repair-bill")
           : this.drawEvent(p);
       if (event) {
-        this.applyEvent(p, event);
+        if (this.checkpoints) {
+          // The selected definition exists only in this server closure until the draw.
+          const draw = this.id("draw");
+          this.drawDeadline = this.now() + 90000;
+          this.choice(
+            p,
+            "event-draw",
+            "사건 카드 한 장",
+            [
+              this.pick(draw, "카드 뽑기", () => {
+                this.pending = undefined;
+                this.drawDeadline = undefined;
+                this.applyEvent(p, event);
+              }),
+            ],
+            "이 칸에 도착했어요. 덱에서 한 장을 뽑아 이번 사건을 확인하세요.",
+          );
+        } else this.applyEvent(p, event);
         return;
       }
     }
@@ -800,6 +867,8 @@ export class JourneyCity extends Game {
     };
     const decision = this.pending;
     const option = decision?.options.find((o) => o.key === key);
+    this.interrupted = false;
+    this.ending = false;
     if (!super.act(me, key)) return false;
     const lines: string[] = [];
     const newCues =
@@ -826,8 +895,11 @@ export class JourneyCity extends Game {
       if (["첫 월급", "결혼", "아기가 태어났어요", "쌍둥이"].includes(c.title))
         continue;
       lines.push(
-        (c.kind === "event" ? c.description : c.title) +
-          (c.choice ? " · " + c.choice : ""),
+        (c.kind === "event"
+          ? c.description
+          : c.kind === "investment" && c.status === "closed"
+            ? `${c.title} 회수 ${n(c.amount ?? 0)}만 원`
+            : c.title) + (c.choice ? " · " + c.choice : ""),
       );
     }
     const held = p.cards.some(
@@ -854,11 +926,13 @@ export class JourneyCity extends Game {
         actor: me,
         movementId: key === "journeyRoll" ? this.movement?.id : undefined,
         title: newCues.some((c) => c.passenger?.role === "spouse")
-          ? "함께 달리는 여정"
+          ? "결혼 · 함께 달리는 여정"
           : newCues.some((c) => c.kind === "board")
             ? "가족이 늘었어요"
-            : (changed.at(-1)?.title ??
-              (held ? "새로운 기회" : (decision?.title ?? "이번 여정"))),
+            : pay
+              ? "급여가 도착했어요"
+              : (changed.at(-1)?.title ??
+                (held ? "새로운 기회" : (decision?.title ?? "이번 여정"))),
         lines: [...new Set(lines)],
         cash,
         skill,
@@ -867,7 +941,63 @@ export class JourneyCity extends Game {
       });
       this.receipts = this.receipts.slice(-24);
     }
+    if (this.checkpoints) {
+      const receipt = this.receipts.at(-1);
+      const fresh = receipt?.id === this.cue.index ? receipt : undefined;
+      // Picking an explicit event option already confirms that result; do not
+      // demand a second, identical acknowledgement for a mandatory choice.
+      const needsResult =
+        this.ending &&
+        fresh &&
+        !p.retired &&
+        (!decision || decision.kind === "event-draw");
+      const beforeChoice =
+        !!this.pending &&
+        changed.some((c) => c.kind === "investment" && c.status === "closed") &&
+        (key === "journeyRoll" || key.startsWith("journeyContinue:"));
+      if (fresh && (this.interrupted || needsResult || beforeChoice)) {
+        this.checkpointKeepsChoice = beforeChoice;
+        if (!this.interrupted) this.journey = undefined;
+        const id = this.id("checkpoint");
+        this.checkpoint = {
+          id,
+          actor: me,
+          key: "journeyContinue:" + id,
+          remaining: this.interrupted ? (this.journey?.remaining ?? 0) : 0,
+          deadline: this.now() + 90000,
+          receipt: fresh,
+        };
+      } else if (this.ending) this.finishTurn();
+    }
     return true;
+  }
+  timeoutAt() {
+    return this.checkpoint?.deadline ?? this.drawDeadline;
+  }
+  expire(now: number) {
+    const checkpoint = this.checkpoint;
+    if (checkpoint && now >= checkpoint.deadline)
+      return this.act(checkpoint.actor, checkpoint.key);
+    if (
+      this.drawDeadline &&
+      now >= this.drawDeadline &&
+      this.pending?.kind === "event-draw"
+    )
+      return this.act(this.turn, this.pending.options[0].key);
+    return false;
+  }
+  private continueJourney() {
+    const checkpoint = this.checkpoint;
+    if (!checkpoint) return;
+    this.checkpoint = undefined;
+    if (this.checkpointKeepsChoice) {
+      this.checkpointKeepsChoice = false;
+      return;
+    }
+    // Presence of a journey means a path checkpoint, including an event on
+    // the last rolled tile. Effects already applied are never repeated.
+    if (this.journey) this.advanceJourney(this.players[checkpoint.actor], true);
+    else this.endTurn();
   }
   private optionBlocked(p: Player, pending: Pending, option: Option) {
     return pending.kind === "home" && option.cash !== undefined
@@ -877,6 +1007,15 @@ export class JourneyCity extends Game {
   legal() {
     if (this.result) return [];
     const p = this.active();
+    const checkpoint = this.checkpoint;
+    if (checkpoint)
+      return [
+        action(
+          checkpoint.key,
+          checkpoint.remaining ? "확인하고 계속 이동" : "확인하고 진행",
+          () => this.continueJourney(),
+        ),
+      ];
     const pending = this.pending;
     if (pending)
       return pending.options
@@ -899,6 +1038,9 @@ export class JourneyCity extends Game {
     const acting = this.turn === me && !this.result;
     const view: JourneyCityView = {
       version: 2,
+      checkpoint: this.checkpoint
+        ? structuredClone(this.checkpoint)
+        : undefined,
       receipts: structuredClone(this.receipts),
       shop: this.shop ? { ...this.shop } : undefined,
       debt: own?.debt,
@@ -959,10 +1101,17 @@ export class JourneyCity extends Game {
             actor: pending.actor,
             cell: pending.cell,
             title:
-              pending.actor === me || pending.kind === "path"
+              pending.actor === me ||
+              ["path", "event", "repair", "twins", "shop"].includes(
+                pending.kind,
+              )
                 ? pending.title
                 : "선택 중",
-            detail: pending.actor === me ? pending.detail : undefined,
+            detail:
+              pending.actor === me ||
+              ["event", "repair", "twins", "shop"].includes(pending.kind)
+                ? pending.detail
+                : undefined,
             options:
               pending.actor === me
                 ? pending.options.map((option) => {

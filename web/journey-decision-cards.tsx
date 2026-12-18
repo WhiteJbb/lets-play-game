@@ -15,17 +15,24 @@ const money = (value: number) => `${value.toLocaleString("ko-KR")}만 원`;
 export function JourneyCardArtwork({
   kind,
   definitionId,
+  title = "",
 }: {
   kind: string;
   definitionId?: string;
+  title?: string;
 }) {
   const stem =
     kind === "back"
       ? "card-back"
       : (kind === "job" || kind === "home") && definitionId
         ? kind + "-" + definitionId
-        : undefined;
-  if (!stem) return null;
+        : kind === "investment" ||
+            kind === "finance" ||
+            /급여|월급|자금|투자|예금|펀드|보너스|회수/.test(title)
+          ? "moment-finance"
+          : kind === "family" || /결혼|배우자|아기|쌍둥이|가족|자녀/.test(title)
+            ? "moment-family"
+            : "moment-event";
   const src = files[`./media/journey-cards/${stem}.webp`];
   return (
     <span

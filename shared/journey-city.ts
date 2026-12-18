@@ -285,6 +285,7 @@ export type JourneyPending = {
     | "job-reveal"
     | "home"
     | "event"
+    | "event-draw"
     | "twins"
     | "shop"
     | "repair";
@@ -308,6 +309,9 @@ export type JourneyPending = {
   }[];
 };
 export type JourneyMovement = {
+  continuation?: boolean;
+  offset?: number;
+  rollId?: number;
   id: number;
   actor: number;
   roll: number;
@@ -334,7 +338,16 @@ export type JourneyReceipt = {
   memory: number;
   cell: string;
 };
+export type JourneyCheckpoint = {
+  id: string;
+  actor: number;
+  key: string;
+  remaining: number;
+  deadline: number;
+  receipt: JourneyReceipt;
+};
 export type JourneyCityView = {
+  checkpoint?: JourneyCheckpoint;
   version: 2;
   receipts?: JourneyReceipt[];
   players: JourneyCityPlayer[];

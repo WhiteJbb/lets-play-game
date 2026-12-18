@@ -24,7 +24,11 @@ export function enqueueJourney(
   const queue =
     id > old
       ? [...state.queue, incoming]
-      : state.queue.map((v) => (v.movement?.id === id ? incoming : v));
+      : state.queue.map((v) =>
+          v.movement?.id === id
+            ? { ...incoming, checkpoint: incoming.checkpoint ?? v.checkpoint }
+            : v,
+        );
   return { latest: incoming, queue };
 }
 /** A same-roll family choice may still be boarding after the road completed. */
@@ -64,19 +68,43 @@ export function useJourneyPlayback(
   }));
   const next = enqueueJourney(state, incoming, snap);
   if (next !== state) setState(next);
+  const [checkpointHold, setCheckpointHold] = useState<{
+    view: JourneyCityView;
+    until: number;
+  }>();
+  // A faster actor may confirm while an observer is still driving. Keep the
+  // exact stopped snapshot long enough to read its one card before the next leg.
+  useEffect(() => {
+    if (!checkpointHold) return;
+    if (snap) {
+      setCheckpointHold(undefined);
+      return;
+    }
+    if (incoming.checkpoint?.id === checkpointHold.view.checkpoint?.id) return;
+    const timer = window.setTimeout(
+      () => setCheckpointHold(undefined),
+      Math.max(0, checkpointHold.until - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [checkpointHold, incoming.checkpoint?.id, snap]);
   const previous = useRef(incoming);
-  const view = journeyPlaybackView(next, previous.current, hold, snap);
+  const view =
+    checkpointHold && !snap
+      ? checkpointHold.view
+      : journeyPlaybackView(next, previous.current, hold, snap);
   previous.current = view;
   const motion = useJourneyPresentation(view.movement, snap, ready);
   const complete = useCallback(
     (id: number) => {
       motion.complete(id);
+      if (view.checkpoint)
+        setCheckpointHold({ view, until: Date.now() + 1800 });
       setState((current) => ({
         ...current,
         queue: current.queue.filter((v) => (v.movement?.id ?? -1) > id),
       }));
     },
-    [motion.complete],
+    [motion.complete, view],
   );
   return { view, presentation: motion.presentation, complete };
 }

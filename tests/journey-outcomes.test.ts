@@ -12,6 +12,7 @@ import {
 const game = (roll = 4, events = JOURNEY_TEST_EVENTS.slice(0, 0)) =>
   new JourneyCity(["솔", "별"], {
     starter: true,
+    checkpoints: false,
     events,
     random: (min, max) => (min === 1 && max === 11 ? roll : min),
   });

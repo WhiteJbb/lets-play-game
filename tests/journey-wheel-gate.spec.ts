@@ -45,6 +45,7 @@ test("Journey physical mesh stays parked until the real wheel result, then lands
   start.journey = (names) =>
     new JourneyCity(names, {
       starter: true,
+      checkpoints: false, // This fixture isolates continuous renderer/spinner behavior.
       events: [],
       random: (min, max) => (min === 1 && max === 11 ? 4 : min),
     });

@@ -287,6 +287,7 @@ test("Journey PC spinner: a centered real control, confirmed wheel and settle, r
           random: queue([4, 4]),
           events: [],
           starter: true,
+          checkpoints: false, // This fixture isolates continuous renderer/spinner behavior.
         }),
       async ({ a, b }) => {
         await Promise.all([
@@ -480,6 +481,7 @@ test("Journey two PC players: real map and keyboard routes, divergent 4 and 9 ro
         random: queue([4, 4, 9, 9, 9, 3]),
         events: [],
         starter: true,
+        checkpoints: false, // This fixture isolates continuous renderer/spinner behavior.
       }),
     async ({ a, b }) => {
       await button(a, "게임 시작").click();
@@ -616,6 +618,7 @@ test("Journey six-seat friend room fits both desktop resolutions from real brows
         random: queue([7]),
         events: JOURNEY_TEST_EVENTS,
         starter: true,
+        checkpoints: false, // This fixture isolates continuous renderer/spinner behavior.
       });
       return instance;
     },
@@ -655,6 +658,7 @@ test("Journey PC family park uses the actual engine and scene for 2 → 3 → 5 
         random: queue([7]),
         events: [],
         starter: true,
+        checkpoints: false, // This fixture isolates continuous renderer/spinner behavior.
       });
       // Reach the landmark fixture without replaying four districts on every browser test.
       Object.assign(g, { pending: undefined });

@@ -28,7 +28,11 @@ import { JourneyDecisionCards } from "./journey-decision-cards.tsx";
 import { JourneyDecisionDialog } from "./journey-decision-dialog.tsx";
 import { JOURNEY_SPIN_MS } from "./journey-presentation.ts";
 import { useJourneyPlayback } from "./journey-playback.ts";
-import { JourneyNotice, useJourneyNotices } from "./journey-notices.tsx";
+import {
+  JourneyCheckpointCard,
+  JourneyPhysicalCard,
+} from "./journey-event-card.tsx";
+import { JourneyCardArtwork } from "./journey-decision-cards.tsx";
 import { JourneySpinner } from "./journey-spinner.tsx";
 import { JourneyVault } from "./journey-vault.tsx";
 import "./journey-city-session.css";
@@ -160,7 +164,10 @@ export default function JourneyCitySession({
   const photo = photoKey ? portraits[photoKey] : undefined;
   const pending = presentation ? undefined : view.pending;
   const isMyTurn = s.me === t.turn && !allDone && !my?.retired;
-  const ownDecision = pending?.actor === s.me && isMyTurn ? pending : undefined;
+  const ownDecision =
+    pending?.actor === s.me && isMyTurn && !view.checkpoint
+      ? pending
+      : undefined;
   const legal = new Set(t.moves.map((option) => option.key));
   const optionSet = ownDecision?.options ?? [];
   const presentedChoices =
@@ -226,39 +233,40 @@ export default function JourneyCitySession({
   const shortStop = !!motion && actualSteps < motion.roll;
   const destination = motion?.path.at(-1);
   const focusAfterMove = useRef(false);
-  const notices = useJourneyNotices(
-    view.receipts ?? [],
-    !!presentation || !!vault || effectsBusy,
-  );
-  const shownSpin = !presentation && roll && !notices.current;
+  const checkpoint =
+    !presentation && !effectsBusy ? view.checkpoint : undefined;
+  const shownSpin = !presentation && roll;
   const moving = presentation?.stage === "moving";
   const spinStage =
     presentation?.stage === "spinning" || presentation?.stage === "landed"
       ? presentation.stage
       : undefined;
+  const lastReceipt = revealed.receipts?.at(-1);
   const actionTitle = presentation
     ? presentation.stage === "spinning"
       ? "회전판이 돌고 있어요"
       : moving
         ? presentation.roll + "칸 · 자동차 이동 중"
         : presentation.roll + "칸"
-    : ownDecision
-      ? ownDecision.kind === "path"
-        ? "갈 길 고르기"
-        : ownDecision.kind === "home"
-          ? "집 둘러보기"
-          : ownDecision.title
-      : allDone
-        ? "정산을 확인하세요"
-        : roll
-          ? "다음 정차 지점으로"
-          : my?.retired
-            ? "관전 중"
-            : pending?.kind === "path"
-              ? "갈림길을 고르는 중"
-              : pending
-                ? "이벤트를 선택하는 중"
-                : "다음 차례를 기다리는 중";
+    : checkpoint
+      ? names[checkpoint.actor] + " 님 · 카드 확인 중"
+      : ownDecision
+        ? ownDecision.kind === "path"
+          ? "갈 길 고르기"
+          : ownDecision.kind === "home"
+            ? "집 둘러보기"
+            : ownDecision.title
+        : allDone
+          ? "정산을 확인하세요"
+          : roll
+            ? "다음 정차 지점으로"
+            : my?.retired
+              ? "관전 중"
+              : pending?.kind === "path"
+                ? "갈림길을 고르는 중"
+                : pending
+                  ? "이벤트를 선택하는 중"
+                  : "다음 차례를 기다리는 중";
 
   useEffect(() => {
     if (!locked) lastSent.current = undefined;
@@ -539,11 +547,45 @@ export default function JourneyCitySession({
               setCapture(() => renderPortrait)
             }
           />
-          {!ownDecision && (
-            <JourneyNotice
-              receipt={notices.current}
+          {pending?.actor !== s.me &&
+            pending?.kind === "event-draw" &&
+            !vault && (
+              <div className="journeyObserverDraw" role="status">
+                <JourneyCardArtwork kind="back" />
+                <strong>
+                  {names[pending.actor]} 님이 사건 카드를 뽑고 있어요
+                </strong>
+                <small>카드를 뽑으면 모두에게 결과가 보여요</small>
+              </div>
+            )}
+          {pending &&
+            pending.actor !== s.me &&
+            ["event", "repair", "twins", "shop"].includes(pending.kind) &&
+            !vault && (
+              <div className="journeyObserverChoice" role="status">
+                <p>{names[pending.actor]} 님이 선택하는 사건</p>
+                <JourneyPhysicalCard
+                  title={pending.title}
+                  description={pending.detail}
+                  badge="선택을 기다려요"
+                />
+              </div>
+            )}
+          {checkpoint && !vault && (
+            <JourneyCheckpointCard
+              key={checkpoint.id}
+              checkpoint={checkpoint}
               names={names}
-              dismiss={notices.dismiss}
+              me={s.me}
+              locked={actionLocked}
+              confirmed={incoming.checkpoint?.id !== checkpoint.id}
+              proceed={() => dispatch(checkpoint.key)}
+              privateCard={
+                checkpoint.actor === s.me &&
+                checkpoint.receipt.title === "새로운 기회"
+                  ? revealed.cards.findLast((c) => c.zone === "hand")
+                  : undefined
+              }
             />
           )}
           {ownDecision && hiddenPrompt !== choiceIdentity && !vault && (
@@ -558,14 +600,8 @@ export default function JourneyCitySession({
                     ?.focus({ preventScroll: true }),
                 );
               }}
-              cards={!!presentedChoices}
+              cards={!!presentedChoices || ownDecision.kind !== "path"}
             >
-              <JourneyNotice
-                receipt={notices.current}
-                names={names}
-                dismiss={notices.dismiss}
-                inline
-              />
               {presentedChoices ? (
                 <JourneyDecisionCards
                   decision={presentedChoices}
@@ -578,12 +614,30 @@ export default function JourneyCitySession({
                   choose={dispatch}
                   moveFocus={moveChoiceFocus}
                 />
+              ) : ownDecision.kind === "event-draw" ? (
+                <div className="journeyDrawTable">
+                  <h3>마을에서 도착한 소식</h3>
+                  <p>뒤집힌 사건 카드 한 장을 뽑아 확인하세요.</p>
+                  <button
+                    className="journeyDrawDeck"
+                    data-journey-command
+                    disabled={actionLocked || !legal.has(optionSet[0]?.key)}
+                    onClick={() => dispatch(optionSet[0].key)}
+                  >
+                    <JourneyCardArtwork kind="back" />
+                    <strong>사건 카드 뽑기</strong>
+                  </button>
+                </div>
               ) : (
                 <>
-                  {!!ownDecision.detail && ownDecision.kind !== "path" && (
-                    <p className="journeyDecisionDetail">
-                      {ownDecision.detail}
-                    </p>
+                  {ownDecision.kind !== "path" && (
+                    <div className="journeyEventDecisionFace">
+                      <JourneyPhysicalCard
+                        title={ownDecision.title}
+                        description={ownDecision.detail}
+                        badge="선택하는 사건"
+                      />
+                    </div>
                   )}
                   <div
                     className="journeyChoiceList"
@@ -790,6 +844,20 @@ export default function JourneyCitySession({
               )}
               {actionTitle}
             </h2>
+            {!presentation && !allDone && lastReceipt && !checkpoint && (
+              <p className="journeyLastMoment">
+                <span>
+                  {names[lastReceipt.actor]} 님 · {lastReceipt.title}
+                </span>
+                {!!lastReceipt.cash && (
+                  <strong>{signedCash(lastReceipt.cash)} 원</strong>
+                )}
+                {!!lastReceipt.skill && <span>역량 +{lastReceipt.skill}</span>}
+                {!!lastReceipt.memory && (
+                  <span>추억 +{lastReceipt.memory}</span>
+                )}
+              </p>
+            )}
             {!presentation && !allDone && motion && (
               <p
                 className="journeyMapReceipt"

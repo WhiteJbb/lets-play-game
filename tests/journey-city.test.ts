@@ -23,6 +23,7 @@ const fixed = (faces: number[], events: typeof JOURNEY_TEST_EVENTS = []) =>
       min === 1 && max === 11 ? (faces.shift() ?? 7) : min,
     events,
     starter: true,
+    checkpoints: false,
   });
 const view = (g: JourneyCity, me = g.turn) => g.view(me).journeyCity!;
 function act(g: JourneyCity, key: string, seat = g.turn) {

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomBytes } from "node:crypto";
@@ -7,6 +7,11 @@ import { io, type Socket } from "socket.io-client";
 import { createApp } from "../server/app.ts";
 import { start } from "../server/engine.ts";
 import { JourneyCity } from "../server/journey-city.ts";
+import {
+  JOURNEY_LIFE_MOMENTS,
+  JOURNEY_JOBS,
+  JOURNEY_HOMES,
+} from "../shared/journey-content.ts";
 import type { Down, Snapshot, Up } from "../shared/games.ts";
 
 test.use({
@@ -17,19 +22,12 @@ test.use({
   reducedMotion: "no-preference",
   viewport: { width: 1440, height: 900 },
 });
-const dismiss = async (p: Page) => {
-  for (
-    let i = 0;
-    i < 8 && (await p.getByRole("button", { name: "소식 닫기" }).count());
-    i++
-  )
-    await p.getByRole("button", { name: "소식 닫기" }).click();
-};
 for (const scenario of [
-  "queue-normal",
-  "queue-fullscreen",
-  "wedding",
-  "stop-reduced",
+  "paydays-normal",
+  "paydays-fullscreen",
+  "event-deck",
+  "wedding-reduced",
+  "maturity-stop",
 ])
   test(`Journey real two-client ${scenario}: route and outcome receipt`, async ({
     page: a,
@@ -41,11 +39,113 @@ for (const scenario of [
     start.journey = (names) => {
       game = new JourneyCity(names, {
         starter: true,
-        events: [],
-        random: (min, max) => (min === 1 && max === 11 ? 4 : min),
+        events:
+          scenario === "event-deck"
+            ? JOURNEY_LIFE_MOMENTS.filter((e) => e.id === "life-first-project")
+            : [],
+        random: (min, max) =>
+          min === 1 && max === 11
+            ? scenario === "maturity-stop"
+              ? 1
+              : scenario === "event-deck"
+                ? 2
+                : scenario === "wedding-reduced"
+                  ? 3
+                  : 10
+            : min,
       });
-      if (scenario === "wedding") game.players[0].position = "J3-B01";
-      if (scenario === "stop-reduced") game.players[0].position = "J1-C02";
+      if (scenario === "wedding-reduced") game.players[0].position = "J3-B01";
+      if (scenario === "maturity-stop") {
+        const p = game.players[0];
+        p.position = "J6-C05";
+        const card = {
+          id: "maturity-fixture",
+          definitionId: "deposit",
+          owner: 0,
+          kind: "investment" as const,
+          title: "정기 예금",
+          description: "만기 회수",
+          zone: "table" as const,
+          status: "active" as const,
+          acquiredTurn: 1,
+          cell: "J6-A01",
+          amount: -500,
+        };
+        p.cards.push(card);
+        p.investment = { type: "deposit", card };
+      }
+      // Seed an owned collection to inspect every artwork family through the real private view.
+      if (scenario === "paydays-fullscreen") {
+        const job = JOURNEY_JOBS[0],
+          home = JOURNEY_HOMES[0];
+        game.players[0].cards.push(
+          {
+            id: "fixture-job",
+            owner: 0,
+            kind: "job",
+            definitionId: job.id,
+            title: job.title,
+            description: job.description,
+            amount: job.salary,
+            zone: "table",
+            status: "active",
+            acquiredTurn: 1,
+            cell: "J1-C06",
+          },
+          {
+            id: "fixture-home",
+            owner: 0,
+            kind: "home",
+            definitionId: home.id,
+            title: home.title,
+            description: home.description,
+            amount: -home.price,
+            zone: "table",
+            status: "active",
+            acquiredTurn: 1,
+            cell: "J3-C06",
+          },
+          {
+            id: "fixture-fund",
+            owner: 0,
+            kind: "investment",
+            definitionId: "deposit",
+            title: "정기 예금",
+            description: "다음 정차 지점에서 회수해요.",
+            amount: 300,
+            zone: "table",
+            status: "active",
+            acquiredTurn: 1,
+            cell: "J6-A01",
+          },
+          {
+            id: "fixture-family",
+            owner: 0,
+            kind: "keepsake",
+            definitionId: "marriage",
+            title: "결혼",
+            description: "두 사람이 함께 달리는 여정.",
+            zone: "album",
+            status: "applied",
+            acquiredTurn: 1,
+            cell: "J3-B03",
+          },
+          {
+            id: "fixture-held",
+            owner: 0,
+            kind: "event",
+            definitionId: "repair-cover",
+            title: "정비 보장권",
+            description: "정비 사건에서 지출 대신 사용할 수 있어요.",
+            zone: "hand",
+            status: "stored",
+            acquiredTurn: 1,
+            cell: "J1-A02",
+            ability: "repair",
+          },
+        );
+      }
+
       return game;
     };
     const inviteCode = randomBytes(28).toString("base64url");
@@ -93,21 +193,17 @@ for (const scenario of [
         guest = peer();
       let snapshot: Snapshot | undefined;
       guest.on("state", (s) => (snapshot = s));
-      const seat = await host
-        .timeout(7000)
-        .emitWithAck("request", {
-          kind: "create",
-          game: "journey",
-          name: "가을",
-        });
+      const seat = await host.timeout(7000).emitWithAck("request", {
+        kind: "create",
+        game: "journey",
+        name: "가을",
+      });
       assert(seat.code && seat.token, seat.error);
-      const other = await guest
-        .timeout(7000)
-        .emitWithAck("request", {
-          kind: "join",
-          code: seat.code,
-          name: "겨울",
-        });
+      const other = await guest.timeout(7000).emitWithAck("request", {
+        kind: "join",
+        code: seat.code,
+        name: "겨울",
+      });
       assert(other.token, other.error);
       await expect.poll(() => snapshot?.players.length).toBe(2);
       expect(
@@ -141,19 +237,16 @@ for (const scenario of [
           p.locator(".journeyCity[data-renderer=fallback]"),
         ).toBeVisible({ timeout: 30000 });
       }
-      if (scenario === "stop-reduced")
+      if (scenario === "wedding-reduced")
         await a.emulateMedia({ reducedMotion: "reduce" });
-      if (scenario === "queue-fullscreen") {
+      if (scenario === "paydays-fullscreen") {
         await a.setViewportSize({ width: 1920, height: 1080 });
         await a.keyboard.press("Escape");
         await a.getByRole("button", { name: "전체 화면", exact: true }).click();
         await expect(a.locator(".roomStage.immersive")).toHaveCount(1);
         await a.getByRole("button", { name: "선택 창 다시 열기" }).click();
       }
-      if (scenario.startsWith("queue"))
-        await b.getByRole("button", { name: "빠른 진행", exact: true }).click();
       await a.locator('[data-journey-choice="journeyPath:A"]').click();
-      await dismiss(a);
       await expect(
         a.getByRole("button", { name: "회전판 돌리기", exact: true }),
       ).toBeEnabled();
@@ -199,25 +292,70 @@ for (const scenario of [
         .poll(() => game!.view(0).journeyCity!.movement?.actor)
         .toBe(0);
       const first = structuredClone(game!.view(0).journeyCity!.movement!);
-      if (scenario.startsWith("queue")) {
-        await b.locator('[data-journey-choice="journeyPath:B"]').click();
-        await dismiss(b);
-        await b
-          .getByRole("button", { name: "회전판 돌리기", exact: true })
-          .click();
-        await expect
-          .poll(() => game!.view(0).journeyCity!.movement?.actor)
-          .toBe(1);
-        await expect(a.locator(".journeyRoadRibbon")).toHaveAttribute(
-          "data-travel-id",
-          String(game!.view(0).journeyCity!.movement!.id),
+      const checkpoint = a.locator("dialog.journeyCheckpointDialog[open]");
+      if (scenario === "event-deck") {
+        await expect(a.locator(".journeyDrawDeck")).toBeVisible();
+        await expect(b.locator(".journeyObserverDraw")).toBeVisible();
+        expect(game!.view(0).journeyCity!.pending!.kind).toBe("event-draw");
+        expect(JSON.stringify(game!.view(1))).not.toContain(
+          "life-first-project",
         );
+        await a.screenshot({ path: info.outputPath("event-deck-before.png") });
+        const secretKey = game!.view(0).journeyCity!.pending!.options[0].key;
+        await a.reload({ waitUntil: "domcontentloaded" });
+        await expect(a.locator(".journeyDrawDeck")).toBeVisible();
+        expect(game!.view(0).journeyCity!.pending!.options[0].key).toBe(
+          secretKey,
+        );
+        await a.locator(".journeyDrawDeck").click();
       }
-      await expect(a.locator(".journeyCityTable")).not.toHaveAttribute(
-        "data-journey-presentation",
-        /spinning|landed|moving/,
-      );
-      if (scenario !== "stop-reduced") {
+      await expect(checkpoint).toBeVisible({ timeout: 15000 });
+      await expect(b.locator(".journeyCheckpointDialog[open]")).toBeVisible({
+        timeout: 15000,
+      });
+      expect(await b.locator(".journeyCheckpointContinue").count()).toBe(0);
+      expect(game!.turn).toBe(0);
+      const cp = structuredClone(game!.view(0).journeyCity!.checkpoint!);
+      const balance = game!.players[0].cash;
+      if (scenario.startsWith("paydays")) {
+        expect(cp.remaining).toBe(7);
+        expect(game!.players[0].position).toBe("J1-A03");
+        await expect(checkpoint).toContainText("급여 입금 +400만 원");
+      } else if (scenario === "wedding-reduced") {
+        expect(game!.players[0].position).toBe("J3-B03");
+        await expect(checkpoint).toContainText("배우자가 함께 탔어요");
+        await expect(
+          checkpoint.locator('[data-journey-art="moment-family"] img'),
+        ).toBeVisible();
+      } else if (scenario === "maturity-stop") {
+        await expect(checkpoint).toContainText("정기 예금");
+        await expect(a.locator(".journeyDecisionModal[open]")).toHaveCount(0);
+        expect(game!.players[0].position).toBe("J6-C06");
+      } else await expect(checkpoint).toContainText("+220만 원");
+      await a.waitForTimeout(750);
+      expect(game!.players[0].cash).toBe(balance);
+      expect(game!.turn).toBe(0);
+      expect(game!.view(0).journeyCity!.checkpoint!.id).toBe(cp.id);
+      await expect(checkpoint.locator("img")).toBeVisible();
+      expect(
+        await checkpoint
+          .locator("img")
+          .evaluate(
+            (img: HTMLImageElement) => img.complete && img.naturalWidth > 0,
+          ),
+      ).toBe(true);
+      const box = await checkpoint.boundingBox();
+      assert(box);
+      const size = a.viewportSize()!;
+      expect(
+        box.x >= 0 &&
+          box.y >= 0 &&
+          box.x + box.width <= size.width &&
+          box.y + box.height <= size.height,
+      ).toBe(true);
+      await a.screenshot({ path: info.outputPath(scenario + ".png") });
+      await b.screenshot({ path: info.outputPath(scenario + "-observer.png") });
+      if (scenario === "paydays-normal") {
         const frames = await a.evaluate(
           () =>
             (window as any).receiptTrace as {
@@ -247,44 +385,65 @@ for (const scenario of [
         assert(travelled);
         expect(travelled.time - landed.time).toBeGreaterThanOrEqual(300);
       }
-      await expect(a.locator(".journeyNotice")).toBeVisible();
-      if (scenario === "wedding")
-        await expect(a.locator(".journeyNotice")).toContainText(
-          "배우자가 함께 탔어요",
-        );
-      else
-        await expect(a.locator(".journeyNotice")).toContainText(
-          "급여 입금 +400만 원",
-        );
-      if (scenario === "stop-reduced") {
-        await expect(
-          a.locator("dialog.journeyDecisionModal[open] .journeyNotice"),
-        ).toBeVisible();
-        await expect(a.locator(".journeyCareerBack").first()).toBeEnabled();
-      }
-      const box = await a.locator(".journeyNotice").boundingBox();
-      assert(box);
-      const size = a.viewportSize()!;
-      expect(
-        box.x >= 0 &&
-          box.y >= 0 &&
-          box.x + box.width <= size.width &&
-          box.y + box.height <= size.height,
-      ).toBe(true);
-      await a.screenshot({ path: info.outputPath(scenario + ".png") });
-      await b.screenshot({ path: info.outputPath(scenario + "-observer.png") });
       await a.reload({ waitUntil: "domcontentloaded" });
+      await expect(checkpoint).toBeVisible({ timeout: 15000 });
+      expect(game!.view(0).journeyCity!.checkpoint!.id).toBe(cp.id);
+      expect(game!.players[0].cash).toBe(balance);
       await expect(
-        a.locator(".journeyCity[data-renderer=fallback]"),
-      ).toBeVisible({ timeout: 30000 });
-      await expect(a.locator(".journeyRoadRibbon")).toHaveAttribute(
-        "data-travel",
-        "parked",
-      );
-      await expect(a.locator(".journeyNotice")).toHaveCount(0);
-      await expect(
-        a.locator("[data-spinner=spinning],[data-spinner=landed]"),
+        a.locator('[data-spinner="spinning"],[data-spinner="landed"]'),
       ).toHaveCount(0);
+      await a.locator(".journeyCheckpointContinue").click();
+      if (scenario.startsWith("paydays")) {
+        await expect(checkpoint).toBeVisible({ timeout: 15000 });
+        await expect(checkpoint).not.toHaveAttribute(
+          "data-journey-checkpoint",
+          cp.id,
+        );
+        expect(game!.players[0].position).toBe("J1-C03");
+        expect(game!.view(0).journeyCity!.checkpoint!.remaining).toBe(1);
+        expect(game!.players[0].cash).toBe(balance + 400);
+        expect(game!.turn).toBe(0);
+        await expect(
+          a.locator('[data-spinner="spinning"],[data-spinner="landed"]'),
+        ).toHaveCount(0);
+        await a.locator(".journeyCheckpointContinue").click();
+      }
+      if (scenario === "maturity-stop") {
+        await expect(
+          a.locator('[data-journey-choice="journeyPath:A"]'),
+        ).toBeVisible();
+        expect(game!.players[0].position).toBe("J6-C06");
+        await a.locator('[data-journey-choice="journeyPath:A"]').click();
+      }
+      await expect.poll(() => game!.turn).toBe(1);
+      await expect(checkpoint).toHaveCount(0);
+      await expect(
+        b.locator('[data-journey-choice="journeyPath:A"]'),
+      ).toBeVisible();
+      await a.getByRole("button", { name: /^내 카드/ }).click();
+      await expect(a.locator(".journeyVault[open]")).toBeVisible();
+      const cards = a.locator(".journeyVaultDeck .journeyPhysicalCard");
+      expect(await cards.count()).toBeGreaterThan(0);
+      for (const img of await cards.locator("img").all())
+        expect(
+          await img.evaluate(
+            (im: HTMLImageElement) => im.complete && im.naturalWidth > 0,
+          ),
+        ).toBe(true);
+      if (scenario === "paydays-fullscreen") {
+        expect(await cards.count()).toBe(6);
+        for (const kind of ["job", "home", "investment", "keepsake", "event"])
+          await expect(
+            a
+              .locator(`.journeyVaultDeck [data-card-kind="${kind}"] img`)
+              .first(),
+          ).toBeVisible();
+        await a.getByRole("button", { name: "손패 1", exact: true }).click();
+        await expect(a.locator(".journeyVaultDeck button")).toHaveCount(1);
+        await a.getByRole("button", { name: "전체 6", exact: true }).click();
+        expect(JSON.stringify(game!.view(1))).not.toContain("fixture-held");
+      }
+      await a.screenshot({ path: info.outputPath(scenario + "-album.png") });
     } finally {
       await b.close();
       for (const socket of sockets) socket.close();

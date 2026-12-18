@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { JourneyCardArtwork } from "./journey-decision-cards.tsx";
+import { JourneyPhysicalCard } from "./journey-event-card.tsx";
 import "./journey-vault.css";
 
 type Mode = "cards" | "settlement" | "passengers";
@@ -171,6 +171,7 @@ export function JourneyVault({
     <dialog
       ref={dlg}
       className="journeyVault"
+      data-mode={mode}
       data-final-outcome={(mode === "settlement" && allDone) || undefined}
       aria-labelledby="journey-vault-heading"
       onCancel={(e) => {
@@ -220,23 +221,29 @@ export function JourneyVault({
                     aria-pressed={current.id === card.id}
                     onClick={() => setSelected(card.id)}
                   >
-                    <small>{kinds[card.kind] ?? "카드"}</small>
-                    <strong>{card.title}</strong>
-                    <span>{states[card.status] ?? card.status}</span>
+                    <JourneyPhysicalCard
+                      compact
+                      kind={card.kind}
+                      definitionId={card.definitionId}
+                      title={card.title}
+                      amount={card.amount}
+                      badge={kinds[card.kind] ?? "카드"}
+                    />
+                    <small className="journeyVaultCardState">
+                      {states[card.status] ?? card.status}
+                    </small>
                   </button>
                 ))}
               </div>
               <article className="journeyVaultFace" aria-label="선택한 카드">
-                <small>
-                  {kinds[current.kind] ?? "카드"} ·{" "}
-                  {states[current.status] ?? current.status}
-                </small>
-                <h3>{current.title}</h3>
-                <JourneyCardArtwork
+                <JourneyPhysicalCard
                   kind={current.kind}
                   definitionId={current.definitionId}
+                  title={current.title}
+                  description={current.description}
+                  amount={current.amount}
+                  badge={kinds[current.kind] ?? "카드"}
                 />
-                <p>{current.description}</p>
                 <dl>
                   <div>
                     <dt>획득한 턴</dt>

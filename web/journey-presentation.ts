@@ -46,6 +46,7 @@ export function journeyTravelBeats(movement: JourneyMovement, start: number) {
 }
 
 type JourneyPlan = {
+  continuation?: boolean;
   id: number;
   actor: number;
   roll: number;
@@ -62,10 +63,11 @@ export function journeyPresentationPlan(
   movement: JourneyMovement,
   now: number,
 ): JourneyPlan {
-  const spinEndsAt = now + JOURNEY_SPIN_MS;
-  const startsAt = spinEndsAt + JOURNEY_HOLD_MS;
+  const spinEndsAt = now + (movement.continuation ? 0 : JOURNEY_SPIN_MS);
+  const startsAt = spinEndsAt + (movement.continuation ? 0 : JOURNEY_HOLD_MS);
   return {
     id: movement.id,
+    continuation: movement.continuation,
     actor: movement.actor,
     roll: movement.roll,
     beganAt: now,
@@ -167,7 +169,12 @@ export function useJourneyPresentation(
   const plan =
     next.plan && next.plan.id > (completed ?? -1) ? next.plan : undefined;
   const id = plan?.id;
-  const stage = phase?.id === id ? phase?.stage : "spinning";
+  const stage =
+    phase?.id === id
+      ? phase?.stage
+      : plan?.continuation
+        ? "moving"
+        : "spinning";
   const available = stage === "moving" ? rendererReady : undefined;
 
   useLayoutEffect(() => {

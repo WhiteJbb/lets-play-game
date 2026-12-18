@@ -201,3 +201,78 @@
     animation: none;
   }
 }
+
+/* An album of physical illustrated cards, not a text inventory. */
+.journeyVault[data-mode="cards"] {
+  width: min(1180px, calc(100% - 36px));
+}
+.journeyVault[data-mode="cards"] .journeyVaultLayout {
+  grid-template-columns: minmax(0, 1.8fr) minmax(290px, 0.9fr);
+  gap: 26px;
+}
+.journeyVault[data-mode="cards"] .journeyVaultDeck {
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 18px;
+  max-height: calc(100dvh - 218px);
+  padding: 12px;
+}
+.journeyVault[data-mode="cards"] .journeyVaultDeck button {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  display: block;
+  border-radius: 9px;
+}
+.journeyVault[data-mode="cards"]
+  .journeyVaultDeck
+  button[aria-pressed="true"]
+  .journeyPhysicalCard {
+  outline: 3px solid #dfba6d;
+  outline-offset: 4px;
+}
+.journeyVault[data-mode="cards"] .journeyVaultDeck .journeyPhysicalCard {
+  text-align: left;
+  color: #253c31;
+}
+.journeyVault[data-mode="cards"]
+  .journeyVaultDeck
+  .journeyPhysicalCardBody
+  span {
+  color: #253c31;
+}
+.journeyVault[data-mode="cards"]
+  .journeyVaultDeck
+  .journeyPhysicalCardTop
+  span {
+  color: #f4ead6;
+}
+.journeyVaultCardState {
+  display: block;
+  margin-top: 9px;
+  text-align: center;
+}
+.journeyVault[data-mode="cards"] .journeyVaultFace {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.journeyVault[data-mode="cards"] .journeyVaultFace dl {
+  font-size: 0.82rem;
+}
+.journeyVault[data-mode="cards"] .journeyPhysicalCard small {
+  color: inherit;
+}
+@media (max-width: 760px) {
+  .journeyVault[data-mode="cards"] .journeyVaultLayout {
+    grid-template-columns: 1fr;
+  }
+  .journeyVault[data-mode="cards"] .journeyVaultDeck {
+    max-height: 300px;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+  .journeyVaultFace {
+    max-width: 420px;
+    margin: auto;
+  }
+}
