@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { JourneyCityView } from "../shared/journey-city.ts";
 import { useJourneyPresentation } from "./journey-presentation.ts";
 
@@ -27,10 +27,20 @@ export function enqueueJourney(
       : state.queue.map((v) => (v.movement?.id === id ? incoming : v));
   return { latest: incoming, queue };
 }
+/** A same-roll family choice may still be boarding after the road completed. */
+export function journeyPlaybackView(
+  state: JourneyPlayback,
+  previous: JourneyCityView,
+  hold: boolean,
+  skip: boolean,
+) {
+  return hold && !skip ? previous : (state.queue[0] ?? state.latest);
+}
 export function useJourneyPlayback(
   incoming: JourneyCityView,
   skip: boolean,
   ready?: boolean,
+  hold = false,
 ) {
   const [hidden, setHidden] = useState(() => document.hidden);
   const [reduced, setReduced] = useState(
@@ -54,7 +64,9 @@ export function useJourneyPlayback(
   }));
   const next = enqueueJourney(state, incoming, snap);
   if (next !== state) setState(next);
-  const view = next.queue[0] ?? next.latest;
+  const previous = useRef(incoming);
+  const view = journeyPlaybackView(next, previous.current, hold, snap);
+  previous.current = view;
   const motion = useJourneyPresentation(view.movement, snap, ready);
   const complete = useCallback(
     (id: number) => {

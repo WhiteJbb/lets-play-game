@@ -5,7 +5,10 @@ import {
   JOURNEY_LIFE_MOMENTS,
   JOURNEY_TEST_EVENTS,
 } from "../shared/journey-content.ts";
-import { enqueueJourney } from "../web/journey-playback.ts";
+import {
+  enqueueJourney,
+  journeyPlaybackView,
+} from "../web/journey-playback.ts";
 const game = (roll = 4, events = JOURNEY_TEST_EVENTS.slice(0, 0)) =>
   new JourneyCity(["솔", "별"], {
     starter: true,
@@ -122,4 +125,18 @@ test("original applied event receipt names its cause and shows the expense, neve
     assert(receipt.lines.includes(events[0].description));
     assert(!JSON.stringify(receipt).includes('"debt"'));
   }
+});
+
+test("a queued next roll waits for same-roll family boarding, but explicit skip always releases it", () => {
+  const g = game();
+  act(g, "journeyPath:A");
+  act(g, "journeyRoll");
+  const family = view(g);
+  act(g, "journeyPath:B");
+  act(g, "journeyRoll");
+  const later = view(g);
+  const state = { latest: later, queue: [later] };
+  assert.equal(journeyPlaybackView(state, family, true, false), family);
+  assert.equal(journeyPlaybackView(state, family, false, false), later);
+  assert.equal(journeyPlaybackView(state, family, true, true), later);
 });

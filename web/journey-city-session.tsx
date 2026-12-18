@@ -127,6 +127,7 @@ export default function JourneyCitySession({
     incoming,
     silent || skipMotion,
     mapReady,
+    effectsBusy,
   );
   const motion = view.movement;
   const shown = useRef(view);
