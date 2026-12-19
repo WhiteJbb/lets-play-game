@@ -122,6 +122,7 @@ test(
       assert.equal(a.state.rank?.seats[0]?.tier, "unplaced");
       assert((await a.req({ kind: "cancel", rev: a.state.rev })).error);
       assert(!(await a.move("card:4")).error);
+      assert(!(await a.move(a.state.table!.shedding!.calls![0].key)).error);
       b.socket.close();
       const resumed = await connect(guestCookie);
       assert(!(await resumed.req({ kind: "resume", code, token })).error);

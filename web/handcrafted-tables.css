@@ -595,3 +595,124 @@
   background: transparent;
   outline-color: #8b2923;
 }
+
+/* One-card calls stay on the felt and never block suit selection. */
+.oneCallRace {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  position: relative;
+  z-index: 5;
+  margin: 0 auto 12px;
+}
+.oneCallOffer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 12px 9px 18px;
+  color: #fff9eb;
+  background: rgba(7, 25, 22, 0.94);
+  border: 1px solid #e6bf6a;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #0005;
+}
+.oneCallOffer > span {
+  font-size: clamp(14px, 1.1vw, 20px);
+  max-width: 15ch;
+  overflow-wrap: anywhere;
+}
+.oneCallOffer strong {
+  display: block;
+}
+.oneCallOffer button {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 20px;
+  border: 1px solid #f5db9d;
+  border-radius: 9px;
+  background: #e7c475;
+  color: #172c26;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: clamp(20px, 1.6vw, 28px);
+  line-height: 1.15;
+  box-shadow: 0 3px 0 #8e7136;
+}
+.oneCallOffer button span {
+  font-size: 12px;
+  font-weight: 500;
+}
+.oneCallOffer button:hover:not(:disabled) {
+  background: #f4d99e;
+  transform: translateY(-1px);
+}
+.oneCallOffer button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.oneCallOffer button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+.oneCallOffer button:disabled {
+  opacity: 0.65;
+}
+.oneCallReceipt {
+  margin: 0 0 8px;
+  text-align: center;
+  color: #f7e6bf;
+  font-size: clamp(14px, 1vw, 19px);
+  font-weight: 650;
+}
+@media (max-width: 600px) {
+  .oneCallRace {
+    gap: 6px;
+  }
+  .oneCallOffer {
+    gap: 8px;
+    padding: 7px 9px;
+  }
+  .oneCallOffer button {
+    padding: 8px 13px;
+  }
+}
+/* The call sits beside the cards, not in a new row that pushes the hand off-screen. */
+@media (min-width: 900px) {
+  .roomStage .play[data-game="one"] .cardCourt .shedScene:has(.oneCallRace) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 200px);
+    align-items: center;
+    column-gap: 18px;
+  }
+  .roomStage .play[data-game="one"] .cardCourt .shedScene:has(.oneCallRace) > .shedStations,
+  .roomStage .play[data-game="one"] .cardCourt .shedScene:has(.oneCallRace) > .suitRouting,
+  .roomStage .play[data-game="one"] .cardCourt .shedScene:has(.oneCallRace) > .suitAtDiscard {
+    grid-column: 1;
+  }
+  .roomStage .play[data-game="one"] .cardCourt .shedScene:has(.oneCallRace) > .shedStations {
+    grid-row: 1;
+    gap: 16px;
+  }
+  .roomStage .play[data-game="one"] .cardCourt .oneCallRace {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-height: 210px;
+    overflow-y: auto;
+    align-content: start;
+    margin: 0;
+    scrollbar-width: thin;
+    padding: 5px;
+  }
+  .roomStage .play[data-game="one"] .cardCourt .oneCallOffer {
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px;
+    width: 100%;
+  }
+  .oneCallOffer > span { max-width: 100%; text-align: center; }
+  .oneCallOffer strong { display: inline; }
+  .oneCallOffer button { width: 100%; padding-inline: 8px; }
+}

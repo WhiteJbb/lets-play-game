@@ -7,7 +7,7 @@ import {
   COLOR_JOKER,
   SPADE_ACE,
 } from "../shared/games.ts";
-import type { BlackjackState } from "../shared/games.ts";
+import type { BlackjackState, Table } from "../shared/games.ts";
 
 export class Shed extends Game {
   one: boolean;
@@ -20,6 +20,92 @@ export class Shed extends Game {
   passes = 0;
   direction = 1;
   #oneNext = new Set<number>();
+  #callNonce = globalThis.crypto.randomUUID();
+  #callSequence = 0;
+  #calls = new Map<number, string>();
+  #declared = new Set<number>();
+  #callResult?: { target: number; actor: number; drawn: number; index: number };
+  private clearCall(seat: number) {
+    this.#calls.delete(seat);
+    this.#declared.delete(seat);
+  }
+  private openCall(seat: number) {
+    this.clearCall(seat);
+    if (this.one && this.hands[seat].length === 1)
+      this.#calls.set(
+        seat,
+        `oneCall:${this.#callNonce}.${++this.#callSequence}.${seat}`,
+      );
+  }
+  private callMoves(seat: number) {
+    if (
+      !this.one ||
+      this.result ||
+      !Number.isInteger(seat) ||
+      seat < 0 ||
+      seat >= this.n
+    )
+      return [];
+    return [...this.#calls]
+      .filter(([target]) => this.hands[target].length === 1)
+      .map(([target, key]) =>
+        action(
+          key,
+          target === seat ? "원카드!" : `${this.names[target]} 원카드 잡기`,
+          () => {
+            // Resolve before any mutation. Node processes the first valid request atomically.
+            this.#calls.delete(target);
+            let drawn = 0;
+            if (target === seat) {
+              this.#declared.add(target);
+              this.note = `${this.names[target]} · 원카드! 세이프`;
+            } else {
+              if (!this.stock.length && this.discard.length > 1)
+                this.stock = shuffled(
+                  this.discard.splice(0, this.discard.length - 1),
+                );
+              if (this.stock.length) {
+                this.hands[target].push(this.stock.pop()!);
+                drawn = 1;
+                this.passes = 0;
+                this.#oneNext.delete(target);
+              }
+              this.note = `${this.names[seat]} · 원카드! ${this.names[target]} ${drawn ? "한 장 받음" : "더미가 없어 벌칙 면제"}`;
+            }
+            this.#callResult = {
+              target,
+              actor: seat,
+              drawn,
+              index: this.cue.index + 1,
+            };
+          },
+        ),
+      );
+  }
+  override acceptsConcurrent(seat: number, key: string) {
+    return this.callMoves(seat).some((move) => move.key === key);
+  }
+  override act(seat: number, key: string) {
+    if (!key.startsWith("oneCall:")) return super.act(seat, key);
+    const move = this.callMoves(seat).find((move) => move.key === key);
+    if (!move) return false;
+    move.run();
+    this.cue = {
+      index: this.cue.index + 1,
+      kind: this.#callResult!.drawn ? "draw" : "turn",
+      actor: this.#callResult!.drawn ? this.#callResult!.target : seat,
+    };
+    return true;
+  }
+  override view(seat: number): Table {
+    const view = super.view(seat);
+    if (seat !== this.turn)
+      view.moves = this.callMoves(seat).map(({ key, label }) => ({
+        key,
+        label,
+      }));
+    return view;
+  }
   #playedEight = new Set<number>();
   #oneCardWinner?: number;
   rankWonOnNextSelfTurn(seat: number) {
@@ -75,6 +161,9 @@ export class Shed extends Game {
     return 0;
   }
   legal() {
+    return [...this.callMoves(this.turn), ...this.turnMoves()];
+  }
+  private turnMoves() {
     if (this.choosing)
       return suits.map((s, i) =>
         action("suit:" + i, s + " 선택", () => {
@@ -87,6 +176,9 @@ export class Shed extends Game {
     const hand = this.hands[this.turn];
     const wild = this.one ? 6 : 7;
     const moves = hand
+      .filter(
+        () => !(this.one && hand.length === 1 && this.#calls.has(this.turn)),
+      )
       .filter((c) =>
         this.attack
           ? this.canRespond(c)
@@ -102,7 +194,9 @@ export class Shed extends Game {
             cancel = this.canCancel(c);
           const seat = this.turn;
           const startedWithOne = this.#oneNext.delete(seat);
+          this.clearCall(seat);
           hand.splice(hand.indexOf(c), 1);
+          this.openCall(seat);
           if (this.one && hand.length === 1) this.#oneNext.add(seat);
           if (!this.one && r === 7) this.#playedEight.add(seat);
           this.passes = 0;
@@ -162,6 +256,7 @@ export class Shed extends Game {
           () => {
             this.#oneNext.delete(this.turn);
             const n = Math.min(available, this.attack || 1);
+            if (n) this.clearCall(this.turn);
             for (let i = 0; i < n; i++) {
               if (!this.stock.length)
                 this.stock = shuffled(
@@ -203,6 +298,20 @@ export class Shed extends Game {
         choosing: this.choosing,
         attack: this.attack,
         reversed: this.direction < 0,
+        ...(this.one && {
+          calls: this.result
+            ? []
+            : [...this.#calls]
+                .filter(([target]) => this.hands[target].length === 1)
+                .map(([target, key]) => ({ target, key })),
+          declared: [...this.#declared].filter(
+            (seat) => this.hands[seat].length === 1,
+          ),
+          callResult:
+            this.#callResult && this.cue.index <= this.#callResult.index + 1
+              ? this.#callResult
+              : undefined,
+        }),
       },
       center: [this.top],
       count: this.stock.length,

@@ -25,12 +25,13 @@ for (const id of ids) {
         const view = g.view(seat);
         assert(view.moves.length, "no legal move: " + view.headline);
         const other = (seat + 1) % count;
-        if (!auction && view.maid?.phase !== "prepare") {
-          const offTurn = g.view(other).moves;
-          if (id === "chess") assert(offTurn.every(m => /^chess(?:Resign$|Offer$|Accept:|Decline:)/.test(m.key)));
-          else assert.equal(offTurn.length, 0);
-        }
-        assert(!g.act(other, view.moves[0].key));
+        const concurrentKey = (key: string) =>
+          (id === "one" && key.startsWith("oneCall:")) ||
+          (id === "chess" && /^chess(?:Resign$|Offer$|Accept:|Decline:)/.test(key));
+        if (!auction && view.maid?.phase !== "prepare")
+          assert(g.view(other).moves.every((m) => concurrentKey(m.key)));
+        const turnOnly = view.moves.find((m) => !concurrentKey(m.key));
+        if (turnOnly) assert(!g.act(other, turnOnly.key));
         assert(!g.act(seat, "unknown"));
         // Play a card/tile if possible, check/call in stud, bid low then
         // challenge, stand in blackjack and always take the next Yacht box.

@@ -357,7 +357,7 @@ export function Playfield({
     classic
       ? m.key === "pass"
       : m !== stockAction &&
-        !/^(bid|card|put|keep|score|tile|suit):/.test(m.key),
+        !/^(bid|card|put|keep|score|tile|suit|oneCall):/.test(m.key),
   );
   const hint = t.result ? "게임 종료" : t.maid?.phase === "prepare" ? "모두 함께 패 정리" : mine ? "내 차례" : name + " 님 차례";
   const inactive = !!t.result;

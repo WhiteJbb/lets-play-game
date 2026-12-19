@@ -71,6 +71,9 @@ test("six real One Card seats: only winner gets rank; next own turn proof; lower
   const g = oneCardSixNearEnd();
   move(g, "card:4");
   assert.equal(rankResult("one", g), undefined);
+  const declaration = g.view(0).shedding?.calls?.find(({ target }) => target === 0);
+  assert(declaration);
+  assert(g.act(0, declaration.key));
   for (let seat = 1; seat <= 5; seat++) {
     assert.equal(g.turn, seat);
     move(g, "draw");

@@ -342,6 +342,14 @@ export type Table = {
     choosing: boolean;
     attack: number;
     reversed: boolean;
+    calls?: { target: number; key: string }[];
+    declared?: number[];
+    callResult?: {
+      target: number;
+      actor: number;
+      drawn: number;
+      index: number;
+    };
   };
   blackjack?: { score: number; states: BlackjackState[]; revealed: boolean };
   heartTrick?: {

@@ -5,7 +5,11 @@ import { OldMaid, pair } from "../server/oldmaid.ts";
 import { COLOR_JOKER, MONO_JOKER, SPADE_ACE } from "../shared/games.ts";
 
 const names = ["민트", "망고", "누리"];
-const moves = (g: Shed) => g.view(g.turn).moves.map(({ key }) => key);
+const moves = (g: Shed) =>
+  g
+    .view(g.turn)
+    .moves.filter(({ key }) => !key.startsWith("oneCall:"))
+    .map(({ key }) => key);
 function fixture(top: number, attack: number, options: number[]) {
   const g = new Shed(names, true);
   g.turn = 0;

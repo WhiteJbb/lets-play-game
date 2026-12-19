@@ -296,6 +296,43 @@ export function ShedScene({
       }
       aria-label={eights ? "카드 더미와 현재 무늬" : "카드 더미와 공격"}
     >
+      {!eights && !t.result && !!row.calls?.length && (
+        <div className="oneCallRace" aria-label="원카드 선언">
+          {row.calls.map(({ target, key }) => (
+            <div className="oneCallOffer" key={key}>
+              <span>
+                <strong>
+                  {target === s.me ? "내 카드" : s.players[target].name}
+                </strong>{" "}
+                한 장!
+              </span>
+              <button
+                disabled={locked}
+                onClick={() => move(key)}
+                aria-label={
+                  target === s.me
+                    ? "원카드 선언하기"
+                    : `${s.players[target].name} 원카드 잡기`
+                }
+              >
+                원카드
+                <span>
+                  {target === s.me
+                    ? "먼저 외치면 세이프"
+                    : "먼저 누르면 상대 +1"}
+                </span>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {!eights && row.callResult && (
+        <p className="oneCallReceipt" role="status" key={row.callResult.index}>
+          {row.callResult.actor === row.callResult.target
+            ? `${s.players[row.callResult.target].name} · 원카드! 세이프`
+            : `${s.players[row.callResult.actor].name} 원카드! · ${s.players[row.callResult.target].name} ${row.callResult.drawn ? "+1장" : "더미 없음 · 벌칙 면제"}`}
+        </p>
+      )}
       <div className="center shedStations">
         <div className="deck stationsPocket">
           <small>카드 더미</small>
