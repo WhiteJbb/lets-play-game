@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { once } from "node:events";
+import sharp from "sharp";
 import { io, type Socket } from "socket.io-client";
 import { openDatabase } from "../server/database.ts";
 import { createApp } from "../server/app.ts";
@@ -22,7 +23,10 @@ async function fixture(
   const cookies = new Map<string, string>();
   for (const username of ["alice", "berry", "carol"]) {
     const user = db.createUser(username, "unused")!;
-    db.setDisplayName(user.id, {alice:"모카",berry:"라떼",carol:"카라"}[username]!);
+    db.setDisplayName(
+      user.id,
+      { alice: "모카", berry: "라떼", carol: "카라" }[username]!,
+    );
     const token = randomBytes(32).toString("base64url");
     const key = createHash("sha256").update(token).digest("hex");
     db.rotateSession(key, user.id, Date.now() + 3600_000, undefined);
@@ -90,7 +94,7 @@ async function fixture(
     });
     assert.equal(r.status, 200);
   }
-  return { tab, logout };
+  return { tab, logout, url, cookies };
 }
 async function until(ok: () => boolean) {
   for (let i = 0; i < 100; i++) {
@@ -186,7 +190,11 @@ test("only named recipients can accept; no code/token/seat leaks, single use and
     (await other.friend({ action: "dismiss", invitation: card.id })).error,
   );
   assert((await b.accept("not-an-invite", code)).error);
-  const join = await b.req({ kind: "acceptInvite", invitation: card.id, name: "모카" });
+  const join = await b.req({
+    kind: "acceptInvite",
+    invitation: card.id,
+    name: "모카",
+  });
   assert.equal(join.code, code);
   assert(join.token && join.token !== token);
   await until(
@@ -288,4 +296,81 @@ test("decline/cancel are directional, repeated requests limited, untrusted comma
   );
   assert.deepEqual(b.list?.friends, []);
   assert.deepEqual(b.list?.incoming, []);
+});
+
+test("accepted friends see live profile photos outside rooms; pending/strangers/guests cannot", async (t) => {
+  const { tab, url, cookies, logout } = await fixture(t, false);
+  const a = await tab("alice"),
+    b = await tab("berry"),
+    c = await tab("carol"),
+    guest = await tab();
+  const photo = await sharp({
+    create: { width: 80, height: 80, channels: 3, background: "#987465" },
+  })
+    .png()
+    .toBuffer();
+  const upload = () =>
+    fetch(url + "/api/account/avatar", {
+      method: "POST",
+      headers: {
+        Origin: url,
+        Cookie: cookies.get("berry")!,
+        "Content-Type": "image/png",
+      },
+      body: new Blob([photo]),
+    });
+  const read = (
+    path: string,
+    name?: string,
+    extra: Record<string, string> = {},
+  ) =>
+    fetch(url + path, {
+      headers: { ...(name && { Cookie: cookies.get(name)! }), ...extra },
+    });
+  const res = await upload();
+  assert.equal(res.status, 200);
+  const { avatar } = (await res.json()) as { avatar: string };
+  assert.equal((await read(avatar, "berry")).status, 200);
+  assert.equal((await read(avatar, "alice")).status, 404);
+  assert(!(await a.friend({ action: "add", username: "berry" })).error);
+  await until(() => b.list?.incoming.includes("alice") === true);
+  assert(!JSON.stringify(a.list).includes(avatar));
+  assert(!JSON.stringify(b.list).includes(avatar));
+  assert.equal((await read(avatar, "alice")).status, 404);
+  assert(!(await b.friend({ action: "accept", username: "alice" })).error);
+  await until(() => a.list?.friends[0]?.avatar === avatar);
+  assert.equal(b.list?.friends[0]?.avatar, null);
+  const delivered = await read(avatar, "alice");
+  assert.equal(delivered.status, 200);
+  assert.equal(delivered.headers.get("content-type"), "image/webp");
+  assert.equal(delivered.headers.get("cache-control"), "no-store");
+  assert.equal((await read(avatar, "carol")).status, 404);
+  assert.equal((await read(avatar)).status, 404);
+  assert.equal(
+    (await read(avatar, "alice", { "Sec-Fetch-Site": "cross-site" })).status,
+    404,
+  );
+  assert(!JSON.stringify(c.list).includes(avatar));
+  assert.equal(guest.list, undefined);
+  const replacement = ((await (await upload()).json()) as { avatar: string })
+    .avatar;
+  assert.notEqual(replacement, avatar);
+  await until(() => a.list?.friends[0]?.avatar === replacement);
+  assert.equal((await read(avatar, "alice")).status, 404);
+  assert.equal((await read(replacement, "alice")).status, 200);
+  const del = await fetch(url + "/api/account/avatar", {
+    method: "DELETE",
+    headers: { Origin: url, Cookie: cookies.get("berry")! },
+  });
+  assert.equal(del.status, 200);
+  await until(() => a.list?.friends[0]?.avatar === null);
+  assert.equal((await read(replacement, "alice")).status, 404);
+  const final = ((await (await upload()).json()) as { avatar: string }).avatar;
+  await until(() => a.list?.friends[0]?.avatar === final);
+  await logout("berry");
+  await until(() => a.list?.friends[0]?.online === false);
+  assert.equal((await read(final, "alice")).status, 200); // friendship, not online presence, grants access
+  assert(!(await a.friend({ action: "remove", username: "berry" })).error);
+  await until(() => a.list?.friends.length === 0);
+  assert.equal((await read(final, "alice")).status, 404);
 });

@@ -189,21 +189,18 @@
   font-size: 12px;
   justify-content: space-between;
 }
-.friendSeal,
-.friendChip {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 33px;
-  height: 33px;
-  border-radius: 50%;
-  font:
-    700 15px/1 var(--type-press, Georgia),
-    serif;
-  color: var(--sheet-accent);
-  background: #414b42;
-  outline: 1px solid #839487;
-  outline-offset: -4px;
+.friendAvatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  color: var(--sheet-muted);
+  background: var(--sheet-inset);
+  border: 1px solid var(--sheet-divider);
+}
+.friendToast .friendAvatar {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
 }
 .friendEntry {
   display: flex;
@@ -254,9 +251,5 @@
   }
   .friendOffer {
     padding-inline: 7px;
-  }
-  .friendChip {
-    width: 26px;
-    height: 26px;
   }
 }

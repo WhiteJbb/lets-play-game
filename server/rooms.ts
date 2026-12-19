@@ -300,6 +300,9 @@ export function rooms(
     }
   }
   const canSeeAvatar = (viewer: number, owner: number) => {
+    // Accepted friends can see profile photos even outside a shared room.
+    // Pending requests never grant image access.
+    if (contacts.mutual(viewer, owner)) return true;
     for (const room of list.values()) {
       const seats = room.players;
       if (
@@ -892,6 +895,11 @@ export function rooms(
     });
   });
   const unsubscribeAvatar = auth.onAvatar((id) => {
+    try {
+      friends.profileChanged(id);
+    } catch {
+      console.error("TABLE NO. 5: 친구 프로필 갱신 실패");
+    }
     for (const room of list.values()) {
       if (
         !room.players.some((p) => p.userId === id && activeIdentity(p) === id)

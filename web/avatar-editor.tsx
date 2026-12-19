@@ -167,8 +167,8 @@ export default function AvatarEditor({
         <p className="avatarEditorTitle">프로필 사진</p>
         <p className="avatarEditorHelp">
           {draft
-            ? "대기실에서 이 모습으로 보여요."
-            : "같은 방에 있는 로그인한 사람에게 보여요."}
+            ? "친구 목록과 대기실에서 이 모습으로 보여요."
+            : "수락한 친구와 같은 방의 로그인한 사람에게 보여요."}
         </p>
         <div className="avatarControls">
           <input

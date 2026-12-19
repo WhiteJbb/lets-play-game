@@ -11,6 +11,7 @@ import type {
   FriendList,
   Invitation,
 } from "../shared/friends.ts";
+import { SeatAvatar } from "./seat-avatar.tsx";
 import "./friends.css";
 
 type Props = {
@@ -85,9 +86,12 @@ export default function Friends({
     return (
       <div key={card.id} className="friendOffer">
         <div className="friendOfferTitle">
-          <span className="friendSeal" aria-hidden>
-            05
-          </span>
+          <SeatAvatar
+            className="friendAvatar"
+            avatar={
+              friends.find((friend) => friend.username === card.from)?.avatar
+            }
+          />
           <div>
             <small>게임 초대</small>
             <p>
@@ -107,10 +111,7 @@ export default function Friends({
               send({ kind: "acceptInvite", invitation: card.id });
             }}
           >
-            <button
-              disabled={locked}
-              className="friendAction sheetAction"
-            >
+            <button disabled={locked} className="friendAction sheetAction">
               입장하기
             </button>
           </form>
@@ -146,9 +147,13 @@ export default function Friends({
       </button>
       {!opened && !room && invitation && (
         <section className="friendToast" aria-label="받은 게임 초대">
-          <span className="friendSeal" aria-hidden>
-            05
-          </span>
+          <SeatAvatar
+            className="friendAvatar"
+            avatar={
+              friends.find((friend) => friend.username === invitation.from)
+                ?.avatar
+            }
+          />
           <div className="friendToastNote" role="status">
             <strong>{catalog[invitation.game].name} 초대</strong>
             <small>
@@ -206,7 +211,10 @@ export default function Friends({
               <h3>받은 친구 요청</h3>
               {incoming.map((username) => (
                 <div key={username} className="friendRow">
-                  <strong>@{username}</strong>
+                  <div className="friendEntry">
+                    <SeatAvatar className="friendAvatar" />
+                    <strong>@{username}</strong>
+                  </div>
                   <button
                     className="friendAction sheetAction"
                     disabled={locked}
@@ -258,12 +266,10 @@ export default function Friends({
             </p>
           )}
           {(inviteOnly ? available : friends).map(
-            ({ username, online, invited }) => (
+            ({ username, online, invited, avatar }) => (
               <div key={username} className="friendRow">
                 <div className="friendEntry">
-                  <span className="friendChip" aria-hidden>
-                    {username[0].toUpperCase()}
-                  </span>
+                  <SeatAvatar avatar={avatar} className="friendAvatar" />
                   <div>
                     <strong>@{username}</strong>
                     <small className={online ? "friendOnline" : ""}>
@@ -378,7 +384,10 @@ export default function Friends({
                   <h3>보낸 친구 요청</h3>
                   {outgoing.map((username) => (
                     <div key={username} className="friendRow">
-                      <strong>@{username}</strong>
+                      <div className="friendEntry">
+                        <SeatAvatar className="friendAvatar" />
+                        <strong>@{username}</strong>
+                      </div>
                       <button
                         disabled={locked}
                         onClick={() => command({ action: "cancel", username })}

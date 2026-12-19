@@ -75,6 +75,7 @@ export function friendService(
           username: row.username,
           online: online(row.id),
           invited: sent.has(row.id),
+          avatar: auth.avatarRef(row.id),
         });
       } else list[row.status].push(row.username);
     }
@@ -216,6 +217,7 @@ export function friendService(
 
   return {
     connect,
+    profileChanged: changedPresence,
     command,
     forget,
     invalid,
