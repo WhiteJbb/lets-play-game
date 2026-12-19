@@ -1,0 +1,138 @@
+.chessClockFace {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 3px 12px;
+  padding: 10px 12px;
+  border-left: 3px solid transparent;
+  background: #16251f;
+  color: #f6f5ee;
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+  border-radius: 4px;
+}
+.chessClockFace > span {
+  font-size: 12px;
+  opacity: 0.72;
+}
+.chessClockFace time {
+  font-size: clamp(24px, 2.4vw, 44px);
+  line-height: 1.05;
+  text-align: right;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+}
+.chessClockFace small {
+  grid-column: 1/-1;
+  text-align: right;
+  font-size: 11px;
+  opacity: 0.72;
+}
+.chessClockFace[data-running="true"] {
+  background: #f3f0e6;
+  color: #1c3027;
+  border-left-color: #5b9d72;
+}
+.chessClockFace[data-low="true"][data-running="true"] {
+  color: #9b292c;
+  border-left-color: #bd4545;
+}
+.chessMatchControls {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  align-self: start;
+}
+.chessMatchActions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chessMatchActions button,
+.chessDrawOffer button {
+  min-height: 38px;
+  flex: 1;
+  padding: 8px 10px;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 13px;
+  color: #f3f5ef;
+  background: #20382e;
+  border: 1px solid #738b795e;
+  border-radius: 5px;
+}
+.chessMatchActions button:disabled {
+  opacity: 0.45;
+}
+.chessDrawOffer {
+  padding: 12px;
+  background: #e9eee7;
+  color: #1d3327;
+  border-radius: 6px;
+  display: grid;
+  gap: 10px;
+}
+.chessDrawOffer strong {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.chessDrawOffer > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.chessDrawOffer small {
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .chessMatchControls {
+    grid-column: 1/-1;
+  }
+  .chessClockFace {
+    padding: 7px;
+  }
+  .chessClockFace time {
+    font-size: 26px;
+  }
+}
+/* Put the two clocks together instead of growing the existing score rail. */
+.roomStage
+  .play.seatEdition[data-game="chess"]
+  .duelTaken:has(.chessClockFace) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.roomStage .play.seatEdition[data-game="chess"] .duelTaken .chessMatchControls {
+  grid-column: 1/-1;
+}
+.roomStage
+  .play.seatEdition[data-game="chess"]
+  .takenWell:has(.chessClockFace) {
+  padding: 0;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.roomStage
+  .play.seatEdition[data-game="chess"]
+  .takenWell:has(.chessClockFace)
+  .takenCaption {
+  display: none;
+}
+.roomStage .play.seatEdition[data-game="chess"] .chessClockFace {
+  grid-template-columns: 1fr;
+  gap: 4px;
+  padding: 9px 7px;
+}
+.roomStage .play.seatEdition[data-game="chess"] .chessClockFace time {
+  text-align: left;
+  font-size: clamp(25px, 2.1vw, 40px);
+}
+.roomStage .play.seatEdition[data-game="chess"] .chessClockFace small {
+  text-align: left;
+  font-size: 11px;
+}
+.roomStage .play.seatEdition[data-game="chess"] .takenWell:has(.chessClockFace) ul {max-height:48px;overflow-y:auto;scrollbar-width:thin}

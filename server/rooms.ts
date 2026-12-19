@@ -17,6 +17,8 @@ import {
   withoutCardHints,
 } from "../shared/card-hints.ts";
 import { friendService } from "./friends.ts";
+import { ChessTable } from "./chess.ts";
+import { isChessClock, type ChessClock } from "../shared/chess-control.ts";
 import { start } from "./engine.ts";
 import type { Game } from "./core.ts";
 import type { Accounts } from "./accounts.ts";
@@ -41,6 +43,7 @@ export interface Room {
   players: Player[];
   board?: Game;
   boardVersion?: number;
+  chessClock?: ChessClock;
   cardHints: boolean;
   notice?: string;
   match?: {
@@ -357,6 +360,7 @@ export function rooms(
             ? undefined
             : withoutCardHints(r.game, r.board?.view(me), r.cardHints),
           confirmingResult: confirming || undefined,
+          chessClock: r.game === "chess" ? r.chessClock ?? "unlimited" : undefined,
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
           notice: r.notice,
@@ -739,6 +743,13 @@ export function rooms(
             if (m.mode === "ranked") r.rankReady.add(p.userId);
             break;
           }
+          case "chessClock":
+            if (r.game !== "chess" || r.board || !isChessClock(m.chessClock))
+              return fail("체스 대기실에서 시간 설정을 선택해 주세요.");
+            if (r.chessClock === m.chessClock) return {};
+            r.chessClock = m.chessClock;
+            resetReady(r);
+            break;
           case "cardHints":
             if (!supportsCardHints(r.game) || typeof m.cardHints !== "boolean")
               return fail("이 게임의 카드 힌트 설정을 확인해 주세요.");
@@ -818,6 +829,7 @@ export function rooms(
                   );
               }
             }
+            if (board instanceof ChessTable) board.setClock(r.chessClock ?? "unlimited");
             r.board = board;
             r.boardVersion = r.rev + 1;
             r.match = {

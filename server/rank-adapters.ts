@@ -104,6 +104,7 @@ function result(
       return {
         seat,
         outcome,
+        ...(board instanceof ChessTable && board.resignedSeat === seat ? { forfeit: true } : {}),
         rank,
         ...(sharedWin ? { sharedWin: true } : {}),
         ...(proof.length ? { proof } : {}),
@@ -304,7 +305,7 @@ export function rankResult(
         return build("ordered", outcomeOrder(board));
       return;
     case "chess":
-      if (board instanceof ChessTable && board.board.isGameOver())
+      if (board instanceof ChessTable && (board.board.isGameOver() || board.terminalReason !== undefined))
         return build("ordered", outcomeOrder(board));
       return;
     case "janggi":

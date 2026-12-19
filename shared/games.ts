@@ -325,6 +325,7 @@ export type Table = {
     rows: (number | null)[][];
     upper: { subtotal: number; bonus: number }[];
   };
+  chessControl?: import("./chess-control.ts").ChessControl;
   grid?: number[];
   winningLine?: number[];
   forbidden?: Record<number, RenjuFoul>;
@@ -363,6 +364,7 @@ export type Snapshot = {
   seatedFriends?: string[];
   table?: Table;
   boardVersion?: number;
+  chessClock?: import("./chess-control.ts").ChessClock;
   cardHints?: boolean;
   notice?: string;
   confirmingResult?: true;
@@ -379,6 +381,7 @@ export type Request = {
     | "start"
     | "cancel"
     | "choose"
+    | "chessClock"
     | "cardHints"
     | "rankMode"
     | "rankReady"
@@ -396,6 +399,7 @@ export type Request = {
   key?: string;
   rev?: number;
   seat?: number;
+  chessClock?: import("./chess-control.ts").ChessClock;
   cardHints?: boolean;
   mode?: import("./rank.ts").RankMode;
   ready?: boolean;

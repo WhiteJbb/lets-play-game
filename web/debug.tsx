@@ -1,3 +1,5 @@
+import { ChessTable } from "../server/chess.ts";
+import { isChessClock, type ChessClock } from "../shared/chess-control.ts";
 import { TableSelect } from "./table-select.tsx";
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
@@ -66,6 +68,7 @@ export function Debug({
     count: 2,
     rev: 0,
   });
+  const [chessClock, setChessClock] = useState<ChessClock>("unlimited");
   const [me, seat] = useState(0);
   const [auto, automatic] = useState(true);
   const [notice, message] = useState("");
@@ -81,6 +84,7 @@ export function Debug({
   const deadline = board?.timeoutAt?.();
   const snapshot: Snapshot = {
     code: "PREVIEW",
+    chessClock,
     game,
     rev,
     me,
@@ -146,9 +150,11 @@ export function Debug({
   }
   function newGame() {
     message("");
+    const next = start[game](roster);
+    if (next instanceof ChessTable) next.setClock(chessClock);
     setModel({
       ...model,
-      board: start[game](roster),
+      board: next,
       rev: rev + 1,
       boardVersion: rev + 1,
     });
@@ -158,7 +164,8 @@ export function Debug({
     setModel({ ...model, board: undefined, rev: rev + 1 });
   }
   function send(m: Request) {
-    if (m.kind === "move" && board && m.key && board.act(me, m.key))
+    if (m.kind === "chessClock" && !board && isChessClock(m.chessClock)) setChessClock(m.chessClock);
+    else if (m.kind === "move" && board && m.key && board.act(me, m.key))
       setModel({ ...model, rev: rev + 1 });
     else if (m.kind === "start" && !active) newGame();
     else if (m.kind === "cancel" || m.kind === "leave") {

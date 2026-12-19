@@ -1,3 +1,5 @@
+import { chessClocks, type ChessClock } from "../shared/chess-control.ts";
+import { TableSelect } from "./table-select.tsx";
 import type { MouseEventHandler } from "react";
 import { ConfirmAction } from "./confirm-action.tsx";
 import { Brand } from "./brand.tsx";
@@ -533,6 +535,11 @@ export function Room({
               <>
                 {!solo && <Share code={s.code} />}
                 <Rules game={game} />
+                {game === "chess" && <TableSelect label="체스 제한 시간"
+                  value={s.chessClock ?? "unlimited"} disabled={!mine || locked}
+                  onValueChange={(value) => send({ kind: "chessClock", chessClock: value as ChessClock })}>
+                  {Object.entries(chessClocks).map(([value, clock]) => <option key={value} value={value}>{clock.label}</option>)}
+                </TableSelect>}
                 {hintSwitch}
                 {soundToggle}
                 {leaveRoom}

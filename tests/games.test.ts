@@ -25,7 +25,11 @@ for (const id of ids) {
         const view = g.view(seat);
         assert(view.moves.length, "no legal move: " + view.headline);
         const other = (seat + 1) % count;
-        if (!auction && view.maid?.phase !== "prepare") assert.equal(g.view(other).moves.length, 0);
+        if (!auction && view.maid?.phase !== "prepare") {
+          const offTurn = g.view(other).moves;
+          if (id === "chess") assert(offTurn.every(m => /^chess(?:Resign$|Offer$|Accept:|Decline:)/.test(m.key)));
+          else assert.equal(offTurn.length, 0);
+        }
         assert(!g.act(other, view.moves[0].key));
         assert(!g.act(seat, "unknown"));
         // Play a card/tile if possible, check/call in stud, bid low then

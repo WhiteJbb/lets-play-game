@@ -1,3 +1,4 @@
+import { ChessMatchControls, ChessTime } from "./chess-controls.tsx";
 import { useEffect, useRef, useState } from "react";
 import { Flag } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -161,6 +162,7 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
               <strong>{takenBy[side]}</strong>
               <span>{captures[side].length}</span>
             </div>
+            {chess && t.chessControl && <ChessTime control={t.chessControl} side={side} />}
             {captures[side].length > 0 && (
               <ul>
                 {captures[side].map((p, i) => (
@@ -172,6 +174,7 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
             )}
           </div>
         ))}
+        {chess && <ChessMatchControls s={s} t={t} locked={locked} move={move} />}
       </div>
       {danger && (
         <div className="duelPlate">
