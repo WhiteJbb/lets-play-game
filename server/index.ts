@@ -1,9 +1,9 @@
-import express from "express";
+import { serveGamePages } from "./share-preview.ts";
 import { serveBuildAssets } from "./static-assets.ts";
 import { createApp, listen } from "./app.ts";
 const { app, server, stop } = createApp();
 app.use("/assets", serveBuildAssets("dist/assets"));
-app.use(express.static("dist"));
+app.use(serveGamePages("dist"));
 listen(server);
 
 let stopping = false;
