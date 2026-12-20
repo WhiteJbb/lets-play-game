@@ -136,3 +136,12 @@
   font-size: 11px;
 }
 .roomStage .play.seatEdition[data-game="chess"] .takenWell:has(.chessClockFace) ul {max-height:48px;overflow-y:auto;scrollbar-width:thin}
+
+/* Reuse the clock face without adding a second side rail to the Renju board. */
+.roomStage .gomokuClockPlayer { min-width:0; flex:1; display:grid; gap:5px; }
+.roomStage .gomokuClockPlayer > span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; display:block; }
+.roomStage .gomokuKey[data-timed="true"] { flex-wrap:wrap; }
+.roomStage .gomokuKey[data-timed="true"] > strong { order:3; flex-basis:100%; text-align:center; }
+.roomStage .gomokuClockPlayer .chessClockFace { grid-template-columns:auto 1fr; padding:6px; gap:2px 5px; }
+.roomStage .gomokuClockPlayer .chessClockFace time { grid-column:1/-1; grid-row:2; font-size:clamp(22px,2.3vw,38px); }
+.roomStage .gomokuClockPlayer .chessClockFace small { grid-column:2; grid-row:1; font-size:10px; }

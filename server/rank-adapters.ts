@@ -300,7 +300,7 @@ export function rankResult(
     case "gomoku":
       if (
         board instanceof Gomoku &&
-        (board.winningLine || board.grid.every(Boolean))
+        (board.winningLine || board.grid.every(Boolean) || board.terminalReason === "timeout")
       )
         return build("ordered", outcomeOrder(board));
       return;

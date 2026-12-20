@@ -325,6 +325,7 @@ export type Table = {
     rows: (number | null)[][];
     upper: { subtotal: number; bonus: number }[];
   };
+  gomokuControl?: import("./chess-control.ts").ChessControl;
   chessControl?: import("./chess-control.ts").ChessControl;
   grid?: number[];
   winningLine?: number[];
@@ -372,6 +373,7 @@ export type Snapshot = {
   seatedFriends?: string[];
   table?: Table;
   boardVersion?: number;
+  gomokuClock?: import("./chess-control.ts").ChessClock;
   chessClock?: import("./chess-control.ts").ChessClock;
   cardHints?: boolean;
   notice?: string;
@@ -390,6 +392,7 @@ export type Request = {
     | "cancel"
     | "choose"
     | "chessClock"
+    | "gomokuClock"
     | "cardHints"
     | "rankMode"
     | "rankReady"
@@ -407,6 +410,7 @@ export type Request = {
   key?: string;
   rev?: number;
   seat?: number;
+  gomokuClock?: import("./chess-control.ts").ChessClock;
   chessClock?: import("./chess-control.ts").ChessClock;
   cardHints?: boolean;
   mode?: import("./rank.ts").RankMode;

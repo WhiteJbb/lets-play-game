@@ -1,3 +1,4 @@
+import { chessClocks, type ChessClock } from "../shared/chess-control.ts";
 import { action, Game, seq, shuffled, sum } from "./core.ts";
 import { renjuAnalyzer, stoneLines, type RenjuFoul } from "../shared/renju.ts";
 import type { Tile } from "../shared/games.ts";
@@ -6,6 +7,50 @@ export class Gomoku extends Game {
   grid = seq(225).map(() => 0);
   winningLine?: number[];
   last?: number;
+  terminalReason?: "timeout";
+  private preset: ChessClock = "unlimited";
+  private remaining: [number, number] = [0, 0];
+  private tick: number;
+  private now: () => number;
+  constructor(names: string[], now = () => performance.now()) {
+    super(names);
+    this.now = now;
+    this.tick = now();
+  }
+  setClock(preset: ChessClock) {
+    if (this.last !== undefined || this.result) return;
+    this.preset = preset;
+    this.remaining = [chessClocks[preset].minutes * 60000, chessClocks[preset].minutes * 60000];
+    this.tick = this.now();
+  }
+  private clock() {
+    const value: [number, number] = [...this.remaining];
+    if (this.preset !== "unlimited" && !this.result)
+      value[this.turn] = Math.max(0, value[this.turn] - Math.max(0, this.now() - this.tick));
+    return value;
+  }
+  timeoutAt() {
+    return this.preset !== "unlimited" && !this.result ? Date.now() + this.clock()[this.turn] : undefined;
+  }
+  expire(_wallNow?: number) {
+    if (this.result || this.preset === "unlimited" || this.clock()[this.turn] > 0) return false;
+    this.remaining = this.clock();
+    this.terminalReason = "timeout";
+    this.winners([1 - this.turn], " · 시간 초과");
+    return true;
+  }
+  override act(me: number, key: string) {
+    if (this.expire()) return true;
+    const before = this.clock(), actor = this.turn;
+    const success = super.act(me, key);
+    if (success) {
+      this.remaining = before;
+      if (this.preset !== "unlimited" && key.startsWith("put:"))
+        this.remaining[actor] += chessClocks[this.preset].increment * 1000;
+      this.tick = this.now();
+    }
+    return success;
+  }
   private analysisKey = "";
   private forbidden: Record<number, RenjuFoul> = {};
   private bans() {
@@ -59,7 +104,8 @@ export class Gomoku extends Game {
   }
   display() {
     return {
-      headline: (this.turn === 0 ? "흑돌" : "백돌") + " 차례",
+      headline: this.result ? "대국 종료" : (this.turn === 0 ? "흑돌" : "백돌") + " 차례",
+      gomokuControl: { preset: this.preset, remaining: this.clock(), running: !this.result && this.preset !== "unlimited" ? this.turn : undefined },
       grid: this.grid,
       winningLine: this.winningLine,
       last: this.last,

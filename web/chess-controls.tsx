@@ -7,9 +7,11 @@ import "./chess-controls.css";
 export function ChessTime({
   control,
   side,
+  colorLabel = side ? "흑" : "백",
 }: {
   control: ChessControl;
   side: number;
+  colorLabel?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -33,9 +35,9 @@ export function ChessTime({
       className="chessClockFace"
       data-running={control.running === side}
       data-low={ms < 30000}
-      aria-label={`${side ? "흑" : "백"} 남은 시간 ${Math.floor(seconds / 60)}분 ${seconds % 60}초`}
+      aria-label={`${colorLabel} 남은 시간 ${Math.floor(seconds / 60)}분 ${seconds % 60}초`}
     >
-      <span>{side ? "흑" : "백"}</span>
+      <span>{colorLabel}</span>
       <time>
         {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
       </time>

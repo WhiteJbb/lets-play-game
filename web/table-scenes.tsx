@@ -1,3 +1,4 @@
+import { ChessTime } from "./chess-controls.tsx";
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowLeftRight, RotateCcw, RotateCw } from "lucide-react";
 import { renjuFoulNames } from "../shared/renju.ts";
@@ -653,10 +654,11 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
   }
   return (
     <section className="gomokuScene" aria-label="오목판">
-      <div className="gomokuKey">
-        <span>
-          <i className="dark" aria-hidden="true" /> {s.players[0].name}
-        </span>
+      <div className="gomokuKey" data-timed={t.gomokuControl?.preset !== "unlimited" && !!t.gomokuControl}>
+        <div className="gomokuClockPlayer">
+          <span><i className="dark" aria-hidden="true" /> {s.players[0].name}</span>
+          {t.gomokuControl && <ChessTime control={t.gomokuControl} side={0} colorLabel="흑" />}
+        </div>
         <strong>
           {run
             ? `돌 ${run.length}개를 이었어요`
@@ -666,9 +668,10 @@ export function GomokuScene({ t, s, cue, move, locked }: Props & Actions) {
                 ? `${moves + 1}번째 수`
                 : "첫 수"}
         </strong>
-        <span>
-          <i className="white" aria-hidden="true" /> {s.players[1].name}
-        </span>
+        <div className="gomokuClockPlayer">
+          <span><i className="white" aria-hidden="true" /> {s.players[1].name}</span>
+          {t.gomokuControl && <ChessTime control={t.gomokuControl} side={1} colorLabel="백" />}
+        </div>
       </div>
       <div
         className="grid woodGrid"

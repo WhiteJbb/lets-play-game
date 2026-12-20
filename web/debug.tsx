@@ -1,3 +1,4 @@
+import { Gomoku } from "../server/boards.ts";
 import { ChessTable } from "../server/chess.ts";
 import { isChessClock, type ChessClock } from "../shared/chess-control.ts";
 import { TableSelect } from "./table-select.tsx";
@@ -68,6 +69,7 @@ export function Debug({
     count: 2,
     rev: 0,
   });
+  const [gomokuClock, setGomokuClock] = useState<ChessClock>("unlimited");
   const [chessClock, setChessClock] = useState<ChessClock>("unlimited");
   const [me, seat] = useState(0);
   const [auto, automatic] = useState(true);
@@ -85,6 +87,7 @@ export function Debug({
   const snapshot: Snapshot = {
     code: "PREVIEW",
     chessClock,
+    gomokuClock,
     game,
     rev,
     me,
@@ -152,6 +155,7 @@ export function Debug({
     message("");
     const next = start[game](roster);
     if (next instanceof ChessTable) next.setClock(chessClock);
+    if (next instanceof Gomoku) next.setClock(gomokuClock);
     setModel({
       ...model,
       board: next,
@@ -165,6 +169,7 @@ export function Debug({
   }
   function send(m: Request) {
     if (m.kind === "chessClock" && !board && isChessClock(m.chessClock)) setChessClock(m.chessClock);
+    else if (m.kind === "gomokuClock" && !board && isChessClock(m.gomokuClock)) setGomokuClock(m.gomokuClock);
     else if (m.kind === "move" && board && m.key && board.act(me, m.key))
       setModel({ ...model, rev: rev + 1 });
     else if (m.kind === "start" && !active) newGame();

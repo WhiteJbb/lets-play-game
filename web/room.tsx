@@ -540,6 +540,11 @@ export function Room({
                   onValueChange={(value) => send({ kind: "chessClock", chessClock: value as ChessClock })}>
                   {Object.entries(chessClocks).map(([value, clock]) => <option key={value} value={value}>{clock.label}</option>)}
                 </TableSelect>}
+                {game === "gomoku" && <TableSelect label="오목 제한 시간"
+                  value={s.gomokuClock ?? "unlimited"} disabled={!mine || locked}
+                  onValueChange={(value) => send({ kind: "gomokuClock", gomokuClock: value as ChessClock })}>
+                  {Object.entries(chessClocks).map(([value, clock]) => <option key={value} value={value}>{clock.label}</option>)}
+                </TableSelect>}
                 {hintSwitch}
                 {soundToggle}
                 {leaveRoom}

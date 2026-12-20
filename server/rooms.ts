@@ -17,6 +17,7 @@ import {
   withoutCardHints,
 } from "../shared/card-hints.ts";
 import { friendService } from "./friends.ts";
+import { Gomoku } from "./boards.ts";
 import { ChessTable } from "./chess.ts";
 import { isChessClock, type ChessClock } from "../shared/chess-control.ts";
 import { start } from "./engine.ts";
@@ -44,6 +45,7 @@ export interface Room {
   board?: Game;
   boardVersion?: number;
   chessClock?: ChessClock;
+  gomokuClock?: ChessClock;
   cardHints: boolean;
   notice?: string;
   match?: {
@@ -360,6 +362,7 @@ export function rooms(
             ? undefined
             : withoutCardHints(r.game, r.board?.view(me), r.cardHints),
           confirmingResult: confirming || undefined,
+          gomokuClock: r.game === "gomoku" ? r.gomokuClock ?? "unlimited" : undefined,
           chessClock: r.game === "chess" ? r.chessClock ?? "unlimited" : undefined,
           cardHints: supportsCardHints(r.game) ? r.cardHints : undefined,
           boardVersion: r.board ? r.boardVersion : undefined,
@@ -743,6 +746,13 @@ export function rooms(
             if (m.mode === "ranked") r.rankReady.add(p.userId);
             break;
           }
+          case "gomokuClock":
+            if (r.game !== "gomoku" || r.board || !isChessClock(m.gomokuClock))
+              return fail("오목 대기실에서 시간 설정을 선택해 주세요.");
+            if (r.gomokuClock === m.gomokuClock) return {};
+            r.gomokuClock = m.gomokuClock;
+            resetReady(r);
+            break;
           case "chessClock":
             if (r.game !== "chess" || r.board || !isChessClock(m.chessClock))
               return fail("체스 대기실에서 시간 설정을 선택해 주세요.");
@@ -830,6 +840,7 @@ export function rooms(
               }
             }
             if (board instanceof ChessTable) board.setClock(r.chessClock ?? "unlimited");
+            if (board instanceof Gomoku) board.setClock(r.gomokuClock ?? "unlimited");
             r.board = board;
             r.boardVersion = r.rev + 1;
             r.match = {
