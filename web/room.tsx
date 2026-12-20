@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { catalog, playerCounts } from "../shared/games.ts";
 import { cardNotAllowed, supportsCardHints } from "../shared/card-hints.ts";
-import type { Request, Snapshot } from "../shared/games.ts";
+import type { Request, Reply, Snapshot } from "../shared/games.ts";
 import { WaitingTable } from "./waiting-table.tsx";
 import { canStartRanked } from "./waiting-rank.tsx";
 import { Share } from "./room-share.tsx";
@@ -45,7 +45,7 @@ import "./play-seat-standard.css";
 import "./player-edition.css";
 import "./card-viewport.css";
 import "./dice-layout.css";
-type Send = (m: Request) => void;
+type Send = (m: Request, cb?: (reply: Reply) => void) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;
 type OpenRankAccount = (anchor: HTMLButtonElement, tab?: "awards") => void;
 const RankRival = lazy(() => import("./rank-rival.tsx"));

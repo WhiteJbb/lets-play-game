@@ -42,13 +42,30 @@ test("mono + spade adds 12; mono + color adds 19 and cannot be blocked", () => {
     assert.equal(g.turn, 1);
     assert.equal(g.act(0, "card:1"), false);
     if (card === COLOR_JOKER) {
-      g.hands[1] = [0, 1, SPADE_ACE, MONO_JOKER, 8];
+      // Give the next player the actual spade ace, without duplicating it
+      // or the mono joker buried under the color joker in the discard.
+      g.hands[0] = g.hands[0].filter((c) => c !== SPADE_ACE);
+      g.hands[1] = [3, 4, SPADE_ACE, 8, 9];
+    }
+    const used = new Set([...g.hands.flat(), ...g.discard]);
+    g.stock = Array.from({ length: 54 }, (_, c) => c).filter((c) => !used.has(c));
+    if (card === COLOR_JOKER) {
       assert.deepEqual(moves(g), ["draw"]);
       assert.equal(g.act(1, "card:39"), false);
       assert(g.act(1, "draw"));
-      assert.equal(g.hands[1].length, 24);
-      assert.equal(g.attack, 0);
+      assert(g.seatFinished(1));
+      assert.equal(g.view(1).stats[1].value, "20장 · 탈락");
+      assert.equal(g.hands[1].length, 0);
+    } else {
+      assert(g.act(1, "draw"));
+      assert(!g.seatFinished(1));
+      assert.equal(g.hands[1].length, 14);
     }
+    assert.equal(g.attack, 0);
+    assert.equal(g.turn, 2);
+    const all = [...g.hands.flat(), ...g.discard, ...g.stock];
+    assert.equal(all.length, 54);
+    assert.equal(new Set(all).size, 54);
   }
 });
 test("2 stacks or A stacks; only matching suit three on two cancels the accumulated attack", () => {

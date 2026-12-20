@@ -244,6 +244,8 @@ export function rankResult(
     case "one":
     case "eights":
       if (!(board instanceof Shed) || board.one !== (game === "one")) return;
+      if (game === "one" && board.eliminated.size && board.rankTerminal())
+        return build("winnerOnly", topOnly(board));
       if (board.passes >= board.n)
         return build(
           "ordered",

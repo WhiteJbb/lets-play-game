@@ -50,6 +50,8 @@ export type YutView = {
   sticks: number[];
   bank: number[];
   last?: number;
+  /** Authoritative reverse destination per active team position. */
+  back?: Record<number, number>;
 };
 export const YUT_DONE = 30;
 // 1–20 run counterclockwise from the gate. A shortcut is chosen at the
@@ -60,6 +62,8 @@ const yutPaths = [
   [10, 26, 27, 23, 28, 29, 20, YUT_DONE],
 ];
 export function yutRoutes(from: number, steps: number) {
+  // Reverse paths need server-owned history; never guess a shared junction.
+  if (steps < 1) return [];
   const paths =
     from === 23
       ? [yutPaths[2]]
@@ -71,7 +75,21 @@ export function yutRoutes(from: number, steps: number) {
     return path.slice(offset, offset + steps + 1);
   });
 }
-export const yutLabels = ["", "도", "개", "걸", "윷", "모"];
+export const YUT_MARKED_STICK = 3;
+export const yutValue = (sticks: readonly number[]) => {
+  const count = sticks.reduce((a, b) => a + b, 0);
+  return count === 1 && sticks[YUT_MARKED_STICK] === 1 ? -1 : count || 5;
+};
+export const yutLabels: Record<number, string> = {
+  [-1]: "빽도",
+  1: "도",
+  2: "개",
+  3: "걸",
+  4: "윷",
+  5: "모",
+};
+export const yutDistance = (steps: number) =>
+  steps === -1 ? "뒤로 1칸" : steps + "칸";
 export const team = (seat: number) => (seat % 2 === 0 ? "청팀" : "홍팀");
 export function spaceName(at: number) {
   switch (at) {

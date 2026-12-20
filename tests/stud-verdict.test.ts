@@ -106,7 +106,8 @@ const comparisons = [
 for (const [name, a, b, label, high, low] of comparisons)
   test("Stud evidence: " + name, () => {
     const { g, v } = finish(a, b);
-    assert.deepEqual(g.outcomes, ["win", "loss", "loss"]);
+    assert.equal(g.outcomes, undefined);
+    assert(g.between);
     assert.equal(v.decision.kind, "comparison");
     assert.equal(v.decision.title, label);
     assert.deepEqual(v.decision.first, { seat: 0, value: high });
@@ -118,7 +119,8 @@ for (const [name, a, b, label, high, low] of comparisons)
 test("equal best five split independently of suits or unused sixth and seventh cards", () => {
   const { g, v } = finish("Kc Kd Ah 9s 7d 5c 2h", "Kh Ks Ad 9c 7h 6d 3s");
   assert.deepEqual(v.decision, { kind: "tie" });
-  assert.deepEqual(g.outcomes, ["draw", "draw", "loss"]);
+  assert.equal(g.outcomes, undefined);
+  assert(g.between);
   assert.equal(
     g.chips.reduce((a, b) => a + b, 0),
     120,

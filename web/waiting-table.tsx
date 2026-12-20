@@ -1,3 +1,4 @@
+import { SeatContactDialog, type ContactTarget } from "./seat-contact.tsx";
 import { SeatAvatar } from "./seat-avatar.tsx";
 import { Crown, Grid2X2, Plus, X } from "lucide-react";
 import {
@@ -14,6 +15,7 @@ import {
   ids,
   type Id,
   type Request,
+  type Reply,
   type Snapshot,
 } from "../shared/games.ts";
 import { Jacket } from "./jacket.tsx";
@@ -183,13 +185,22 @@ export function WaitingTable({
   s: Snapshot;
   solo: boolean;
   locked: boolean;
-  send: (m: Request) => void;
+  send: (m: Request, cb?: (reply: Reply) => void) => void;
   invite?: SeatInvite;
   tools: ReactNode;
   start: ReactNode;
   headingRef?: RefObject<HTMLHeadingElement | null>;
   onRankProfile?: WaitingRankProfile;
 }) {
+  const [contact, setContact] = useState<ContactTarget>();
+  function closeContact() {
+    const anchor = contact?.anchor;
+    setContact(undefined);
+    requestAnimationFrame(() => {
+      if (!document.querySelector("dialog[open]"))
+        anchor?.focus({ preventScroll: true });
+    });
+  }
   const [picker, setPicker] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { game, players, me } = s,
@@ -307,6 +318,12 @@ export function WaitingTable({
                         team={team}
                         ready={rank.mode === "ranked" && !!rank.ready[seat]}
                         onOpen={onRankProfile}
+                        onQuickOpen={
+                          !solo
+                            ? (anchor) =>
+                                setContact({ seat, revision: s.rev, anchor })
+                            : undefined
+                        }
                       />
                     ) : (
                       <>
@@ -387,6 +404,16 @@ export function WaitingTable({
         )}
         <div className="waitingControlsStart">{start}</div>
       </div>
+      {contact && (
+        <SeatContactDialog
+          s={s}
+          target={contact}
+          locked={locked}
+          send={send}
+          close={closeContact}
+          profile={onRankProfile}
+        />
+      )}
       {showPicker && (
         <GameCollection
           game={game}

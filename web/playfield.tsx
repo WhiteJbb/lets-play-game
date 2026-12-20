@@ -223,6 +223,7 @@ function Opponents({ s, t, cue }: { s: Snapshot; t: Table; cue?: ActiveCue }) {
               (!player.online ? "seatOffline" : "")
             }
             key={i}
+            data-eliminated={t.shedding?.eliminated?.includes(i) || undefined}
             data-motion-seat={i}
             data-court-slot={
               cardMode ? seatCourts[order.length]?.[j] : undefined
@@ -426,7 +427,9 @@ export function Playfield({
           {t.receipt}
         </p>
       )}
-      {s.game === "oldmaid" && t.hand ? (
+      {t.shedding?.eliminated?.includes(s.me) ? (
+        <p className="oneBustNotice" role="status"><strong>{t.shedding.handLimit}장 · 탈락</strong><span>남은 친구들의 경기를 관전하고 있어요.</span></p>
+      ) : s.game === "oldmaid" && t.hand ? (
         <Suspense fallback={<p role="status">내 패를 펼치고 있어요…</p>}>
           <MaidOwnHand key={s.boardVersion + ":" + s.me} hand={t.hand}
             maid={t.maid} hints={s.cardHints !== false} hintSwitch={hintSwitch} ownReady={t.maid?.ready[s.me] ?? false} arrangeKey={t.maid?.arrangeKey} offered={t.maid?.phase === "draw" && t.maid?.target === s.me}
@@ -505,7 +508,7 @@ export function Playfield({
         {t.blackjack && <BlackjackScene {...props} />}
         {t.heartTrick && <HeartScene {...props} />}
         {t.lanes && <SevenScene {...props} />}
-        {t.stud && <StudScene {...props} />}
+        {t.stud && <StudScene {...props} move={move} locked={locked} />}
         {!cardMode && (!inlineIdentity || t.receipt) && selfSeat}
       </div>
     </>

@@ -26,7 +26,7 @@ test("Yut: only supported seating, both branches, center crossing vs landing, ex
   assert.deepEqual(destinations(20, 1), [30]);
   assert.deepEqual(destinations(29, 5), [30]);
 });
-test("Yut: accumulated throws, no duplicate bonus on yut capture, stack, team win", () => {
+test("Yut: accumulated throws, extra capture bonus even on yut, stack, team win", () => {
   const g = new Yut([...names, "달", "빛"]);
   g.positions = [
     [0, 0, 0, 0],
@@ -40,8 +40,11 @@ test("Yut: accumulated throws, no duplicate bonus on yut capture, stack, team wi
     [4, 0, 0, 0],
     [0, 0, 0, 0],
   ]);
-  assert(!g.rolling);
+  assert(g.rolling);
+  assert(!g.act(0, "put:4:1:5"));
+  g.throwSticks([1, 0, 0, 0]);
   assert(g.act(0, "put:4:1:5"));
+  assert(g.act(0, "put:0:1:1"));
   assert.equal(g.turn, 1);
   g.positions = [
     [0, 0, 0, 0],

@@ -1,8 +1,10 @@
+import { YUT_MARKED_STICK } from "../shared/classics.ts";
 import {
   ACESFilmicToneMapping,
   AmbientLight,
   CanvasTexture,
   Color,
+  CircleGeometry,
   DirectionalLight,
   DoubleSide,
   Euler,
@@ -162,6 +164,12 @@ export function createYutThrow(
   });
   map.colorSpace = SRGBColorSpace;
   map.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4);
+  const backMark = new CircleGeometry(0.065, 24);
+  const backInk = new MeshStandardMaterial({
+    color: 0x3b2418,
+    roughness: 0.95,
+    side: DoubleSide,
+  });
   const piece = Array.from({ length: 4 }, (_, i) => {
     const object = new Group();
     const warmth = [0xdab989, 0xf0d49e, 0xe4bd84, 0xf3d6b1][i];
@@ -180,6 +188,12 @@ export function createYutThrow(
       marker.position.set(0, -bend - 0.002, z);
       marker.rotation.x = quart;
       object.add(marker);
+    }
+    if (i === YUT_MARKED_STICK) {
+      const dot = new Mesh(backMark, backInk);
+      dot.rotation.x = quart;
+      dot.position.set(0, -bend - 0.004, 0.53);
+      object.add(dot);
     }
     const material = new MeshBasicMaterial({
       map: shadowMap,
@@ -337,6 +351,8 @@ export function createYutThrow(
       shadowGeo.dispose();
       grooveGeo.dispose();
       groove.dispose();
+      backMark.dispose();
+      backInk.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

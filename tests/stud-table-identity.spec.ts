@@ -40,7 +40,8 @@ for (const game of ["one", "stud"] as const)
           g.pending = new Set([0, 1]);
           g.turn = 1;
           g.paid = [0, 0];
-          g.chips = [38, 39];
+          g.chips = [1, 1];
+          g.committed = [39, 39];
           return g;
         };
       const inviteCode = randomBytes(30).toString("base64url");
@@ -89,6 +90,10 @@ for (const game of ["one", "stud"] as const)
             .addCookies([
               { url: origin, name, value, httpOnly: true, sameSite: "Strict" },
             ]);
+          const nickname = await p.request.post(origin + "/api/account/nickname", {
+            headers: { Origin: origin }, data: { displayName: names[i] },
+          });
+          expect(nickname.status()).toBe(200);
           // One Card: two different portraits; Stud: a portrait and the default silhouette.
           if (i === 0 || game === "one") {
             // Original, non-personal test portraits (a sunset and a mountain).
@@ -196,14 +201,14 @@ for (const game of ["one", "stud"] as const)
             path: info.outputPath("one-two-identities-1440.png"),
           });
         } else {
-          await button(peer, "체크").click();
+          await button(peer, "올인 · 1칩").click();
           await page.bringToFront();
           await button(page, "전체 화면").click();
           await expect(page.locator(".roomStage")).toHaveAttribute(
             "data-fullscreen",
             "native",
           );
-          await button(page, "체크").click();
+          await button(page, "올인 콜 1칩").click();
           for (const p of [page, peer]) {
             const dlg = p.getByRole("dialog", { name: "게임 결과" });
             await expect(dlg).toBeVisible();
@@ -232,30 +237,40 @@ for (const game of ["one", "stud"] as const)
               }),
             ).toBeLessThanOrEqual(10);
             await expect(dlg.locator(".finishScore")).toHaveText([
-              "41칩 · 원 페어",
-              "39칩 · 원 페어",
+              "80칩 · 원 페어",
+              "0칩 · 탈락",
             ]);
           }
           const dlg = page.getByRole("dialog", { name: "게임 결과" });
           for (const width of [1440, 1280, 1920]) {
             const height = width === 1280 ? 720 : width === 1440 ? 900 : 1080;
             if (width !== 1440) await page.setViewportSize({ width, height });
-            await expect
-              .poll(() =>
-                dlg.evaluate((el) => {
-                  const rect = el.getBoundingClientRect(),
-                    last = el
-                      .querySelector(".finishTools")!
-                      .getBoundingClientRect();
-                  return (
-                    el.scrollWidth <= el.clientWidth &&
-                    Math.abs(rect.x + rect.width / 2 - innerWidth / 2) <= 2 &&
-                    last.bottom <= innerHeight &&
-                    rect.top >= 0
-                  );
-                }),
-              )
-              .toBe(true);
+            const geometry = () =>
+              dlg.evaluate((el) => {
+                const rect = el.getBoundingClientRect();
+                const footer = el
+                  .querySelector(".finishTools")!
+                  .getBoundingClientRect();
+                return {
+                  noHorizontalScroll: el.scrollWidth <= el.clientWidth,
+                  centered:
+                    Math.abs(rect.x + rect.width / 2 - innerWidth / 2) <= 2,
+                  footerVisible: footer.bottom <= Math.min(rect.bottom, innerHeight),
+                  topVisible: rect.top >= 0,
+                  viewport: [innerWidth, innerHeight],
+                  frame: [rect.x, rect.y, rect.width, rect.height],
+                  footerBottom: footer.bottom,
+                };
+              });
+            await expect(async () => {
+              const measured = await geometry();
+              expect(measured, JSON.stringify(measured)).toMatchObject({
+                noHorizontalScroll: true,
+                centered: true,
+                footerVisible: true,
+                topVisible: true,
+              });
+            }).toPass({ timeout: 5000 });
             if (width === 1440) {
               await dlg.screenshot({
                 path: info.outputPath("stud-first-kicker-fullscreen-1440.png"),

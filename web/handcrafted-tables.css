@@ -716,3 +716,9 @@
   .oneCallOffer strong { display: inline; }
   .oneCallOffer button { width: 100%; padding-inline: 8px; }
 }
+
+/* Keep eliminated players identifiable, without showing a live hand. */
+.play[data-game="one"] .tableSeat[data-eliminated="true"] .seatTop { opacity: .64; }
+.oneBustNotice { display: flex; flex-direction: column; align-items: center; gap: .4rem; margin: 1rem auto; padding: .85rem 1.3rem; color: #f1e8d8; text-align: center; }
+.oneBustNotice strong { font-size: 1.15rem; color: #ffbba5; }
+.oneBustNotice span { font-size: .9rem; }

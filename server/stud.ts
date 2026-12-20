@@ -131,38 +131,85 @@ function compareStud(
   return result(title, a, b, combination);
 }
 export class Stud extends Game {
-  stock = deck();
-  hands = this.names.map(() => this.stock.splice(0, 3));
+  stock: number[] = [];
+  hands: number[][] = this.names.map(() => []);
   folded = this.names.map(() => false);
+  eliminated = this.names.map(() => false);
   paid = this.names.map(() => 0);
-  chips = this.names.map(() => 39);
-  pending = new Set(seq(this.n));
+  committed = this.names.map(() => 0);
+  chips = this.names.map(() => 40);
+  pending = new Set<number>();
+  actedAt: (number | undefined)[] = this.names.map(() => undefined);
   street = 3;
   raises = 0;
   reveal = false;
   final: string[] = [];
   verdict?: StudVerdict;
+  handNumber = 0;
+  between = false;
+  lastPot = 0;
+  payouts = this.names.map(() => 0);
   constructor(names: string[]) {
     super(names);
-    const low = seq(this.n).sort(
+    this.beginHand();
+  }
+  get ante() {
+    return Math.min(40, 2 ** Math.floor((this.handNumber - 1) / 5));
+  }
+  get active() {
+    return seq(this.n).filter((i) => !this.eliminated[i] && !this.folded[i]);
+  }
+  get pot() {
+    return sum(this.committed);
+  }
+  seatFinished(seat: number) {
+    return this.eliminated[seat];
+  }
+  private contribute(i: number, amount: number, street = true) {
+    const paid = Math.min(amount, this.chips[i]);
+    this.chips[i] -= paid;
+    this.committed[i] += paid;
+    if (street) this.paid[i] += paid;
+  }
+  beginHand() {
+    this.handNumber++;
+    this.between = false;
+    this.reveal = false;
+    this.verdict = undefined;
+    this.final = [];
+    this.lastPot = 0;
+    this.payouts.fill(0);
+    this.street = 3;
+    this.raises = 0;
+    this.paid.fill(0);
+    this.committed.fill(0);
+    this.actedAt.fill(undefined);
+    this.eliminated = this.chips.map((c) => c === 0);
+    this.folded = [...this.eliminated];
+    this.stock = deck();
+    this.hands = this.chips.map((c) => (c ? this.stock.splice(0, 3) : []));
+    for (const i of this.active) this.contribute(i, this.ante, false);
+    const low = [...this.active].sort(
       (i, j) =>
         val(this.hands[i][2]) - val(this.hands[j][2]) ||
         this.hands[i][2] - this.hands[j][2],
     )[0];
-    this.chips[low]--;
-    this.paid[low] = 1;
-    this.turn = (low + 1) % this.n;
-    this.note = this.names[low] + " · 브링인 1칩";
-  }
-  get active() {
-    return seq(this.n).filter((i) => !this.folded[i]);
-  }
-  get pot() {
-    return this.n * 40 - sum(this.chips);
+    this.contribute(low, this.ante);
+    this.pending = new Set(this.active.filter((i) => this.chips[i] > 0));
+    this.turn = low;
+    this.note =
+      this.handNumber +
+      "번째 핸드 · 앤티 " +
+      this.ante +
+      " · " +
+      this.names[low] +
+      " 브링인 " +
+      this.paid[low];
+    this.advance();
   }
   finish() {
+    if (this.between || this.result) return;
     this.reveal = this.active.length > 1;
-    // Never evaluate a mucked hand for public evidence.
     const shown = this.reveal
       ? this.active
           .map((seat) => ({ seat, ...bestFive(this.hands[seat]) }))
@@ -181,73 +228,148 @@ export class Stud extends Game {
               ? { kind: "tie" }
               : compareStud(shown[0], shown[1]),
         };
-    this.final = ranks.map((r) =>
-      r < 0 ? "폴드" : this.reveal ? classes[Math.floor(r / base)] : "단독",
+    this.final = ranks.map((r, i) =>
+      this.eliminated[i]
+        ? "탈락"
+        : r < 0
+          ? "폴드"
+          : this.reveal
+            ? classes[Math.floor(r / base)]
+            : "단독",
     );
-    const won = this.active.filter((i) => ranks[i] === Math.max(...ranks));
-    const pot = this.pot;
-    won.forEach(
-      (w, i) =>
-        (this.chips[w] +=
-          Math.floor(pot / won.length) + (i < pot % won.length ? 1 : 0)),
-    );
-    this.winners(won, " " + pot + "칩");
+    this.lastPot = this.pot;
+    this.payouts.fill(0);
+    let previous = 0;
+    // Contributions (including folded money) form independent pots. An
+    // unmatched top layer goes back to its contributor, never to a short stack.
+    for (const level of [...new Set(this.committed)]
+      .filter((n) => n > 0)
+      .sort((a, b) => a - b)) {
+      const payers = seq(this.n).filter((i) => this.committed[i] >= level);
+      const amount = (level - previous) * payers.length;
+      previous = level;
+      const eligible = payers.filter((i) => !this.folded[i]);
+      const best = Math.max(...eligible.map((i) => ranks[i]));
+      const winners = eligible.filter((i) => ranks[i] === best);
+      const recipients = winners.length ? winners : payers;
+      recipients.forEach(
+        (i, k) =>
+          (this.payouts[i] +=
+            Math.floor(amount / recipients.length) +
+            (k < amount % recipients.length ? 1 : 0)),
+      );
+    }
+    this.chips = this.chips.map((c, i) => c + this.payouts[i]);
+    this.committed.fill(0);
+    this.eliminated = this.chips.map((c) => c === 0);
+    const survivors = seq(this.n).filter((i) => !this.eliminated[i]);
+    this.note = this.payouts
+      .map((c, i) => (c ? this.names[i] + " +" + c + "칩" : ""))
+      .filter(Boolean)
+      .join(" · ");
+    if (survivors.length === 1)
+      this.winners(survivors, " · 총 " + this.n * 40 + "칩");
+    else {
+      this.between = true;
+      this.turn = survivors[0];
+    }
   }
-  after() {
-    this.pending.delete(this.turn);
-    if (this.active.length === 1) {
-      this.finish();
-      return;
+  private advance() {
+    for (;;) {
+      if (this.active.length === 1) {
+        this.finish();
+        return;
+      }
+      for (const i of this.pending)
+        if (this.folded[i] || !this.chips[i]) this.pending.delete(i);
+      const live = this.active.filter((i) => this.chips[i] > 0);
+      // A sole funded player may call an outstanding bet, but cannot bet
+      // against opponents who have no chips left.
+      if (live.length === 1 && this.paid[live[0]] >= Math.max(...this.paid))
+        this.pending.clear();
+      if (this.pending.size) {
+        for (let d = 1; d <= this.n; d++) {
+          const i = (this.turn + d) % this.n;
+          if (this.pending.has(i)) {
+            this.turn = i;
+            return;
+          }
+        }
+      }
+      if (this.street === 7) {
+        this.finish();
+        return;
+      }
+      this.street++;
+      for (const i of this.active) this.hands[i].push(this.stock.pop()!);
+      this.raises = 0;
+      this.paid.fill(0);
+      this.actedAt.fill(undefined);
+      this.pending = new Set(live.length > 1 ? live : []);
+      if (this.pending.size) {
+        const show = (i: number) => rank(this.hands[i].slice(2, 6));
+        this.turn = live.reduce((a, b) => (show(a) >= show(b) ? a : b));
+        return;
+      }
     }
-    if (this.pending.size) {
-      do {
-        this.turn = (this.turn + 1) % this.n;
-      } while (!this.pending.has(this.turn));
-      return;
-    }
-    if (this.street === 7) {
-      this.finish();
-      return;
-    }
-    this.street++;
-    for (const i of this.active) this.hands[i].push(this.stock.pop()!);
-    this.pending = new Set(this.active);
-    this.raises = 0;
-    this.paid.fill(0);
-    const show = (i: number) => rank(this.hands[i].slice(2, 6));
-    this.turn = this.active.reduce((a, b) => (show(a) >= show(b) ? a : b));
   }
   legal() {
+    if (this.result) return [];
+    if (this.between)
+      return [
+        action("studNext:" + this.handNumber, "다음 핸드", () =>
+          this.beginHand(),
+        ),
+      ];
     const i = this.turn;
-    const pay = (delta: number, desc: string) => {
-      this.chips[i] -= delta;
-      this.paid[i] += delta;
-      this.note = this.names[i] + " · " + desc;
-      this.after();
+    const target = Math.max(...this.paid),
+      due = target - this.paid[i],
+      unit = this.ante * (this.street < 5 ? 1 : 2);
+    const pay = (amount: number, label: string) => {
+      this.contribute(i, amount);
+      this.actedAt[i] = Math.max(...this.paid);
+      this.note = this.names[i] + " · " + label;
+      this.pending.delete(i);
+      this.advance();
     };
-    const due = Math.max(...this.paid) - this.paid[i],
-      unit = this.street < 5 ? 1 : 2;
-    const call = due ? "콜 " + due : "체크";
-    const choices = [action("call", call, () => pay(due, call))];
-    if (this.raises < 2) {
-      const desc =
-        (Math.max(...this.paid) ? "레이즈" : "베팅") +
+    const amount = Math.min(due, this.chips[i]);
+    const call = due
+      ? (amount === this.chips[i] ? "올인 콜 " : "콜 ") + amount + "칩"
+      : "체크";
+    const choices = [action("call", call, () => pay(amount, call))];
+    const mayRaise =
+      this.actedAt[i] === undefined || target - this.actedAt[i]! >= unit;
+    if (
+      this.raises < 2 &&
+      this.chips[i] > due &&
+      mayRaise &&
+      this.active.some((j) => j !== i && this.chips[j] > 0)
+    ) {
+      const cost = Math.min(due + unit, this.chips[i]);
+      const label =
+        (cost === this.chips[i] ? "올인" : "베팅 / 레이즈") +
         " · " +
-        (due + unit) +
-        "칩 내기";
+        cost +
+        "칩";
       choices.push(
-        action("raise", desc, () => {
-          this.raises++;
-          this.pending = new Set(this.active);
-          pay(due + unit, desc);
+        action("raise", label, () => {
+          if (cost - due >= unit) {
+            this.raises++;
+            this.actedAt.fill(undefined);
+          }
+          this.pending = new Set(
+            this.active.filter((j) => this.chips[j] > 0 && j !== i),
+          );
+          pay(cost, label);
         }),
       );
     }
     choices.push(
       action("fold", "폴드", () => {
         this.folded[i] = true;
+        this.pending.delete(i);
         this.note = this.names[i] + " · 폴드";
-        this.after();
+        this.advance();
       }),
     );
     return choices;
@@ -255,20 +377,35 @@ export class Stud extends Game {
   display(me: number) {
     return {
       headline: this.result
-        ? "최종 칩"
-        : this.street + "번째 카드 · 팟 " + this.pot + "칩",
+        ? "최종 우승"
+        : this.handNumber +
+          "번째 핸드 · " +
+          (this.between
+            ? "정산 완료"
+            : this.street + "번째 카드 · 팟 " + this.pot + "칩"),
       hand: this.hands[me],
       stud: {
         street: this.street,
         pot: this.pot,
+        handNumber: this.handNumber,
+        between: this.between,
+        ante: this.ante,
+        lastPot: this.lastPot,
+        payouts: this.payouts,
         ...(this.verdict && { verdict: this.verdict }),
       },
       stats: this.stats((i) => ({
         value:
           this.chips[i] +
           "칩 · " +
-          (this.final[i] ??
-            (this.folded[i] ? "폴드" : "낸 칩 " + this.paid[i])),
+          (this.eliminated[i]
+            ? "탈락"
+            : (this.final[i] ??
+              (this.folded[i]
+                ? "폴드"
+                : !this.chips[i]
+                  ? "올인"
+                  : "낸 칩 " + this.paid[i]))),
         cards: this.hands[i].map((c, j) =>
           i === me || (this.reveal && !this.folded[i]) || (j >= 2 && j < 6)
             ? c

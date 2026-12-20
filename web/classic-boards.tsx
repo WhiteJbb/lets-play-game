@@ -12,6 +12,8 @@ import {
   team,
   YUT_DONE,
   yutLabels,
+  yutValue,
+  yutDistance,
   yutRoutes,
 } from "../shared/classics.ts";
 import { Card } from "./cards-art.tsx";
@@ -162,7 +164,9 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
               <strong>{takenBy[side]}</strong>
               <span>{captures[side].length}</span>
             </div>
-            {chess && t.chessControl && <ChessTime control={t.chessControl} side={side} />}
+            {chess && t.chessControl && (
+              <ChessTime control={t.chessControl} side={side} />
+            )}
             {captures[side].length > 0 && (
               <ul>
                 {captures[side].map((p, i) => (
@@ -174,7 +178,9 @@ function DuelBoard({ s, t, locked, move, cue }: Props) {
             )}
           </div>
         ))}
-        {chess && <ChessMatchControls s={s} t={t} locked={locked} move={move} />}
+        {chess && (
+          <ChessMatchControls s={s} t={t} locked={locked} move={move} />
+        )}
       </div>
       {danger && (
         <div className="duelPlate">
@@ -414,11 +420,15 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
   const paths =
     origin === undefined
       ? []
-      : yutRoutes(origin, value).filter((path) =>
+      : (value === -1
+          ? selected.map((m) => [origin, Number(m.key.split(":")[3])])
+          : yutRoutes(origin, value)
+        ).filter((path) =>
           selected.some((m) => Number(m.key.split(":")[3]) === path.at(-1)),
         );
   const reserve = positions[s.me % 2].filter((x) => !x).length;
   const roll = t.moves.find((m) => m.key === "roll");
+  const skip = t.moves.find((m) => m.key === "skip-back");
   const at = (i: number) =>
     selected.find((m) => Number(m.key.split(":")[3]) === i);
   const finish = at(YUT_DONE);
@@ -426,11 +436,11 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
     origin === undefined
       ? 0
       : positions[s.me % 2].filter((n) => n === origin).length;
-  const stepLabel = value ? yutLabels[value] + " · " + value + "칸" : "";
+  const stepLabel = value ? yutLabels[value] + " · " + yutDistance(value) : "";
   const finishLabel = finish
     ? `도착 칸 · ${stepLabel} 사용해 말 ${completed}개 완주`
     : "도착 칸";
-  const score = sticks.reduce((a, b) => a + b, 0) || 5;
+  const score = yutValue(sticks);
   const ordered = [s.me % 2, 1 - (s.me % 2)];
   const status = t.result
     ? "한 판 끝"
@@ -599,13 +609,13 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
             [...new Set(bank)].map((v) => (
               <button
                 key={v}
-                disabled={!moves.length || locked}
+                disabled={!!roll || locked}
                 aria-pressed={v === value}
                 onClick={() => {
                   select(v);
                 }}
               >
-                {yutLabels[v]} {v}칸
+                {yutLabels[v]} {yutDistance(v)}
                 {bank.filter((s) => s === v).length > 1
                   ? " ×" + bank.filter((s) => s === v).length
                   : ""}
@@ -614,7 +624,7 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
         </div>
         {!roll && !!moves.length && (
           <>
-            {!!reserve && (
+            {!!reserve && value !== -1 && (
               <button
                 className="light"
                 aria-pressed={origin === 0}
@@ -649,12 +659,21 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
                           ? "지름길"
                           : "바깥길"
                         : "이동"}{" "}
-                      · {value}칸
+                      · {yutDistance(value)}
                     </button>
                   ))}
               </div>
             )}
           </>
+        )}
+        {skip && value === -1 && (
+          <button
+            className="light"
+            disabled={locked}
+            onClick={() => move(skip.key)}
+          >
+            {skip.label}
+          </button>
         )}
         <div className="throwStation">
           <small>던지기 판</small>
@@ -667,7 +686,7 @@ function YutBoard({ s, t, locked, move, cue }: Props) {
           />
           <strong>
             {sticks.length
-              ? yutLabels[score] + " · " + score + "칸"
+              ? yutLabels[score] + " · " + yutDistance(score)
               : "아직 안 던졌어요"}
           </strong>
         </div>

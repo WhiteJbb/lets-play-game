@@ -133,10 +133,18 @@ test("Renju: real two-seat game rejects black 33, shows reasons, fits PC/fullscr
     await point(b, 1, 0).click();
     await point(a, 4, 7).click();
     await point(b, 3, 0).click();
-    for (const p of [a, b])
-      await expect(p.locator(".finishVerdict h2")).toContainText(
+    for (const [p, outcome] of [
+      [a, "패배"],
+      [b, "승리"],
+    ] as const) {
+      const result = p.getByRole("region", { name: "게임 결과" });
+      await expect(
+        result.getByRole("heading", { name: outcome, exact: true }),
+      ).toBeVisible();
+      await expect(result.locator(".finishStatement")).toHaveText(
         "백돌친구 승리",
       );
+    }
     await button(a, "결과 닫기").click();
     await a.getByRole("button", { name: /게임 방법|룰북/ }).click();
     await expect(

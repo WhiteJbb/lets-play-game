@@ -1,3 +1,4 @@
+import { adminStatusApi } from "./admin-status.ts";
 import { createServer } from "node:http";
 import express from "express";
 import { accounts } from "./accounts.ts";
@@ -26,6 +27,7 @@ export function createApp(
   if (db.recoverRankResults())
     console.error("TABLE NO. 5: 일부 확정 전적의 정산을 재시도합니다.");
   let avatarAccess: (viewer: number, owner: number) => boolean = () => false;
+  adminStatusApi(app, () => auth, () => adminSnapshot());
   const auth = accounts(
     app,
     db,
@@ -33,7 +35,7 @@ export function createApp(
     options.signupInviteCode ?? process.env.SIGNUP_INVITE_CODE,
     (viewer, owner) => avatarAccess(viewer, owner),
   );
-  const { stop, canSeeAvatar } = rooms(server, {
+  const { stop, canSeeAvatar, adminSnapshot } = rooms(server, {
     grace: options.grace,
     invitationMs: options.invitationMs,
     auth,

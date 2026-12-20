@@ -246,11 +246,12 @@ test("Blackjack true completed hand only; same nonbust totals tie, multiple bust
   assert(draw.results.every((r) => !r.proof && !("sharedWin" in r)));
 });
 
-test("Stud lives across streets, settle only a completed hand; folds never impose loser ordering", () => {
+test("Stud lives across streets, settle only a completed stack match; folds never impose loser ordering", () => {
   const g = new Stud(two);
   while (!g.result) {
     assert.equal(rankResult("stud", g), undefined);
-    move(g, "call");
+    if (g.between) assert(g.act(g.turn, "studNext:" + g.handNumber));
+    else move(g, "call");
   }
   assert.equal(g.street, 7);
   const f = close("stud", g);
@@ -261,13 +262,21 @@ test("Stud lives across streets, settle only a completed hand; folds never impos
       row.outcome === "win" ? "stud-showdown-win" : undefined,
     );
   const folds = new Stud(four);
-  while (!folds.result) move(folds, "fold");
+  while (!folds.result) {
+    if (folds.between)
+      assert(folds.act(folds.turn, "studNext:" + folds.handNumber));
+    else move(folds, "fold");
+  }
   const endings = close("stud", folds);
   assert.equal(endings.shape, "winnerOnly");
   assert.equal(endings.results.filter((r) => r.rank === null).length, 3);
   assert(
-    endings.results.every((r) => !r.proof),
-    "fold is not a showdown",
+    endings.results.every(
+      (r) =>
+        r.proof?.[0] ===
+        (r.outcome === "win" && folds.reveal ? "stud-showdown-win" : undefined),
+    ),
+    "only the final showdown awards its proof",
   );
 });
 

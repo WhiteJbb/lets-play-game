@@ -91,7 +91,15 @@ test("all 16 real solo engines finish into a centered, dismissible result at des
       ).toBeVisible();
     else if (id === "world-trip")
       await expect(dlg.locator(".nightSettlement ol li")).toHaveCount(
-        Number(await page.getByLabel("플레이 인원").inputValue()),
+        Number(
+          (
+            await page
+              .getByRole("combobox", { name: "플레이 인원" })
+              .innerText()
+          )
+            .trim()
+            .replace(/명$/u, ""),
+        ),
       );
     else
       await expect(
@@ -267,6 +275,7 @@ test("actual normal and ranked room settle into private seats' popups and do not
       await page.bringToFront();
       await button(page, "게임 시작").click();
       await button(page, cardName(4)).click();
+      await button(page, "원카드 선언하기").click();
       await peer.bringToFront();
       await button(peer, "한 장 뽑기").click();
       if (mode === "ranked") {
@@ -292,8 +301,11 @@ test("actual normal and ranked room settle into private seats' popups and do not
       }
       await page.bringToFront();
       await button(page, cardName(5)).click();
-      await expect(popup(page).locator(".finishPersonal")).toHaveText(
-        "내 결과: 승리",
+      await expect(
+        popup(page).getByRole("heading", { name: "승리", exact: true }),
+      ).toBeVisible();
+      await expect(popup(page).locator(".finishStatement")).toHaveText(
+        "popup_mint 승리",
       );
       if (mode === "ranked") {
         await peer.bringToFront();
@@ -329,8 +341,11 @@ test("actual normal and ranked room settle into private seats' popups and do not
           (await stages()).filter((stage) => stage === "points"),
         ).toHaveLength(before);
       }
-      await expect(popup(peer).locator(".finishPersonal")).toHaveText(
-        "내 결과: 패배",
+      await expect(
+        popup(peer).getByRole("heading", { name: "패배", exact: true }),
+      ).toBeVisible();
+      await expect(popup(peer).locator(".finishStatement")).toHaveText(
+        "popup_mint 승리",
       );
       if (mode === "ranked") {
         await expect(popup(page).locator(".rankFinishReceipt")).toBeVisible();

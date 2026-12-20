@@ -17,6 +17,7 @@ import "./handcrafted-tables.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 
+import { StudHandResult } from "./stud-hand-result.tsx";
 import { StudChips } from "./stud-chips.tsx";
 
 export const tableLabels: Record<Id, string> = {
@@ -308,7 +309,7 @@ export function ShedScene({
                 한 장!
               </span>
               <button
-                disabled={locked}
+                disabled={locked || !t.moves.some((m) => m.key === key)}
                 onClick={() => move(key)}
                 aria-label={
                   target === s.me
@@ -563,15 +564,31 @@ export function SevenScene({ t, cue }: Props) {
   );
 }
 
-export function StudScene({ t, s, cue }: Props) {
+export function StudScene({ t, s, cue, move, locked }: Props & Actions) {
   const { street, pot } = t.stud!;
+  if (t.stud?.between)
+    return (
+      <section className="studScene studBetween" aria-label="핸드 정산">
+        <StudHandResult
+          key={t.stud.handNumber}
+          s={s}
+          t={t}
+          move={move}
+          locked={locked}
+        />
+      </section>
+    );
   return (
     <section className="studScene" aria-label="모인 칩과 진행 순서">
       <div className="studHalo" aria-hidden="true" />
       <div className="studTray">
         <StudChips pot={pot} cue={cue} finished={!!t.result} revision={s.rev} />
         <div className="studLedger">
-          <span>{t.result ? "판정 마감" : "모인 게임 칩"}</span>
+          <span>
+            {t.result
+              ? "게임 종료"
+              : `핸드 ${t.stud?.handNumber ?? 1} · 앤티 ${t.stud?.ante ?? 1}`}
+          </span>
           {!t.result && (
             <strong>
               {pot}

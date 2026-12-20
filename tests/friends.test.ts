@@ -374,3 +374,69 @@ test("accepted friends see live profile photos outside rooms; pending/strangers/
   await until(() => a.list?.friends.length === 0);
   assert.equal((await read(final, "alice")).status, 404);
 });
+
+test("waiting seat actions resolve only same-room identities and publish viewer-only relationship states", async (t) => {
+  const { tab } = await fixture(t, false);
+  const a = await tab("alice"),
+    b = await tab("berry"),
+    stranger = await tab("carol"),
+    guest = await tab();
+  const created = await a.req({ kind: "create", game: "one" });
+  await b.req({ kind: "join", code: created.code });
+  await guest.req({ kind: "join", code: created.code, name: "손님" });
+  await until(() => a.room?.players.length === 3);
+  assert.deepEqual(a.room?.seatContacts, ["self", "none", "guest"]);
+  assert.deepEqual(b.room?.seatContacts, ["none", "self", "guest"]);
+  assert.equal(guest.room?.seatContacts, undefined);
+  const revision = a.room!.rev;
+  const add = { action: "roomAdd", seat: 1, revision } as const;
+  assert((await stranger.friend(add)).error);
+  assert((await guest.friend(add)).error);
+  assert((await a.friend({ ...add, seat: -1 })).error);
+  assert((await a.friend({ ...add, seat: 0 })).error);
+  assert((await a.friend({ ...add, seat: 2 })).error);
+  assert((await a.friend({ ...add, seat: 99 })).error);
+  assert((await a.friend({ ...add, revision: revision - 1 })).error);
+  assert(!(await a.friend(add)).error);
+  await until(() => a.room?.seatContacts?.[1] === "outgoing");
+  await until(() => b.room?.seatContacts?.[0] === "incoming");
+  assert((await a.friend({ action: "roomAccept", seat: 1, revision })).error);
+  assert(!(await b.friend({ action: "roomAccept", seat: 0, revision })).error);
+  await until(() => a.room?.seatContacts?.[1] === "friend");
+  assert.equal(b.room?.seatContacts?.[0], "friend");
+  assert.equal(a.list?.friends[0].username, "berry");
+  const serialized = JSON.stringify(a.room?.players);
+  assert(
+    !serialized.includes("userId") &&
+      !serialized.includes("sessionKey") &&
+      !serialized.includes("token"),
+  );
+  assert(!(await b.friend({ action: "remove", username: "alice" })).error);
+  await until(() => a.room?.seatContacts?.[1] === "none");
+  assert(!(await a.req({ kind: "start", rev: a.room!.rev })).error);
+  assert((await a.friend(add)).error);
+  await until(() => !!a.room?.table);
+  assert.equal(a.room?.seatContacts, undefined);
+});
+
+test("stale waiting seat request cannot target a replacement after a leave", async (t) => {
+  const { tab } = await fixture(t, false);
+  const a = await tab("alice"),
+    b = await tab("berry"),
+    c = await tab("carol");
+  const created = await a.req({ kind: "create", game: "one" });
+  await b.req({ kind: "join", code: created.code });
+  await until(() => a.room?.players.length === 2);
+  const old = a.room!.rev;
+  await b.req({ kind: "leave" });
+  await c.req({ kind: "join", code: created.code });
+  await until(() => a.room?.players[1]?.name === "카라");
+  assert((await a.friend({ action: "roomAdd", seat: 1, revision: old })).error);
+  assert.deepEqual(a.list?.outgoing, []);
+  c.socket.close();
+  await until(() => a.room?.players[1]?.online === false);
+  assert(
+    (await a.friend({ action: "roomAdd", seat: 1, revision: a.room!.rev }))
+      .error,
+  );
+});

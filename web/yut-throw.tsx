@@ -1,3 +1,4 @@
+import { YUT_MARKED_STICK, yutLabels, yutValue } from "../shared/classics.ts";
 import { useEffect, useId, useRef, useState } from "react";
 import type { CSSProperties, PointerEvent } from "react";
 import type { ThrowFrame, ThrowRenderer } from "./yut-throw-webgl.ts";
@@ -267,7 +268,7 @@ export function YutThrow({
           onThrow
             ? undefined
             : sticks.length
-              ? `평평한 면 ${sticks.reduce((a, b) => a + b, 0)}개`
+              ? `${yutLabels[yutValue(sticks)]} · 평평한 면 ${sticks.reduce((a, b) => a + b, 0)}개, 점이 새겨진 윷가락은 빽도용`
               : "윷가락 네 개"
         }
         role={onThrow ? undefined : "img"}
@@ -281,6 +282,7 @@ export function YutThrow({
                 sticks[i] || !sticks.length ? "flatStick" : "roundStick"
               }
               data-stick-face={sticks[i] ?? 1}
+              data-backdo-stick={i === YUT_MARKED_STICK ? "" : undefined}
             />
           ))}
         </div>

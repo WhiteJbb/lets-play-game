@@ -587,3 +587,15 @@
     transition: none;
   }
 }
+
+/* Engraved marker on the fourth flat face: readable in the non-WebGL tray. */
+.felt[data-game="yut"] .yutThrowStill .flatStick[data-backdo-stick]::after {
+  display: block;
+  inset: 18% auto auto 32%;
+  width: 36%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #3b2418;
+  box-shadow: inset 0 1px 1px #120b08;
+}

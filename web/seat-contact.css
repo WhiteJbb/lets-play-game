@@ -1,0 +1,96 @@
+.seatContactDialog {
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 32px 24px 24px;
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #182c25;
+  color: #f5f7f0;
+  border: 1px solid #6c8176;
+  border-radius: 12px;
+  box-shadow: 0 22px 70px #0009;
+  text-align: center;
+  color-scheme: dark;
+  font-family: var(--type-utility, sans-serif);
+}
+.seatContactDialog::backdrop {
+  background: #07130d99;
+}
+.seatContactDialog .seatContactAvatar {
+  width: 76px;
+  height: 76px;
+  margin: 4px auto 16px;
+}
+.seatContactDialog h2 {
+  font-size: 23px;
+  line-height: 1.35;
+  color: #f5f7f0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.seatContactDialog p {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.seatContactDialog .seatContactPresence {
+  color: #b5c9bf;
+  margin: 5px 0 18px;
+}
+.seatContactDialog .seatContactStatus {
+  border-top: 1px solid #40574b;
+  padding-top: 18px;
+  margin-bottom: 18px;
+}
+.seatContactStatus svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+.seatContactDialog button {
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid #60786a;
+  background: transparent;
+  color: #eef4ed;
+  font: 700 15px/1.3 var(--type-utility, sans-serif);
+  cursor: pointer;
+  padding: 10px 14px;
+}
+.seatContactDialog .seatContactClose {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 40px;
+  padding: 8px;
+  border: none;
+}
+.seatContactActions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.seatContactDialog .seatContactPrimary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #e1ecdf;
+  color: #183526;
+  border-color: #e1ecdf;
+}
+.seatContactDialog button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+.seatContactDialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.seatContactDialog :focus-visible {
+  outline: 3px solid #e4ce91;
+  outline-offset: 3px;
+}
+.seatContactDialog .seatContactError {
+  color: #ffb7b0;
+}

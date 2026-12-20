@@ -1,3 +1,4 @@
+import type { AdminStatus } from "../shared/admin-status.ts";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Server as Http } from "node:http";
 import { Server } from "socket.io";
@@ -105,6 +106,52 @@ export function rooms(
   });
   const friends = friendService(auth, contacts, invitationMs);
   const list = new Map<string, Room>();
+  const startedAt = Date.now();
+  let tableNumber = 0;
+  const observed = new WeakMap<Room, { label: string; createdAt: number; updatedAt: number }>();
+  function observation(r: Room) {
+    let meta = observed.get(r);
+    if (!meta) {
+      const now = Date.now();
+      meta = { label: `테이블 ${++tableNumber}`, createdAt: now, updatedAt: now };
+      observed.set(r, meta);
+    }
+    return meta;
+  }
+  function adminSnapshot(): AdminStatus {
+    const socketRooms = new Map<string, string>();
+    const socketNames = new Map<string, string>();
+    const roomRows: AdminStatus["rooms"] = [...list.values()].map(r => {
+      const meta = observation(r);
+      const players = r.players.map(p => {
+        const online = !!p.socket && io.sockets.sockets.has(p.socket);
+        if (online && p.socket) { socketRooms.set(p.socket, meta.label); socketNames.set(p.socket, p.name); }
+        return { name: p.name, kind: p.userId === undefined ? "guest" as const : "member" as const, online };
+      });
+      return { ...meta, game: r.game, phase: !r.board ? "waiting" : r.board.result ? "finished" : "playing",
+        seats: r.players.length, connected: players.filter(p => p.online).length,
+        reconnecting: r.players.filter(p => !p.departed && p.left !== undefined && !p.socket).length, players };
+    });
+    const members = new Map<number, AdminStatus["people"][number]>();
+    const guests: AdminStatus["people"] = [];
+    let memberConnections = 0;
+    for (const socket of io.sockets.sockets.values()) {
+      const user = auth.getUser(auth.sessionKey(socket.request));
+      const room = socketRooms.get(socket.id);
+      if (user) {
+        memberConnections++;
+        let entry = members.get(user.id);
+        if (!entry) { entry = { label: auth.displayName(user), username: user.username, kind: "member", connections: 0, rooms: [] }; members.set(user.id, entry); }
+        entry.connections++;
+        if (room && !entry.rooms.includes(room)) entry.rooms.push(room);
+      } else guests.push({ label: socketNames.get(socket.id) ?? "게스트 · 로비", kind: "guest", connections: 1, rooms: room ? [room] : [] });
+    }
+    return { checkedAt: Date.now(), startedAt, rooms: roomRows, people: [...members.values(), ...guests], totals: {
+      connections: io.sockets.sockets.size, members: members.size, memberConnections, guestConnections: guests.length,
+      rooms: roomRows.length, playing: roomRows.filter(r => r.phase === "playing").length,
+      reconnectingSeats: roomRows.reduce((sum, r) => sum + r.reconnecting, 0), pendingResults: pending.size + voidPending.size,
+    } };
+  }
   type Pending = {
     record: MatchRecord;
     room: Room;
@@ -321,6 +368,7 @@ export function rooms(
     return false;
   };
   const send = (r: Room, recipient?: string) => {
+    if (!recipient) observation(r).updatedAt = Date.now();
     scheduleBoard(r);
     if (!recipient && (!r.board || r.boardVersion === r.rev)) friends.roomChanged(r);
     const item = r.match && pending.get(r.match.id);
@@ -354,6 +402,10 @@ export function rooms(
           me,
           host: r.players.indexOf(r.host),
           players: rankViewer === undefined ? players : authenticatedPlayers,
+          seatContacts:
+            !r.board && rankViewer !== undefined
+              ? friends.seatContacts(r, rankViewer)
+              : undefined,
           seatedFriends:
             !r.board && p.userId !== undefined
               ? friends.seatedFriends(r, p.userId)
@@ -552,6 +604,12 @@ export function rooms(
       if (m.kind === "friends") {
         if (!user) return fail("로그인 후 이용해 주세요.");
         const error = friends.command(user, m.friend, seat);
+        // Keep relationship badges current for each participant without exposing
+        // the friendship lists or changing the authoritative room revision.
+        if (!error)
+          for (const room of list.values())
+            if (!room.board && room.players.some((p) => p.userId === user.id))
+              send(room);
         return error ? fail(error) : {};
       }
       if (m.kind === "acceptInvite" && (!user || seat))
@@ -943,6 +1001,7 @@ export function rooms(
   return {
     io,
     canSeeAvatar,
+    adminSnapshot,
     stop: async () => {
       clearInterval(sweep);
       for (const r of boardTimers.keys()) stopTimer(r);

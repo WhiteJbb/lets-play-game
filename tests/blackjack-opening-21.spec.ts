@@ -85,8 +85,13 @@ test("opening 21 does not end a real friend's hand or record it early", async ({
     await other.keyboard.press("Enter");
     for (const p of [host, other]) {
       await expect(p.locator(".winner")).toBeVisible();
-      await expect(p.locator(".winner")).toContainText("21점");
-      await expect(p.locator(".finishPersonal")).toContainText("무승부");
+      const result = p.getByRole("region", { name: "게임 결과" });
+      await expect(
+        result.getByRole("heading", { name: "무승부", exact: true }),
+      ).toBeVisible();
+      await expect(result.locator(".finishStatement")).toHaveText(
+        "민트 · 망고 공동 1위 · 21점",
+      );
       await expect(p.locator(".tableSeats [data-rank]").first()).toBeAttached();
       await expect
         .poll(

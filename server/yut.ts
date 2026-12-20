@@ -1,10 +1,11 @@
-import { Game, action, die, seq, sum } from "./core.ts";
+import { Game, action, die, seq } from "./core.ts";
 import {
   YUT_DONE as DONE,
   spaceName,
   team,
   yutLabels,
   yutRoutes,
+  yutValue,
 } from "../shared/classics.ts";
 
 export function destinations(from: number, steps: number) {
@@ -20,6 +21,9 @@ export class Yut extends Game {
     [0, 0, 0, 0],
     [0, 0, 0, 0],
   ];
+  // Each piece remembers its incoming path. A joined stack follows the
+  // arriving stack's path; all carried pieces share it from then on.
+  trails: number[][][] = seq(2).map(() => seq(4).map(() => [0]));
   sticks: number[] = [];
   bank: number[] = [];
   rolling = true;
@@ -35,7 +39,7 @@ export class Yut extends Game {
   }
   throwSticks(sticks: number[]) {
     this.sticks = sticks;
-    const value = sum(sticks) || 5;
+    const value = yutValue(sticks);
     this.bank.push(value);
     this.rolling = value >= 4;
     this.note =
@@ -52,12 +56,13 @@ export class Yut extends Game {
         ),
       ];
     const mine = this.positions[this.turn % 2];
-    return [...new Set(this.bank)].flatMap((steps) =>
-      [...new Set(mine)]
-        .filter((x) => x !== DONE)
+    return [...new Set(this.bank)].flatMap((steps) => {
+      const actions = [...new Set(mine)]
+        .filter((x) => x !== DONE && (steps !== -1 || x !== 0))
         .flatMap((from) =>
-          destinations(from, steps).map((to) =>
-            action(
+          this.routes(from, steps).map((route) => {
+            const to = route.at(-1)!;
+            return action(
               ["put", from, steps, to].join(":"),
               yutLabels[steps] +
                 " · " +
@@ -65,22 +70,83 @@ export class Yut extends Game {
                 " → " +
                 spaceName(to),
               () => this.move(from, steps, to),
-            ),
-          ),
-        ),
-    );
+            );
+          }),
+        );
+      if (steps === -1 && !actions.length)
+        actions.push(
+          action("skip-back", "움직일 말 없음 · 빽도 넘기기", () => {
+            this.bank.splice(this.bank.indexOf(-1), 1);
+            this.note =
+              team(this.turn) + " · 판 위에 말이 없어 빽도를 넘겼어요";
+            this.nextIfEmpty();
+          }),
+        );
+      return actions;
+    });
   }
+  private trail(from: number) {
+    const side = this.turn % 2,
+      index = this.positions[side].indexOf(from);
+    const stored = this.trails[side][index];
+    if (stored?.at(-1) === from) return stored;
+    // Only used by debug/test fixtures that directly set positions. Live
+    // pieces always have a complete trail; choose a canonical entry here.
+    return from <= 20
+      ? seq(from + 1)
+      : from <= 25
+        ? [...seq(6), ...seq(from - 20).map((n) => n + 21)]
+        : [
+            ...seq(11),
+            ...[26, 27, 23, 28, 29].slice(
+              0,
+              [26, 27, 23, 28, 29].indexOf(from) + 1,
+            ),
+          ];
+  }
+  private routes(from: number, steps: number) {
+    if (steps === -1)
+      return from && from !== DONE
+        ? [[from, this.trail(from).at(-2) ?? 0]]
+        : [];
+    return yutRoutes(from, steps);
+  }
+  private nextIfEmpty() {
+    if (!this.bank.length) {
+      this.rolling = true;
+      this.turn = (this.turn + 1) % this.n;
+    }
+  }
+
   private move(from: number, steps: number, to: number) {
     const side = this.turn % 2;
     const mine = this.positions[side],
       other = this.positions[1 - side];
     this.bank.splice(this.bank.indexOf(steps), 1);
-    const capture = to !== DONE && other.includes(to);
-    const stack = to !== DONE && mine.includes(to);
+    const route = this.routes(from, steps).find((r) => r.at(-1) === to)!;
+    const trail =
+      steps === -1
+        ? this.trail(from).slice(0, -1)
+        : [...this.trail(from), ...route.slice(1)];
+    const capture = to !== 0 && to !== DONE && other.includes(to);
+    const stack = to !== 0 && to !== DONE && mine.includes(to);
     const stackCrossed =
       to === DONE && from !== 0 && mine.filter((p) => p === from).length > 1;
-    if (capture)
+    if (capture) {
+      other.forEach((x, i) => {
+        if (x === to) this.trails[1 - side][i] = [0];
+      });
       this.positions[1 - side] = other.map((x) => (x === to ? 0 : x));
+    }
+    const moving =
+      from === 0
+        ? [mine.indexOf(0)]
+        : mine.flatMap((x, i) => (x === from ? [i] : []));
+    // When joining, the arriving stack sets the reverse route for the group.
+    mine.forEach((x, i) => {
+      if (moving.includes(i) || (stack && x === to))
+        this.trails[side][i] = [...trail];
+    });
     if (from === 0) mine[mine.indexOf(0)] = to;
     else this.positions[side] = mine.map((x) => (x === from ? to : x));
     this.last = to;
@@ -99,13 +165,10 @@ export class Yut extends Game {
       );
       return;
     }
-    if (capture && steps < 4) {
+    if (capture) {
       this.rolling = true;
       this.note += " 한 번 더 던져요";
-    } else if (!this.bank.length) {
-      this.rolling = true;
-      this.turn = (this.turn + 1) % this.n;
-    }
+    } else this.nextIfEmpty();
   }
   display() {
     return {
@@ -125,6 +188,11 @@ export class Yut extends Game {
         sticks: [...this.sticks],
         bank: [...this.bank],
         last: this.last,
+        back: Object.fromEntries(
+          this.positions[this.turn % 2]
+            .filter((p) => p !== 0 && p !== DONE)
+            .map((p) => [p, this.trail(p).at(-2) ?? 0]),
+        ),
       },
     };
   }

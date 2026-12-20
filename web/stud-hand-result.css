@@ -1,0 +1,113 @@
+.studHandResult {
+  width: min(580px, 90vw);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid #729281;
+  background: #122d25;
+  color: #f6f4e9;
+  border-radius: 20px;
+  padding: 24px;
+  box-shadow: 0 30px 90px #0009;
+  font: inherit;
+}
+.studHandResult::backdrop {
+  background: #071812b8;
+  backdrop-filter: blur(3px);
+}
+.studHandResult header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #b7d9c8;
+  letter-spacing: 0.12em;
+  font-size: 12px;
+}
+.studHandResult button,
+.studHandReview {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  background: #244c3c;
+  color: #fff;
+  border: 1px solid #789b88;
+  font: inherit;
+  cursor: pointer;
+}
+.studHandResult h2 {
+  font-size: 30px;
+  margin: 12px 0;
+}
+.studHandResult p {
+  color: #cfdbd2;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.studHandResult ol {
+  list-style: none;
+  padding: 0;
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.studHandResult li {
+  border-top: 1px solid #466653;
+  padding-top: 12px;
+  min-width: 0;
+}
+.studHandResult li > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.studHandResult li strong {
+  overflow-wrap: anywhere;
+}
+.studHandResult li b {
+  white-space: nowrap;
+  color: #b9edbb;
+  font-variant-numeric: tabular-nums;
+}
+.studHandResult li > span {
+  display: block;
+  font-size: 13px;
+  color: #d4dfd7;
+  margin: 6px 0;
+}
+.studHandFive {
+  display: flex;
+  gap: 3px;
+  --card-w: 36px;
+  --card-h: 51px;
+  --pip: 12px;
+}
+.studHandFive > * {
+  width: 36px !important;
+  height: 51px !important;
+  flex: 0 0 36px;
+}
+.studHandResult footer {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+.studHandResult footer button {
+  width: 100%;
+  background: #d4e6b5;
+  color: #14241a;
+  font-weight: 750;
+}
+.studHandResult footer small {
+  font-size: 12px;
+  color: #c1d0c5;
+}
+.studHandReview {
+  position: relative;
+  z-index: 3;
+}
+@media (max-width: 480px) {
+  .studHandResult ol {
+    grid-template-columns: 1fr;
+  }
+}

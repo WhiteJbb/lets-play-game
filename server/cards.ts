@@ -19,6 +19,41 @@ export class Shed extends Game {
   attack = 0;
   passes = 0;
   direction = 1;
+  static readonly handLimit = 20;
+  eliminated = new Set<number>();
+  private eliminationCounts = new Map<number, number>();
+  private ending?: "empty" | "last" | "blocked";
+  seatFinished(seat: number) {
+    return this.one && this.eliminated.has(seat);
+  }
+  get activeSeats() {
+    return this.names.flatMap((_, seat) =>
+      this.eliminated.has(seat) ? [] : [seat],
+    );
+  }
+  rankTerminal() {
+    return this.ending;
+  }
+  private receive(seat: number, requested: number) {
+    let drawn = 0;
+    while (drawn < requested && !this.eliminated.has(seat)) {
+      if (!this.stock.length && this.discard.length > 1)
+        this.stock = shuffled(this.discard.splice(0, this.discard.length - 1));
+      if (!this.stock.length) break;
+      this.hands[seat].push(this.stock.pop()!);
+      drawn++;
+      if (this.one && this.hands[seat].length >= Shed.handLimit) {
+        this.eliminated.add(seat);
+        this.eliminationCounts.set(seat, this.hands[seat].length);
+        this.clearCall(seat);
+        this.#oneNext.delete(seat);
+        // Recycle privately, without revealing or changing the public top/suit.
+        this.stock = shuffled([...this.stock, ...this.hands[seat].splice(0)]);
+        break;
+      }
+    }
+    return drawn;
+  }
   #oneNext = new Set<number>();
   #callNonce = globalThis.crypto.randomUUID();
   #callSequence = 0;
@@ -43,7 +78,8 @@ export class Shed extends Game {
       this.result ||
       !Number.isInteger(seat) ||
       seat < 0 ||
-      seat >= this.n
+      seat >= this.n ||
+      this.eliminated.has(seat)
     )
       return [];
     return [...this.#calls]
@@ -60,13 +96,8 @@ export class Shed extends Game {
               this.#declared.add(target);
               this.note = `${this.names[target]} · 원카드! 세이프`;
             } else {
-              if (!this.stock.length && this.discard.length > 1)
-                this.stock = shuffled(
-                  this.discard.splice(0, this.discard.length - 1),
-                );
-              if (this.stock.length) {
-                this.hands[target].push(this.stock.pop()!);
-                drawn = 1;
+              drawn = this.receive(target, 1);
+              if (drawn) {
                 this.passes = 0;
                 this.#oneNext.delete(target);
               }
@@ -133,7 +164,12 @@ export class Shed extends Game {
     return this.discard.at(-1)!;
   }
   next(steps = 1) {
-    this.turn = (this.turn + steps * this.direction + this.n) % this.n;
+    if (!this.activeSeats.length) return;
+    for (let step = 0; step < steps; step++) {
+      do {
+        this.turn = (this.turn + this.direction + this.n) % this.n;
+      } while (this.eliminated.has(this.turn));
+    }
   }
   private canCancel(c: number) {
     return (
@@ -164,6 +200,7 @@ export class Shed extends Game {
     return [...this.callMoves(this.turn), ...this.turnMoves()];
   }
   private turnMoves() {
+    if (this.result || this.eliminated.has(this.turn)) return [];
     if (this.choosing)
       return suits.map((s, i) =>
         action("suit:" + i, s + " 선택", () => {
@@ -209,6 +246,7 @@ export class Shed extends Game {
             (hand.length === 1 ? " · 이제 한 장!" : "");
           if (!hand.length) {
             if (this.one && startedWithOne) this.#oneCardWinner = seat;
+            this.ending = "empty";
             this.winners([this.turn]);
             return;
           }
@@ -250,29 +288,44 @@ export class Shed extends Game {
           "draw",
           available
             ? this.attack
-              ? "공격 받기 · " + Math.min(available, this.attack) + "장"
+              ? "공격 받기 · " +
+                Math.min(
+                  available,
+                  this.attack,
+                  this.one ? Shed.handLimit - hand.length : Infinity,
+                ) +
+                "장"
               : "한 장 뽑기"
             : "패스",
           () => {
             this.#oneNext.delete(this.turn);
-            const n = Math.min(available, this.attack || 1);
-            if (n) this.clearCall(this.turn);
-            for (let i = 0; i < n; i++) {
-              if (!this.stock.length)
-                this.stock = shuffled(
-                  this.discard.splice(0, this.discard.length - 1),
-                );
-              hand.push(this.stock.pop()!);
-            }
+            const seat = this.turn;
+            const n = this.receive(seat, this.attack || 1);
+            if (n) this.clearCall(seat);
+            const busted = this.eliminated.has(seat);
             this.note =
-              this.names[this.turn] + (n ? " · " + n + "장 받음" : " · 패스");
+              this.names[seat] +
+              (busted
+                ? ` · ${Shed.handLimit}장 탈락` +
+                  (this.attack ? " · 남은 공격 면제" : "")
+                : n
+                  ? " · " + n + "장 받음"
+                  : " · 패스");
             this.attack = 0;
             this.passes = n ? 0 : this.passes + 1;
-            if (this.passes >= this.n)
-              this.best(
-                this.hands.map((h) => h.length),
-                true,
+            const active = this.activeSeats;
+            if (busted && active.length === 1) {
+              this.ending = "last";
+              this.winners(active, " · 마지막 생존");
+            } else if (this.passes >= active.length) {
+              this.ending = "blocked";
+              const least = Math.min(
+                ...active.map((i) => this.hands[i].length),
               );
+              this.winners(
+                active.filter((i) => this.hands[i].length === least),
+              );
+            }
             this.next();
           },
         ),
@@ -299,6 +352,8 @@ export class Shed extends Game {
         attack: this.attack,
         reversed: this.direction < 0,
         ...(this.one && {
+          handLimit: Shed.handLimit,
+          eliminated: [...this.eliminated],
           calls: this.result
             ? []
             : [...this.#calls]
@@ -317,7 +372,9 @@ export class Shed extends Game {
       count: this.stock.length,
       hand: this.hands[me],
       stats: this.stats((i) => ({
-        value: this.hands[i].length + "장",
+        value: this.eliminated.has(i)
+          ? `${this.eliminationCounts.get(i)}장 · 탈락`
+          : this.hands[i].length + "장",
         hidden: this.hands[i].length,
       })),
     };

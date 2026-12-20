@@ -303,9 +303,12 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
     await expect(
       page.locator('[data-waiting-seat="5"] .waitingRankGrade'),
     ).toHaveText("게스트");
-    await expect(
-      page.locator('[data-waiting-seat="5"] button.waitingRankSeatTarget'),
-    ).toHaveCount(0);
+    const guestTarget = page.locator('[data-waiting-seat="5"] button.waitingRankSeatTarget');
+    await guestTarget.click();
+    await expect(page.locator(".seatContactDialog")).toContainText("게스트는 친구로 추가할 수 없어요.");
+    await expect(page.locator(".seatContactDialog").getByRole("button", { name: "친구 추가", exact: true })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(guestTarget).toBeFocused();
     await expect(gameMode(page, "랭크전")).toBeDisabled();
     await gameMode(page, "일반전").focus();
     await expect(page.locator(".waitingModeDescription")).toContainText(

@@ -19,7 +19,7 @@ for (const id of ids) {
         pickSeed = (Math.imul(pickSeed, 1664525) + 1013904223) >>> 0;
         return pickSeed / 2 ** 32;
       };
-      for (let i = 0; !g.result && i < 1500; i++) {
+      for (let i = 0; !g.result && i < (id === "stud" ? 10000 : 1500); i++) {
         const auction = g.view(g.turn).nightMarket?.auction;
         const seat = auction?.replied.indexOf(false) ?? g.turn;
         const view = g.view(seat);
@@ -27,7 +27,8 @@ for (const id of ids) {
         const other = (seat + 1) % count;
         const concurrentKey = (key: string) =>
           (id === "one" && key.startsWith("oneCall:")) ||
-          (id === "chess" && /^chess(?:Resign$|Offer$|Accept:|Decline:)/.test(key));
+          (id === "chess" &&
+            /^chess(?:Resign$|Offer$|Accept:|Decline:)/.test(key));
         if (!auction && view.maid?.phase !== "prepare")
           assert(g.view(other).moves.every((m) => concurrentKey(m.key)));
         const turnOnly = view.moves.find((m) => !concurrentKey(m.key));
@@ -173,7 +174,7 @@ test("standings record only joint leaders as draws", () => {
   game.best([99, 99, 77]);
   assert.deepEqual(game.outcomes, ["draw", "draw", "loss"]);
 });
-test("stud: two tied hands split pot and both draw, folded hand loses", () => {
+test("stud: tied hands split the hand pot without ending the stack match", () => {
   const game = new Stud(["A", "B", "C"]);
   game.hands = [
     [0, 14, 28, 42, 4, 22, 37],
@@ -182,7 +183,8 @@ test("stud: two tied hands split pot and both draw, folded hand loses", () => {
   ];
   game.folded = [false, false, true];
   game.finish();
-  assert.deepEqual(game.outcomes, ["draw", "draw", "loss"]);
+  assert.equal(game.outcomes, undefined);
+  assert(game.between);
   assert.equal(sum(game.chips), 120);
 });
 const blackjackRound = (hands: number[][], stock: number[] = []) => {

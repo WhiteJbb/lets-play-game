@@ -47,3 +47,30 @@ dialog.shellSheet.confirmAction {
 .confirmAction footer button:disabled {
   opacity: 0.55;
 }
+/* Keep confirmation choices legible in a short window and top-layer fullscreen. */
+dialog.shellSheet.confirmAction {
+  border: 1px solid #627a6b;
+  border-radius: 10px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.confirmAction footer button {
+  border: 1px solid #7d9183;
+  min-width: 112px;
+  font-weight: 700;
+}
+.confirmAction footer .confirmCommit {
+  border-color: #e7b9a7;
+}
+.confirmAction :focus-visible {
+  outline: 3px solid #e9ce89;
+  outline-offset: 3px;
+}
+@media (max-height: 600px) {
+  dialog.shellSheet.confirmAction {
+    padding: 16px 24px;
+  }
+  .confirmAction p {
+    margin-bottom: 18px;
+  }
+}

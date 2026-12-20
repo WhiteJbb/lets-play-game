@@ -583,6 +583,7 @@ function App() {
             />
           </Suspense>
         )}
+        {profile?.role === "admin" && <a className="accountButton" href="/?admin=1" target="_blank" rel="noopener">운영 현황</a>}
         {(!state || profile) && (
           <button
             ref={accountTrigger}
@@ -676,6 +677,8 @@ if (import.meta.env.DEV && /^\/debug\/?$/.test(location.pathname)) {
   void Promise.all([import("./debug.tsx"), import("./room.tsx")]).then(
     ([{ Debug }, { Room }]) => root.render(<Debug RoomView={Room} />),
   );
+} else if (new URLSearchParams(location.search).get("admin") === "1") {
+  void import("./admin-status.tsx").then(({ AdminStatusPage }) => root.render(<AdminStatusPage />));
 } else {
   root.render(<App />);
 }

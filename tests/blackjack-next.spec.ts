@@ -139,8 +139,11 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
       "win",
     );
     await expect(
-      result(guest).getByRole("heading", { name: "망고 승리 · 16점" }),
+      result(guest).getByRole("heading", { name: "승리", exact: true }),
     ).toBeVisible();
+    await expect(result(guest).locator(".finishStatement")).toHaveText(
+      "망고 승리 · 16점",
+    );
     await expect(result(guest).locator(".finishLaurel")).toBeVisible();
     await expect(result(host).locator(".finishLaurel")).toHaveCount(0);
     await expect(button(guest, "다음 판")).toHaveCount(0);
@@ -154,8 +157,11 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await expect(stage(guest)).toHaveAttribute("data-phase", "result");
     await expect(result(guest)).toHaveCount(0);
     await button(guest, "결과 자세히 보기").click();
-    await expect(result(guest).locator(".finishPersonal")).toHaveText(
-      "내 결과: 승리",
+    await expect(
+      result(guest).getByRole("heading", { name: "승리", exact: true }),
+    ).toBeVisible();
+    await expect(result(guest).locator(".finishStatement")).toHaveText(
+      "망고 승리 · 16점",
     );
     await expect(button(host, "다음 판")).toBeEnabled();
     await expect(result(guest).locator(".rankExperience")).toHaveText("+20 XP");
@@ -195,7 +201,9 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
           .evaluate((img) => (img as HTMLImageElement).naturalWidth),
       )
       .toBeGreaterThan(0);
-    await expect(button(host, "다음 판")).toHaveCSS("min-height", "44px");
+    expect(
+      (await button(host, "다음 판").boundingBox())!.height,
+    ).toBeGreaterThanOrEqual(44);
     await host.evaluate(() => scrollTo(0, 0));
     await host.screenshot({
       path: info.outputPath("blackjack-next-desktop.png"),
@@ -223,9 +231,9 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await button(host, "그만 받기").click();
     await button(guest, "그만 받기").tap();
     await expect(result(host)).toHaveAttribute("data-outcome", "draw");
-    await expect(result(guest).locator(".finishPersonal")).toHaveText(
-      "내 결과: 무승부",
-    );
+    await expect(
+      result(guest).getByRole("heading", { name: "무승부", exact: true }),
+    ).toBeVisible();
     await expect(result(host).locator(".finishLaurel")).toHaveCount(0);
     await expect(
       result(host).locator('[data-seat-outcome="draw"]'),
@@ -246,8 +254,11 @@ test("Blackjack next hand preserves seats and writes each outcome exactly once, 
     await button(host, "다음 판").focus();
     await host.keyboard.down("Enter");
     await expect(
-      result(host).getByRole("heading", { name: /공동 1위.*21점/ }),
+      result(host).getByRole("heading", { name: "무승부", exact: true }),
     ).toBeVisible();
+    await expect(result(host).locator(".finishStatement")).toHaveText(
+      "민트 · 망고 공동 1위 · 21점",
+    );
     await expect(button(host, "결과 닫기")).toBeFocused();
     expect(await rev(host)).not.toBe(secondResult);
     // Holding Enter cannot advance the instant result as an accidental second tap.

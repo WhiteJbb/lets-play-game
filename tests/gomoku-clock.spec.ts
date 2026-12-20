@@ -143,8 +143,9 @@ test("gomoku debug shares presets, black-first clock, timeout and reset", async 
       "true",
     );
     await page.clock.fastForward(180100);
-    await expect(page.locator(".finishVerdict h2")).toContainText("민트 승리");
-    await expect(page.locator(".finishVerdict")).toContainText("시간 초과");
+    await expect(page.locator(".finishVerdict h2")).toHaveText("승리");
+    await expect(page.locator(".finishStatement")).toContainText("민트 승리");
+    await expect(page.locator(".finishStatement")).toContainText("시간 초과");
     await button(page, "결과 닫기").click();
     await button(page, "초기화").click();
     await chooseOption(

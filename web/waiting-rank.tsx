@@ -90,6 +90,7 @@ export function WaitingRankSeat({
   ready,
   muted,
   onOpen,
+  onQuickOpen,
 }: {
   name: string;
   avatar?: string;
@@ -101,11 +102,12 @@ export function WaitingRankSeat({
   ready: boolean;
   muted?: boolean;
   onOpen?: WaitingRankProfile;
+  onQuickOpen?: (anchor: HTMLButtonElement) => void;
 }) {
   const tip = useId();
   const [tipDismissed, setTipDismissed] = useState(false);
   const profile = badge?.profile;
-  const open = !!profile && !!onOpen;
+  const open = !!onQuickOpen || (!!profile && !!onOpen);
   const tier = badge ? tierPinId(badge.tier) : undefined;
   const label = badge?.label ?? "게스트";
   const detail =
@@ -189,10 +191,24 @@ export function WaitingRankSeat({
         <button
           type="button"
           className="waitingRankSeatTarget"
-          aria-label={name + " · " + label + " 전적"}
-          aria-describedby={tip}
+          aria-label={
+            onQuickOpen
+              ? name + " · 플레이어 메뉴"
+              : name + " · " + label + " 전적"
+          }
+          aria-describedby={badge ? tip : undefined}
           aria-haspopup="dialog"
-          onClick={(event) => onOpen!(profile!, event.currentTarget)}
+          onClick={(event) =>
+            onQuickOpen
+              ? onQuickOpen(event.currentTarget)
+              : onOpen!(profile!, event.currentTarget)
+          }
+          onContextMenu={(event) => {
+            if (onQuickOpen) {
+              event.preventDefault();
+              onQuickOpen(event.currentTarget);
+            }
+          }}
         >
           {content}
         </button>

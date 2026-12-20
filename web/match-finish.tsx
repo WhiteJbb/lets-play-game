@@ -170,12 +170,8 @@ export function MatchFinish({
               />
             )}
             <div className="finishTitle">
-              <h2>{statement}</h2>
-              {t.outcome && (
-                <span className="finishPersonal">
-                  내 결과: {labels[t.outcome]}
-                </span>
-              )}
+              <h2>{t.outcome ? labels[t.outcome] : "경기 종료"}</h2>
+              <p className="finishStatement">{statement}</p>
             </div>
           </div>
           {stud && <StudReason verdict={stud} players={s.players} />}

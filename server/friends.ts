@@ -4,6 +4,7 @@ import type {
   FriendCommand,
   FriendList,
   Invitation,
+  SeatContact,
 } from "../shared/friends.ts";
 import { catalog, type Down, type Up } from "../shared/games.ts";
 import type { Accounts } from "./accounts.ts";
@@ -156,12 +157,33 @@ export function friendService(
     const me = user.id;
     if (!msg || typeof msg.action !== "string") return "잘못된 요청이에요.";
     if (!allow("cmd:" + me, 40, 60_000)) return slow;
+    if (msg.action === "roomAdd" || msg.action === "roomAccept") {
+      if (
+        !seat ||
+        seat.p.userId !== me ||
+        seat.r.board ||
+        !Number.isInteger(msg.seat) ||
+        msg.revision !== seat.r.rev
+      )
+        return "대기실 정보가 바뀌었어요. 다시 선택해 주세요.";
+      const target = seat.r.players[msg.seat];
+      const identity = target?.socket && auth.getUser(target.sessionKey);
+      if (!identity || identity.id !== target.userId || identity.id === me)
+        return "이 자리에는 친구 요청을 보낼 수 없어요.";
+      // Resolve the account only inside the authenticated same-room boundary.
+      msg = {
+        action: msg.action === "roomAdd" ? "add" : "accept",
+        username: identity.username,
+      };
+    }
+
     if (msg.action === "dismiss") {
       const offer = offers.get(msg.invitation);
       if (!offer || offer.recipient !== me) return invalid;
       removeIf((o) => o === offer);
       return;
     }
+    if (!("username" in msg)) return "잘못된 요청이에요.";
     if (
       typeof msg.username !== "string" ||
       !usernamePattern.test(msg.username.trim())
@@ -227,6 +249,22 @@ export function friendService(
       if (offer?.recipient !== user.id) return;
       if (valid(offer)) return offer.room;
       removeIf((o) => o === offer);
+    },
+    seatContacts(room: Room, viewer: number): SeatContact[] | undefined {
+      try {
+        const relations = new Map(
+          store.list(viewer).map((row) => [row.id, row.status]),
+        );
+        return room.players.map((p) =>
+          p.userId === viewer
+            ? "self"
+            : p.userId === undefined
+              ? "guest"
+              : (relations.get(p.userId) ?? "none"),
+        );
+      } catch {
+        return undefined;
+      }
     },
     seatedFriends(room: Room, viewer: number) {
       const seats = new Set(room.players.map((player) => player.userId));

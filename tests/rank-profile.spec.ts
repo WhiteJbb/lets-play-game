@@ -185,7 +185,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       body: JSON.stringify(preferences),
     });
   const openRival = (p: Page, display: string) =>
-    p.getByRole("button", { name: new RegExp("^" + display + " · .+ 전적$") });
+    p.getByRole("button", { name: display + " · 플레이어 메뉴", exact: true });
   async function resume(p: Page, cookie: string, seat: Reply) {
     const [name, value] = cookie.split("=", 2);
     await p
@@ -278,6 +278,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     const rival = openRival(page, "누리");
     await rival.focus();
     await rival.press("Enter");
+    await page.locator(".seatContactDialog").getByRole("button", { name: "전적 보기", exact: true }).click();
     const rivalDialog = page.getByRole("dialog", { name: "누리 님과의 전적" });
     await expect(rivalDialog).toContainText("함께 14판");
     await expect(rivalDialog).toContainText("비교 가능 11판");
@@ -319,6 +320,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     await other.bringToFront();
     const reverse = openRival(other, "모카");
     await reverse.click();
+    await other.locator(".seatContactDialog").getByRole("button", { name: "전적 보기", exact: true }).click();
     await expect(
       other.getByRole("dialog").locator(".rankFaceoff"),
     ).toHaveAttribute("aria-label", "6승 0무 5패");
@@ -352,6 +354,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
       });
     });
     await named(page, cardName(3)).click();
+    await named(page, "원카드 선언하기").click();
     await other.bringToFront();
     await named(other, "한 장 뽑기").click();
     for (const [offset, peer] of sockets.slice(2).entries()) {
@@ -368,6 +371,8 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     const makeAgain = named(page, "랭크 한 판 더");
     const gain = page.locator(".rankFinishReceipt");
     await expect(makeAgain).toBeEnabled();
+    await expect(page.locator(".rankReplayCount small")).toHaveCSS("color", "rgb(193, 208, 197)");
+    await expect(page.locator(".rankReplayCount small")).toHaveCSS("font-size", "13px");
     await expect(gain).toHaveAttribute("data-rank-reveal", "final");
     expect(
       await page.evaluate(
@@ -459,7 +464,7 @@ test("actual six-seat One Card settles a private promotion, flips friend history
         await page.setViewportSize({ width: 1440, height: 900 });
       }
     }
-    await chooseOption(account.getByLabel("대표 칭호"), "one-last-card");
+    await chooseOption(account.getByRole("combobox", { name: "대표 칭호", exact: true }), "one-last-card");
     await expect(account.getByText("설정을 저장했어요.")).toBeVisible();
     await account.getByRole("tab", { name: "게임별 기록" }).click();
     await account.locator(".rankGuide summary").click();

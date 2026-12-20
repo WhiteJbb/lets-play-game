@@ -28,7 +28,7 @@ export const catalog = {
     rules: [
       "7장씩 받고 같은 무늬나 숫자를 내요. 없거나 내지 않으려면 한 장 받고 넘겨요. 마지막 한 장은 자동으로 알려줘요.",
       "2는 +2, 일반 A는 +3, ♠A는 +5, 흑백 조커는 +7, 컬러 조커는 +12예요. 맨 위 카드에 따라 이어 낼 수 있는 패가 달라요.",
-      "7은 무늬 변경, J는 다음 사람 건너뛰기, Q는 방향 변경, K는 한 번 더. 먼저 다 내면 승리!",
+      "7은 무늬 변경, J는 다음 사람 건너뛰기, Q는 방향 변경, K는 한 번 더. 먼저 다 내거나 마지막까지 남으면 승리! 20장부터 탈락해요.",
     ],
   },
   stud: {
@@ -38,9 +38,9 @@ export const catalog = {
     max: 6,
     tag: "공개 패와 숨은 패의 심리전",
     rules: [
-      "한 판 한 핸드. 칩 40개에서 앤티 1개씩 내고, 각자 비공개 2장과 공개 1장으로 시작해요. 첫 공개 카드가 가장 낮은 사람이 1칩을 추가로 내요.",
+      "칩 40개로 시작해 칩을 이어 쓰며 마지막 한 명까지 계속해요. 첫 앤티는 1칩이고 5핸드마다 두 배(최대 40칩)예요. 각자 비공개 2장과 공개 1장으로 시작해요. 첫 공개 카드가 가장 낮은 사람이 앤티만큼 추가로 내요.",
       "4~6번째 카드는 공개, 마지막은 비공개. 이후에는 공개 조합이 가장 높은 사람이 먼저 행동해요. 동률은 자리순. 상대가 올리면 콜하거나 폴드할 수 있어요.",
-      "한 거리에서 베팅·레이즈는 합쳐 최대 2회, 증액은 3~4번째에 1칩, 이후 2칩. 7장 중 최강 5장으로 승부해요. 동점은 팟을 나누고 전적은 무승부, 남은 칩은 자리순. 칩은 이번 판 점수일 뿐이에요.",
+      "한 거리에서 베팅·레이즈는 합쳐 최대 2회, 증액은 3~4번째에 앤티만큼, 이후 두 배. 7장 중 최강 5장으로 승부해요. 올인은 낸 금액까지만 각 팟에 참여하고, 동점의 나머지 칩은 자리순으로 나눠요. 핸드마다 정산 후 다음 핸드를 시작해요. 전적은 최종 우승 때 한 번만 기록해요.",
     ],
   },
   blackjack: {
@@ -133,7 +133,7 @@ export const catalog = {
     tag: "업고 잡고, 네 말을 먼저 집으로",
     rules: [
       "2인전 또는 4인 팀전. 홀수 자리는 청팀, 짝수 자리는 홍팀이에요. 팀마다 말 4개를 함께 움직여요.",
-      "도·개·걸·윷·모는 1~5칸. 윷·모엔 다시 던진 뒤 원하는 순서로 써요. 빽도는 없어요. 위쪽 모서리에 정확히 멈추면 다음 이동에 지름길을 고를 수 있어요.",
+      "도·개·걸·윷·모는 1~5칸. 윷·모엔 다시 던진 뒤 원하는 순서로 써요. 점 있는 윷가락만 평평하면 빽도(뒤로 1칸)예요. 잡으면 윷·모와 별개로 한 번 더 던져요. 위쪽 모서리에 정확히 멈추면 다음 이동에 지름길을 고를 수 있어요.",
       "같은 편은 업고 상대는 잡아요. 도·개·걸로 잡으면 다시 던져요. 오른쪽 아래 출구를 지나간 말 4개면 승리!",
     ],
   },
@@ -333,7 +333,16 @@ export type Table = {
   last?: number;
   chain?: Tile[];
   tiles?: Tile[];
-  stud?: { street: number; pot: number; verdict?: StudVerdict };
+  stud?: {
+    street: number;
+    pot: number;
+    verdict?: StudVerdict;
+    handNumber?: number;
+    between?: boolean;
+    ante?: number;
+    lastPot?: number;
+    payouts?: number[];
+  };
   lanes?: number[][];
   count?: number;
   // Staging metadata is derived only from visible cards and public actions.
@@ -343,6 +352,8 @@ export type Table = {
     choosing: boolean;
     attack: number;
     reversed: boolean;
+    handLimit?: number;
+    eliminated?: number[];
     calls?: { target: number; key: string }[];
     declared?: number[];
     callResult?: {
@@ -371,6 +382,8 @@ export type Snapshot = {
   players: { name: string; online: boolean; avatar?: string; departed?: boolean; finished?: boolean }[];
   // Private to this viewer: mutual friend accounts already in this waiting room.
   seatedFriends?: string[];
+  // Viewer-only relationship states; no account ids or seat credentials.
+  seatContacts?: import("./friends.ts").SeatContact[];
   table?: Table;
   boardVersion?: number;
   gomokuClock?: import("./chess-control.ts").ChessClock;

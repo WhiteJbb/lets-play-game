@@ -108,18 +108,21 @@ test("friends play Blackjack without a dealer; immediate bust, private hands, so
       await expect(p.locator(".tableSeats [data-rank]").first()).toBeVisible();
       await expect(p.locator(".outcomeDialog")).toHaveCSS(
         "background-color",
-        "rgb(25, 39, 32)",
+        "rgb(24, 43, 36)",
       );
     }
-    await expect(c.locator(".winner .finishVerdict h2")).toHaveCSS(
-      "font-family",
-      /T5 Print KR/,
-    );
-    await expect(c.locator(".winner .finishVerdict h2")).toHaveText(
-      "누리 승리 · 21점",
-    );
-    await expect(c.locator(".finishPersonal")).toHaveText("내 결과: 승리");
-    await expect(a.locator(".finishPersonal")).toHaveText("내 결과: 패배");
+    const result = (p: Page) => p.getByRole("region", { name: "게임 결과" });
+    const win = result(c).getByRole("heading", { name: "승리", exact: true });
+    await expect(win).toBeVisible();
+    await expect(win).toHaveCSS("font-family", /T5 Print KR/);
+    for (const p of both)
+      await expect(result(p).locator(".finishStatement")).toHaveText(
+        "누리 승리 · 21점",
+      );
+    for (const p of [a, b])
+      await expect(
+        result(p).getByRole("heading", { name: "패배", exact: true }),
+      ).toBeVisible();
     await c
       .locator(".winner")
       .screenshot({ path: info.outputPath("result-390.png") });

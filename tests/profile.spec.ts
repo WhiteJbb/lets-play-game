@@ -73,15 +73,16 @@ test("mobile signup, a guest practice match without XP, logout and login", async
       await button(guest, `${b}열 3행`).click();
     }
     await button(user, "5열 1행").click();
-    await expect(user.locator(".winner")).toContainText("민트 승리");
-    await expect(
-      user.getByRole("heading", { name: "민트 승리" }),
-    ).toBeVisible();
-    await expect(user.locator(".finishPersonal")).toHaveText("내 결과: 승리");
-    await expect(
-      guest.getByRole("heading", { name: "민트 승리" }),
-    ).toBeVisible();
-    await expect(guest.locator(".finishPersonal")).toHaveText("내 결과: 패배");
+    for (const [p, outcome] of [
+      [user, "승리"],
+      [guest, "패배"],
+    ] as const) {
+      const result = p.getByRole("region", { name: "게임 결과" });
+      await expect(
+        result.getByRole("heading", { name: outcome, exact: true }),
+      ).toBeVisible();
+      await expect(result.locator(".finishStatement")).toHaveText("민트 승리");
+    }
     await expect(button(guest, "다시 하기")).toHaveCount(0);
     await expect(user.locator(".finishTally li")).toHaveCount(2);
     await button(user, "마지막 판 보기").click();
