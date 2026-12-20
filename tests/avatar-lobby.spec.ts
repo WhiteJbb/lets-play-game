@@ -181,7 +181,14 @@ test("seated avatars update from account save/remove without touching rank or ho
         }),
       });
       expect(response.status).toBe(201);
-      cookies.push(response.headers.get("set-cookie")!.split(";", 1)[0]);
+      const cookie = response.headers.get("set-cookie")!.split(";", 1)[0];
+      cookies.push(cookie);
+      // Authenticated rooms use the saved profile name, not the join payload.
+      expect((await fetch(origin + "/api/account/nickname", {
+        method: "POST",
+        headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: playerNames[i] }),
+      })).status).toBe(200);
     }
     ratings();
     const seats: Reply[] = [];
@@ -246,6 +253,7 @@ test("seated avatars update from account save/remove without touching rank or ho
     await page.setViewportSize(desktops[1]);
     await button(page, "내 전적").click();
     const profile = page.getByRole("dialog", { name: "내 전적" });
+    await profile.locator(".accountProfileEditor > summary").click();
     const settings = profile.getByRole("region", { name: "프로필 사진" });
     const firstPick = page.waitForEvent("filechooser");
     await button(page, "사진 추가").click();
@@ -296,6 +304,7 @@ test("seated avatars update from account save/remove without touching rank or ho
       }
     }
     await button(page, "내 전적").click();
+    await profile.locator(".accountProfileEditor > summary").click();
     await profile.getByLabel("프로필 사진 파일").setInputFiles({
       name: "not-a-raster.svg",
       mimeType: "image/svg+xml",

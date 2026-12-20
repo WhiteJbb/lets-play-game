@@ -14,6 +14,7 @@ import type { ActiveCue } from "./cues.ts";
 import type { LiveSnapshot } from "./session.ts";
 import "./physical-boards.css";
 import "./handcrafted-tables.css";
+import "./classic-readability.css";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { suitNames } from "./suit-picker.tsx";
 

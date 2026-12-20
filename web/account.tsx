@@ -1,6 +1,7 @@
 import { containDialogTab } from "./dialog-keyboard.ts";
 import { useEffect, useRef, useState } from "react";
-import { LogOut, X } from "lucide-react";
+import { ChevronDown, LogOut, Pencil, X } from "lucide-react";
+import { SeatAvatar } from "./seat-avatar.tsx";
 import RankAccount from "./rank-profile.tsx";
 import NicknameEditor from "./nickname-editor.tsx";
 import AvatarEditor from "./avatar-editor.tsx";
@@ -67,12 +68,34 @@ export function AccountDialog({
       </div>
       {profile ? (
         <>
-          <AvatarEditor
-            key={profile.username}
-            avatar={data?.avatar}
-            onSaved={account.applyAvatar}
-          />
-          <NicknameEditor key={profile.username} displayName={profile.displayName} onSaved={account.applyDisplayName} />
+          <details className="accountProfileEditor">
+            <summary>
+              <SeatAvatar
+                avatar={data?.avatar}
+                className="accountIdentityPhoto"
+              />
+              <span className="accountIdentityName">
+                <small>플레이어</small>
+                <strong>{profile.displayName}</strong>
+              </span>
+              <span className="accountEditLabel">
+                <Pencil size={15} aria-hidden="true" /> 프로필 편집
+                <ChevronDown size={16} aria-hidden="true" />
+              </span>
+            </summary>
+            <div className="accountProfileFields">
+              <AvatarEditor
+                key={profile.username}
+                avatar={data?.avatar}
+                onSaved={account.applyAvatar}
+              />
+              <NicknameEditor
+                key={profile.username}
+                displayName={profile.displayName}
+                onSaved={account.applyDisplayName}
+              />
+            </div>
+          </details>
           <RankAccount
             key={profile.username}
             profile={profile}

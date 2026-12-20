@@ -641,3 +641,33 @@
     transition: none;
   }
 }
+
+/* The time control is an option on the table rail, not a full-width form.
+   Keep the start action beside the invitation tools on short PC windows. */
+.waitingControlsTools > button.tableSelect {
+  flex: 0 1 210px;
+  width: 210px;
+  min-height: 44px;
+}
+@media (min-width: 801px) {
+  .waitingSeat {
+    width: clamp(150px, 15%, 176px);
+  }
+  .roomStage .waitingControlsTools :is(.soundToggle, .leaveRoom) {
+    background: transparent;
+    border-color: transparent;
+    color: #cdd9ce;
+  }
+  .roomStage
+    .waitingControlsTools
+    :is(
+      .copy,
+      .invite,
+      .ruleTrigger,
+      .cardHintSwitch,
+      .soundToggle,
+      .leaveRoom
+    ) {
+    font-size: 13px;
+  }
+}

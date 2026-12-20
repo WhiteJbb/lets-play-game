@@ -123,7 +123,7 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     });
     const work = page.locator('[data-journey-choice="journeyPath:A"]');
     const modal = page.locator("dialog.journeyDecisionModal[open]");
-    const fit = async (kind: string) => {
+    const fit = async (kind: string, still = kind) => {
       await expect(modal).toHaveAttribute("data-journey-prompt", kind);
       const original = page.viewportSize()!;
       const fullscreen = await page.evaluate(
@@ -163,7 +163,7 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
         ).toBe(true);
         if (process.env.JOURNEY_CARD_STILLS === "1")
           await page.screenshot({
-            path: info.outputPath(`${kind}-${width}x${height}.png`),
+            path: info.outputPath(`${still}-${width}x${height}.png`),
           });
       }
       if (!fullscreen) await page.setViewportSize(original);
@@ -282,7 +282,12 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     await expect(house).toContainText("내 현금 900만 원");
     await fit("home");
     await expect(house.locator(".journeyHouseFace")).toHaveCount(12);
-    await expect(house).toContainText("전체 12채 · 구매 가능 2채");
+    await expect(
+      house.getByRole("button", { name: "전체 12", exact: true }),
+    ).toBeVisible();
+    await expect(
+      house.getByRole("button", { name: "살 수 있는 집 2", exact: true }),
+    ).toBeVisible();
     const gallery = house.getByRole("group", { name: "전체 주택 목록" });
     expect(
       await gallery.evaluate((node) => node.scrollHeight > node.clientHeight),
@@ -290,6 +295,52 @@ test("Journey blind fan reveals one career on Enter, and visible house cards res
     await expect(
       house.getByRole("button", { name: "집을 사지 않기" }),
     ).toBeInViewport();
+    // Check the native fullscreen layout too, without resizing or scrolling actions into view.
+    for (const [width, height] of [
+      [1280, 720],
+      [1920, 1080],
+    ]) {
+      await page.keyboard.press("Escape");
+      await page.setViewportSize({ width, height });
+      await page
+        .getByRole("button", { name: "전체 화면", exact: true })
+        .click();
+      await expect(page.locator(".roomStage")).toHaveAttribute(
+        "data-fullscreen",
+        "native",
+      );
+      await reopen.click();
+      await fit("home", "home-fullscreen");
+      await page.keyboard.press("Escape");
+      await page
+        .getByRole("button", { name: "전체 화면 종료", exact: true })
+        .click();
+      await reopen.click();
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Browsing is presentation-only: no purchase or turn mutation until a card is chosen.
+    const affordableOnly = house.getByRole("button", {
+      name: "살 수 있는 집 2",
+      exact: true,
+    });
+    await affordableOnly.click();
+    await expect(affordableOnly).toHaveAttribute("aria-pressed", "true");
+    await expect(house.locator(".journeyHouseFace")).toHaveCount(2);
+    await expect(
+      house.locator('.journeyHouseFace[data-affordable="false"]'),
+    ).toHaveCount(0);
+    expect(game!.players[0].cash).toBe(900);
+    expect(game!.players[0].home).toBeUndefined();
+    await fit("home", "home-affordable");
+    if (process.env.JOURNEY_CARD_STILLS === "1") {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.screenshot({
+        path: info.outputPath("home-affordable-1280.png"),
+      });
+    }
+    await house.getByRole("button", { name: "전체 12", exact: true }).click();
+    await expect(house.locator(".journeyHouseFace")).toHaveCount(12);
+    await expect.poll(() => gallery.evaluate((node) => node.scrollTop)).toBe(0);
     const last = house.getByRole("button", {
       name: /온실이 딸린 집 · 현금 부족/,
     });

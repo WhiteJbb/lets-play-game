@@ -78,6 +78,7 @@ test("chess live controls, clock, reconnect, agreed draw and resignation fit PC/
       await a.setViewportSize({ width, height });
       for (const full of [false, true]) {
         if (full) await button(a, "전체 화면").click();
+        else await a.evaluate(() => window.scrollTo(0, 0));
         await expect(a.locator(".roomStage")).toHaveAttribute(
           "data-fullscreen",
           full ? "native" : "normal",
@@ -89,6 +90,7 @@ test("chess live controls, clock, reconnect, agreed draw and resignation fit PC/
           ".duelGrid",
           ".chessMatchControls",
           ".chessClockFace",
+          ".selfSeat",
         ])
           for (const el of await a.locator(selector).all()) {
             const box = await el.boundingBox();

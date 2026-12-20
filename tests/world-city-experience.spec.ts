@@ -395,6 +395,16 @@ for (const scenario of [
           game!.view(0).nightMarket!.history.some((h) => h.kind === "airport"),
         ).toBe(false);
       } else {
+        if (scenario === "ticket-overflow") {
+          await page.setViewportSize({ width: 1280, height: 720 });
+          await page
+            .getByRole("button", { name: "전체 화면", exact: true })
+            .click();
+          await expect(page.locator(".roomStage")).toHaveAttribute(
+            "data-fullscreen",
+            "native",
+          );
+        }
         await roll.click();
         await expect(world).toHaveAttribute("data-world-motion", "windup", {
           timeout: 10000,
@@ -404,6 +414,67 @@ for (const scenario of [
         ).toBeVisible();
         await expect(page.locator("dialog[open]")).toHaveCount(0);
         if (scenario === "ticket-overflow") {
+          const choice = page.locator("dialog.nightBoardCard-ticket[open]");
+          await expect(choice).toBeVisible();
+          await expect(choice.locator(".nightTransferDestination")).toHaveCount(
+            3,
+          );
+          // Native fullscreen windows cannot be resized by Chromium. Test their
+          // actual viewport, then leave fullscreen for the normal-window matrix.
+          const full = await choice.evaluate((node) => {
+            const r = node.getBoundingClientRect();
+            return {
+              fits:
+                r.x >= 0 &&
+                r.y >= 0 &&
+                r.right <= innerWidth &&
+                r.bottom <= innerHeight,
+              buttons: [...node.querySelectorAll("button")].map((button) => {
+                const b = button.getBoundingClientRect();
+                return (
+                  b.height >= 44 &&
+                  button.contains(
+                    document.elementFromPoint(
+                      b.x + b.width / 2,
+                      b.y + b.height / 2,
+                    ),
+                  )
+                );
+              }),
+            };
+          });
+          expect(full.fits).toBe(true);
+          expect(full.buttons.every(Boolean)).toBe(true);
+          await page.screenshot({
+            path: info.outputPath("ticket-choice-fullscreen-1280.png"),
+          });
+          await page.evaluate(() => document.exitFullscreen());
+          await expect(page.locator(".roomStage")).toHaveAttribute(
+            "data-fullscreen",
+            "normal",
+          );
+          await campaignDialogMatrix(page, choice, info, "ticket-choice");
+          expect(game!.positions[0]).toBe(20); // looking never moves the pawn
+          for (const [width, height] of [
+            [1280, 720],
+            [1920, 1080],
+          ]) {
+            await page.setViewportSize({ width, height });
+            await page.waitForTimeout(100);
+            const sizes = await choice.evaluate((node) => {
+              const scale =
+                node.getBoundingClientRect().width /
+                (node as HTMLElement).offsetWidth;
+              return [
+                ...node.querySelectorAll(
+                  ".nightTransferDestination b, .nightTransferDestination > span",
+                ),
+              ].map(
+                (part) => parseFloat(getComputedStyle(part).fontSize) * scale,
+              );
+            });
+            expect(sizes.every((size) => size >= 12)).toBe(true);
+          }
           await page
             .locator(
               '[data-world-transfer-dialog] [data-market-choice="marketAdjust:0"]',

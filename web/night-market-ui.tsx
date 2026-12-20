@@ -1887,8 +1887,9 @@ export default function NightMarketSession({
                             ? "−1칸 이동"
                             : "+1칸 이동"}
                       </strong>
-                      <span>
-                        {steps}칸 · {nightSpaces[target].name}
+                      <span className="nightTransferDestination">
+                        <b>{nightSpaces[target].name}</b>
+                        <span>{steps}칸 이동</span>
                       </span>
                     </button>
                   );

@@ -400,6 +400,17 @@ test("actual six-seat One Card settles a private promotion, flips friend history
     if (process.env.RANK_STILLS === "1") {
       await page.screenshot({ path: info.outputPath("result-host-1440.png") });
       await other.screenshot({ path: info.outputPath("result-peer-1440.png") });
+      for (const [width, height] of [[1280, 720], [1920, 1080]]) {
+        await page.setViewportSize({ width, height });
+        const result = page.locator(".outcomeDialog");
+        await result.evaluate((node) => { node.scrollTop = 0; });
+        await page.screenshot({ path: info.outputPath(`rank-result-${width}.png`) });
+        await result.evaluate((node) => { node.scrollTop = node.scrollHeight; });
+        await expect(result.locator(".outcomeChrome button")).toBeInViewport({ ratio: 0.999 });
+        expect(await result.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+        await page.screenshot({ path: info.outputPath(`rank-result-bottom-${width}.png`) });
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
     }
     // Title and standings are read from post-settlement endpoints, not the demo data.
     await named(page, "칭호 장착").click();

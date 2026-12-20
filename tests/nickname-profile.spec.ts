@@ -35,6 +35,7 @@ test("member edits profile once; room entry uses saved name and guest still type
       expect(register.status()).toBe(201);
       await page.goto(origin);
       await page.getByRole("button", { name: "내 전적", exact: true }).click();
+      await page.locator(".accountProfileEditor > summary").click();
       await page.getByRole("button", { name: "닉네임 변경" }).click();
       await expect(page.getByLabel("프로필 사진 파일")).toBeHidden();
       const nickname = page.getByRole("textbox", {

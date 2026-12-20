@@ -256,3 +256,23 @@
 .roomStage .outcomeDialog :is(button, a) {
   touch-action: manipulation;
 }
+
+/* Long six-player/rank receipts scroll beneath a persistent escape hatch.
+   The opaque backing prevents scores from colliding with the close control. */
+.roomStage .outcomeDialog {
+  scroll-padding-block-start: 90px;
+}
+.roomStage .outcomeDialog .outcomeChrome {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  isolation: isolate;
+}
+.roomStage .outcomeDialog .outcomeChrome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -26px 0 0;
+  background: var(--result-paper);
+  pointer-events: none;
+}

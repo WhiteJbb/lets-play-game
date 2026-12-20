@@ -44,6 +44,7 @@ import "./fullscreen-fit.css";
 import "./play-seat-standard.css";
 import "./player-edition.css";
 import "./card-viewport.css";
+import "./card-table-edition.css";
 import "./dice-layout.css";
 type Send = (m: Request, cb?: (reply: Reply) => void) => void;
 type OpenFriendInvite = (anchor: HTMLButtonElement) => void;

@@ -257,9 +257,13 @@ for (const count of [3, 4])
         await page.screenshot({
           path: info.outputPath(`oldmaid-${count}-initial-seat-${i}.png`),
         });
+        // Long racks deliberately scroll rather than shrink eighteen card faces.
+        await rack(page).last().scrollIntoViewIfNeeded();
         await expect(rack(page).last()).toBeInViewport({ ratio: 0.95 });
         if (count === 3) {
           await page.setViewportSize({ width: 1280, height: 720 });
+          // Long racks deliberately scroll rather than shrink eighteen card faces.
+          await rack(page).last().scrollIntoViewIfNeeded();
           await expect(rack(page).last()).toBeInViewport({ ratio: 0.95 });
           await page.setViewportSize({ width: 1440, height: 900 });
         }

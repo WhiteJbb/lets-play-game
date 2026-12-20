@@ -1,0 +1,352 @@
+/* Card collection, PC edition: the printed objects carry the hierarchy.
+   Keep the established table/interaction geometry; no new gameplay layer. */
+.roomStage .play[data-card-table] .cardCourt .hiddenHand > small {
+  /* The exact count is already next to the name and in the hand's aria-label.
+     A second +N was wrapping into a vertical label at the side seats. */
+  display: none;
+}
+@media (min-width: 1024px) {
+  .roomStage .play[data-card-table] .cardCourt .hiddenHand {
+    --opponent-back: 26px;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 0;
+    overflow: visible;
+  }
+  .roomStage.immersive .play[data-card-table] .cardCourt .hiddenHand {
+    --opponent-back: clamp(28px, 4.1dvh, 46px);
+  }
+  .roomStage .play[data-card-table] .cardCourt .hiddenHand > .motionCard {
+    flex: 0 0 var(--opponent-back);
+    width: var(--opponent-back);
+  }
+  .roomStage
+    .play[data-card-table]
+    .cardCourt
+    .hiddenHand
+    > .motionCard
+    + .motionCard {
+    margin-inline-start: calc(var(--opponent-back) * -0.72);
+  }
+  .roomStage .play[data-card-table] .cardCourt .hiddenHand .card {
+    margin: 0;
+    max-width: none;
+  }
+}
+
+/* Sevens is a cloth sorting mat, not 52 beige input boxes. Ghost ranks show
+   the route; the existing illustrated faces alone mean "a card is here". */
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene {
+  color: #e9ede2;
+  background: #102b23eb;
+  border: 1px solid #91a28c55;
+  border-radius: 10px;
+  box-shadow:
+    0 7px 20px #06120d50,
+    inset 0 0 0 3px #0c201a;
+  padding: 8px;
+  gap: 6px;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .scenePlaque {
+  color: #d5dfd0;
+  padding: 3px 5px 5px;
+  font-size: 12px;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .scenePlaque small {
+  color: #b5c5b6;
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .lanes {
+  gap: 3px;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .lanes > div {
+  background: none;
+  padding: 2px 0;
+  gap: 3px;
+  border: 0;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .lanes > div + div {
+  border-top: 1px solid #a4b69c30;
+}
+.roomStage .play[data-game="sevens"] .cardCourt .sevenScene .lanes > div > b {
+  background: none;
+  color: #e4ece0;
+  font-size: clamp(18px, 2vw, 25px);
+}
+.roomStage
+  .play[data-game="sevens"]
+  .cardCourt
+  .sevenScene
+  .lanes
+  > div:nth-child(2)
+  > b,
+.roomStage
+  .play[data-game="sevens"]
+  .cardCourt
+  .sevenScene
+  .lanes
+  > div:nth-child(3)
+  > b {
+  color: #efaaa4;
+}
+.roomStage
+  .play[data-game="sevens"]
+  .cardCourt
+  .sevenScene
+  .lanes
+  > div
+  > span:not(.laid) {
+  color: #b9c8ba;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 4px;
+}
+.roomStage
+  .play[data-game="sevens"]
+  .cardCourt
+  .sevenScene
+  .lanes
+  > div
+  > [data-anchor="true"]:not(.laid) {
+  background: #d6c39316;
+  color: #f2dfa8;
+  outline: 1px dashed #cdbb8570;
+  outline-offset: -4px;
+}
+.roomStage
+  .play[data-game="sevens"]
+  .cardCourt
+  .sevenScene
+  .lanes
+  > div
+  > .laid {
+  background: transparent;
+  outline: 0;
+  box-shadow: none;
+  border: 0;
+}
+
+/* The Old Maid pairing tray sits with my hand, not as a page-wide toolbar.
+   Enlarge the physical rack only when the desktop has the height for it. */
+.roomStage .play[data-game="oldmaid"] .maidPairTray {
+  width: min(100%, 650px);
+  box-sizing: border-box;
+  border-color: #9dba9b60;
+  background: #142b24;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 2px 6px #06140f70,
+    0 1px #c3cdb51f;
+}
+.roomStage .play[data-game="oldmaid"] .maidPairTray small {
+  color: #c5d2c1;
+  font-size: 11px;
+}
+.roomStage .play[data-game="oldmaid"] .maidReadySeats {
+  /* Readiness already travels with each player's name, above their cards. */
+  display: none;
+}
+.roomStage .play[data-game="oldmaid"] .maidPublicPile p {
+  font-size: 14px;
+  color: #f2f0df;
+}
+.roomStage .play[data-game="oldmaid"] .maidPublicPile p small,
+.roomStage .play[data-game="oldmaid"] .maidPreparation > small {
+  font-size: 12px;
+  color: #ced7c7;
+}
+@media (min-width: 1024px) and (min-height: 850px) {
+  .roomStage.immersive
+    .play[data-game="oldmaid"][data-card-table]
+    .cardCourt
+    .maidOwnHand
+    .maidOwnCards
+    > .maidOwnSlot {
+    --maid-own-face: clamp(66px, 8.2dvh, 96px);
+  }
+  .roomStage.immersive .play[data-game="oldmaid"] .maidPairTray {
+    min-height: 86px;
+  }
+  .roomStage.immersive
+    .play[data-game="oldmaid"]
+    .maidPairTray
+    .maidStagedCard {
+    width: 48px;
+    height: 70px;
+  }
+  .roomStage.immersive .play[data-game="oldmaid"] .maidStagedCard .card {
+    width: 46px;
+    min-width: 46px;
+    height: 67px;
+  }
+}
+/* Leave a real bottom gutter for the 44px hit/stand actions at 720p. */
+@media (min-width: 1024px) and (min-height: 620px) and (max-height: 790px) {
+  .roomStage.immersive .play[data-game="blackjack"] .cardCourt > .tableBody {
+    min-height: 142px;
+  }
+}
+@media (forced-colors: active) {
+  .roomStage .play[data-game="sevens"] .cardCourt .sevenScene,
+  .roomStage .play[data-game="oldmaid"] .maidPairTray {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+  .roomStage
+    .play[data-game="sevens"]
+    .cardCourt
+    .sevenScene
+    .lanes
+    > div
+    > :is(b, span:not(.laid)) {
+    color: CanvasText;
+  }
+}
+/* Fullscreen Stud scales the information with the chips, not an empty oval. */
+@media (min-width: 1024px) and (min-height: 850px) {
+  .roomStage.immersive
+    .play[data-game="stud"]
+    .felt
+    .cardCourt
+    .studScene:not(.studBetween) {
+    width: min(100%, 680px);
+  }
+  .roomStage.immersive
+    .play[data-game="stud"]
+    .cardCourt
+    .studScene
+    .studLedger
+    > span {
+    color: #d8dece;
+    font-size: 14px;
+  }
+  .roomStage.immersive
+    .play[data-game="stud"]
+    .cardCourt
+    .studScene
+    .studLedger
+    > strong {
+    font-size: clamp(44px, 4.8dvh, 60px);
+    line-height: 1.1;
+  }
+  .roomStage.immersive .play[data-game="stud"] .cardCourt .studKey {
+    font-size: 13px;
+  }
+}
+/* Playing the opening 7 used to switch an eight-card rack to a large fan,
+   pushing the mat into the upper seats. Keep Sevens' sorted rack steady. */
+@media (min-width: 1024px) {
+  .roomStage
+    .play[data-game="sevens"][data-card-table]
+    .felt
+    .cardCourt
+    .hand
+    .cards {
+    --hand-width: 64px;
+  }
+  .roomStage
+    .play[data-game="sevens"][data-card-table]
+    .felt
+    .cardCourt
+    .hand
+    .cards
+    > .paper {
+    rotate: none;
+    translate: none;
+    margin-inline-start: 0;
+  }
+}
+@media (min-width: 1024px) and (min-height: 620px) {
+  .roomStage.immersive
+    .play[data-game="sevens"][data-card-table]
+    .felt
+    .cardCourt
+    .hand
+    .cards {
+    --hand-width: clamp(70px, 12dvh, 142px);
+  }
+  .roomStage.immersive .play[data-game="sevens"] .felt .cardCourt {
+    padding-block-start: clamp(105px, 16dvh, 185px);
+  }
+  .roomStage.immersive
+    .play[data-game="sevens"]
+    .cardCourt
+    .sevenScene
+    .lanes
+    .laid
+    :is(.motionCard, .motionCardPlane, .motionCardFace, .card) {
+    max-width: min(100%, clamp(27px, 5dvh, 58px));
+  }
+}
+@media (min-width: 1024px) and (min-height: 620px) and (max-height: 790px) {
+  .roomStage.immersive
+    .play[data-game="sevens"][data-card-table]
+    .felt
+    .cardCourt
+    .hand
+    .cards {
+    --hand-width: 64px;
+  }
+  .roomStage.immersive
+    .play[data-game="sevens"]
+    .cardCourt
+    .sevenScene
+    .lanes
+    .laid
+    :is(.motionCard, .motionCardPlane, .motionCardFace, .card) {
+    max-width: min(100%, clamp(24px, 3.7dvh, 28px));
+  }
+}
+/* A readiness word must not break in half beside the small side-seat avatar. */
+.roomStage .play[data-game="oldmaid"] .cardCourt .tableSeat .playerResource {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  font-size: clamp(11px, 0.9dvw, 14px);
+}
+@media (min-width: 1024px) and (max-height: 790px) {
+  .roomStage:not(.immersive) .play[data-game="sevens"] .felt .cardCourt {
+    padding-block-start: 110px;
+  }
+}
+/* A host-only hint toggle must not spend a whole extra 44px row on laptops.
+   Keep it beside the player's identity, above the short instruction line. */
+@media (min-width: 1024px) and (max-height: 790px) {
+  .roomStage:not(.immersive)
+    .play[data-game="sevens"]
+    .cardCourt
+    .handCaption:has(.cardHintSwitch) {
+    position: relative;
+    min-height: 16px;
+    padding-inline: 96px;
+    margin-block: 0 2px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="sevens"]
+    .cardCourt
+    .handCaption
+    .cardHintSwitch {
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: calc(100% + 2px);
+  }
+}
+@media (min-width: 1024px) and (max-height: 790px) {
+  .roomStage:not(.immersive)
+    .play[data-game="sevens"][data-card-table]
+    .felt
+    .cardCourt
+    .hand
+    .cards {
+    --hand-width: 54px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="sevens"]
+    .cardCourt
+    .selfSeat
+    .selfTag {
+    margin-block: 2px;
+  }
+}

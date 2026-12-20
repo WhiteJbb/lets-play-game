@@ -157,20 +157,22 @@ export function WaitingRankSeat({
       <span className="waitingSeatCard">
         <span className="waitingRankNameRow">
           <strong title={name}>{name}</strong>
+        </span>
+        <span className="waitingRankDetails">
+          <span className="waitingRankGrade">
+            {label}
+            {!online ? (
+              <small>복귀 대기</small>
+            ) : team ? (
+              <small>{team}</small>
+            ) : null}
+          </span>
           {host && (
             <span className="waitingRankHost">
               <Crown size={11} aria-hidden="true" /> 방장
             </span>
           )}
           {own && <span className="waitingRankOwn">나</span>}
-        </span>
-        <span className="waitingRankGrade">
-          {label}
-          {!online ? (
-            <small>복귀 대기</small>
-          ) : team ? (
-            <small>{team}</small>
-          ) : null}
         </span>
       </span>
     </>

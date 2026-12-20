@@ -667,7 +667,6 @@ function App() {
           }
         />
       )}
-      <footer>칩과 점수는 판마다 초기화돼요.</footer>
     </div>
   );
 }

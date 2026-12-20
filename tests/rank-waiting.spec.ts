@@ -197,7 +197,7 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
         ratio: 1,
       });
       await expect(own().locator(".waitingSeatPin")).toBeInViewport({
-        ratio: 1,
+        ratio: 0.999, // Chromium fractional-pixel intersection can be 0.9999986.
       });
       const metrics = await lobby().evaluate((scene) => {
         const at = (x: string) =>
@@ -216,6 +216,7 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
           width: document.documentElement.scrollWidth,
           gap,
           titleGap: Math.min(...seats.map((r) => r.top)) - title.bottom,
+          namesFit: [...scene.querySelectorAll<HTMLElement>(".waitingRankNameRow strong")].every((name) => name.scrollWidth <= name.clientWidth),
           coverOverlap: seats.some(
             (r) =>
               r.left < table.right &&
@@ -230,6 +231,9 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
       expect(metrics.width).toBeLessThanOrEqual(width);
       expect(metrics.gap).toBeGreaterThanOrEqual(12);
       expect(metrics.titleGap).toBeGreaterThanOrEqual(12);
+      expect(metrics.namesFit).toBe(true);
+      if (process.env.RANK_CAPTURE)
+        await page.screenshot({ path: info.outputPath(`waiting-six-${width}.png`) });
     }
     await own().locator(".waitingRankSeatTarget").focus();
     await expect(own().getByRole("tooltip")).toBeVisible();
@@ -238,6 +242,9 @@ test("six authenticated seats retain layout and get explicit, game-specific rank
     await expect(own().getByRole("tooltip")).toBeHidden();
     await gameMode(page, "랭크전").click();
     await expect(lobby().getByText("랭크 동의 1/6")).toBeVisible();
+    await expect(lobby().locator(".waitingControls")).toBeInViewport({ ratio: 1 });
+    if (process.env.RANK_CAPTURE)
+      await page.screenshot({ path: info.outputPath("waiting-consent-1280.png") });
     await expect(
       lobby().getByRole("button", { name: "랭크 동의 대기", exact: true }),
     ).toBeDisabled();

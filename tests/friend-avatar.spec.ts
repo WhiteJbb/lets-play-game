@@ -41,6 +41,9 @@ test("friends see profile save, replacement, removal and invitation avatars live
     await expect(button(p, "친구")).toBeVisible();
   }
   async function photo(p: Page, color: string) {
+    const editor = p.locator(".accountProfileEditor");
+    if (!(await editor.evaluate((node) => (node as HTMLDetailsElement).open)))
+      await editor.locator(":scope > summary").click();
     const buffer = await sharp({
       create: { width: 120, height: 100, channels: 3, background: color },
     })

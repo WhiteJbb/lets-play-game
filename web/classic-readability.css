@@ -1,0 +1,204 @@
+/* Classic games share the felt tabletop in both window and fullscreen modes.
+   A display:contents scene must not promote its decorative photo to a giant
+   backdrop behind every label. Keep the wood boards and physical props. */
+.roomStage
+  .play.seatEdition:is(
+    [data-game="gomoku"],
+    [data-game="chess"],
+    [data-game="janggi"],
+    [data-game="yut"]
+  )
+  .felt
+  > .tableBody::before {
+  content: none;
+}
+
+/* A paired match clock, not a beige settings card. Names and time stay on one
+   line at the narrow 230px desktop rail as well as the wide fullscreen rail. */
+.roomStage .play[data-game="gomoku"] .gomokuKey {
+  background: transparent;
+  color: #edf3e9;
+  border: 0;
+  border-radius: 0;
+  padding: 8px 0;
+  gap: 10px;
+}
+.roomStage .play[data-game="gomoku"] .gomokuClockPlayer > span {
+  color: #edf3e9;
+  font: 600 13px/1.45 var(--type-utility);
+}
+.roomStage .play[data-game="gomoku"] .gomokuKey > strong {
+  color: #bacbbd;
+  font: 500 13px/1.4 var(--type-utility);
+}
+.roomStage .play[data-game="gomoku"] .gomokuClockPlayer .chessClockFace {
+  border-radius: 3px;
+  padding: 8px 7px;
+  gap: 5px;
+}
+.roomStage .play[data-game="gomoku"] .chessClockFace time {
+  font-size: 28px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.roomStage.immersive .play[data-game="gomoku"] .chessClockFace time {
+  font-size: clamp(28px, 3.3dvh, 38px);
+}
+.roomStage .play[data-game="gomoku"] .gomokuFoot {
+  gap: 10px;
+  padding-block: 8px;
+  color: #d8e3d5;
+}
+.roomStage .play[data-game="gomoku"] .gomokuFoot button {
+  color: #f0f4ed;
+  background: #203b2d;
+  border-color: #74957a;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+.roomStage .play[data-game="gomoku"] .gomokuFoot button[aria-pressed="true"] {
+  background: #dcebd3;
+  color: #163323;
+}
+
+/* The ordinary-window side rail used to override the two-clock grid and stack
+   them. Saving this vertical space also leaves room for a readable move note. */
+.roomStage:not(.immersive)
+  .play.seatEdition[data-game="chess"]
+  .duelTaken:has(.chessClockFace) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.roomStage .play:is([data-game="chess"], [data-game="janggi"]) .duelNotation {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 4px 9px;
+  padding: 12px 0 4px;
+  border-color: #a9bea345;
+  align-items: center;
+}
+.roomStage
+  .play:is([data-game="chess"], [data-game="janggi"])
+  .duelNotation
+  > div {
+  min-width: 0;
+}
+.roomStage
+  .play:is([data-game="chess"], [data-game="janggi"])
+  .duelNotation
+  .positionHelp {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  text-align: left;
+  color: #c7d7c6;
+  font: 500 13px/1.5 var(--type-utility);
+  word-break: keep-all;
+}
+.roomStage
+  .play:is([data-game="chess"], [data-game="janggi"])
+  .duelNotation
+  small {
+  font: 500 12px/1.4 var(--type-utility);
+  color: #bed0bb;
+  letter-spacing: 0;
+}
+
+/* Endpoint values are the actual action targets in Domino. They should be
+   readable from a normal seated distance, not little caption-sized pips. */
+.roomStage .play[data-game="domino"] .dominoEnds > div {
+  gap: 8px;
+}
+.roomStage .play[data-game="domino"] .dominoEnds > div > small {
+  color: #cbd8c9;
+  font-size: 13px;
+}
+.roomStage .play[data-game="domino"] .dominoEnds > div > b {
+  color: #f2f5e9;
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.roomStage .play[data-game="domino"] .dominoEnds > div > svg {
+  width: 26px;
+  height: 26px;
+}
+.roomStage .play[data-game="domino"] .dominoEnds > strong {
+  color: #eaf1e5;
+  font: 600 15px/1.45 var(--type-utility);
+}
+
+@media (min-width: 1024px) {
+  /* Team and turn already appear in the live prompt above the table. */
+  .roomStage .play[data-game="yut"] .yutCourseHead {
+    display: none;
+  }
+  .roomStage .play[data-game="yut"] .yutHome > div {
+    padding: 7px 10px;
+    min-height: 38px;
+    gap: 8px;
+    border-block-color: #849b765e;
+    border-right-color: #849b765e;
+    border-radius: 3px;
+  }
+  .roomStage .play[data-game="yut"] .yutHome strong {
+    display: grid;
+    gap: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #e6eee0;
+  }
+  .roomStage .play[data-game="yut"] .yutHome small {
+    font-size: 12px;
+    color: #c5d5bd;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1024px) and (min-height: 800px) {
+  .roomStage.immersive .play[data-game="domino"] .dominoEnds > div > small,
+  .roomStage.immersive .play[data-game="yut"] .yutHome strong {
+    font-size: 17px;
+  }
+  .roomStage.immersive .play[data-game="domino"] .dominoEnds > div > svg {
+    width: 32px;
+    height: 32px;
+  }
+  .roomStage.immersive .play[data-game="domino"] .dominoEnds > div > b {
+    font-size: 26px;
+  }
+  .roomStage.immersive .play[data-game="domino"] .dominoEnds > strong {
+    font-size: 18px;
+  }
+  .roomStage.immersive .play[data-game="yut"] .yutHome small {
+    font-size: 14px;
+  }
+}
+
+/* A draw offer adds a real choice to the short desktop rail. Compact its
+   chrome, not the board or the player identities, so both players stay visible. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .roomStage:not(.immersive) .play[data-game="chess"] .chessDrawOffer {
+    padding: 8px;
+    gap: 6px;
+  }
+  .roomStage:not(.immersive) .play[data-game="chess"] .chessDrawOffer strong {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .roomStage:not(.immersive) .play[data-game="chess"] .chessDrawOffer button {
+    min-height: 34px;
+    padding: 6px 8px;
+  }
+  .roomStage:not(.immersive)
+    .play[data-game="chess"]:has(.chessDrawOffer)
+    .duelNotation {
+    padding-block: 8px 2px;
+    gap: 3px 9px;
+  }
+}
+
+/* At the top of a short PC window the active draw offer and both players must
+   fit without relying on the browser having scrolled part of the header away. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .frame:has(.roomStage:not(.immersive) .play[data-game="chess"]) > header {
+    padding-block: 6px;
+  }
+}
