@@ -20,7 +20,7 @@ export const deck = (sets = 1) => shuffled(seq(52 * sets).map((c) => c % 52));
 export const die = () => randomInt(1, 7);
 export const uniformInt = (min: number, max: number) => randomInt(min, max);
 export const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
-export const val = (c: number) => (c % 13 || 13) + 1;
+export { cardValue as val } from "../shared/card-value.ts";
 // Legal moves and the public representation of those moves come from one list.
 // Internal game state, callbacks and opponent hands are never serialized.
 const moveCue: Record<string, CueKind> = {

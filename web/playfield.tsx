@@ -5,6 +5,8 @@ import { Dices, NotebookPen } from "lucide-react";
 import type { Table, Snapshot, Move } from "../shared/games.ts";
 import { cardName } from "../shared/games.ts";
 import { canTryOwnCard, supportsCardHints } from "../shared/card-hints.ts";
+import { studHandPreview } from "../shared/stud-ranking.ts";
+import { StudGuideControls, useStudAssist, type StudPreview } from "./stud-guide.tsx";
 import { MotionCard, useTableMotion } from "./table-motion.tsx";
 import type { ActiveCue } from "./cues.ts";
 import type { NightMarketFinish } from "./night-market-ui.tsx";
@@ -104,6 +106,8 @@ function Cards({
   cue,
   capture,
   stud = false,
+  studPreview,
+  studAssist,
   blind = false,
   canTry = false,
   hintSwitch,
@@ -117,6 +121,8 @@ function Cards({
   cue?: ActiveCue;
   capture: (node: HTMLElement) => void;
   stud?: boolean;
+  studPreview?: StudPreview;
+  studAssist?: ReturnType<typeof useStudAssist>;
   blind?: boolean;
   canTry?: boolean;
   hintSwitch?: ReactNode;
@@ -133,7 +139,13 @@ function Cards({
       data-dense={hand.length > 8}
       data-hand-size={hand.length}
     >
-      {(!compactMeta || playable || (blind && !hintSwitch) || hintSwitch) && (
+      {studAssist ? (
+        <StudGuideControls
+          handLength={hand.length}
+          preview={studPreview}
+          assist={studAssist}
+        />
+      ) : (!compactMeta || playable || (blind && !hintSwitch) || hintSwitch) && (
         <p className="handCaption">
           <strong>내 손패</strong>
           <span>
@@ -161,6 +173,11 @@ function Cards({
               : cue?.kind === "draw" && i >= (cue.heldBefore ?? hand.length)
                 ? "draw"
                 : undefined;
+          const pick = studPreview?.made.includes(c)
+            ? "made"
+            : studPreview?.kickers.includes(c)
+              ? "kicker"
+              : undefined;
           return (
             <button
               key={c + ":" + i}
@@ -176,12 +193,16 @@ function Cards({
               data-visibility={
                 stud ? (i < 2 || i === 6 ? "private" : "open") : undefined
               }
+              data-stud-pick={pick}
               disabled={!ok || locked}
               onClick={(event) => {
                 capture(event.currentTarget);
                 move(key);
               }}
-              aria-label={cardName(c)}
+              aria-label={
+                cardName(c) +
+                (pick === "made" ? " · 족보 조합" : pick === "kicker" ? " · 베스트 5의 키커" : "")
+              }
             >
               <MotionCard
                 value={c}
@@ -340,6 +361,11 @@ export function Playfield({
   const name = s.players[t.turn].name;
   const [scoreOpen, setScoreOpen] = useState(true);
   const scoreHead = useRef<HTMLButtonElement>(null);
+  const studAssist = useStudAssist();
+  // Only the viewer's dealt hand is used; no opponent or stock data is read.
+  const studPreview = t.stud && studAssist.enabled && t.hand
+    ? studHandPreview(t.hand)
+    : undefined;
   const canScore = t.moves.some((m) => m.key.startsWith("score:"));
   function openScore() {
     setScoreOpen(true);
@@ -446,6 +472,8 @@ export function Playfield({
           move={move}
           locked={locked}
           stud={s.game === "stud"}
+          studPreview={studPreview}
+          studAssist={t.stud ? studAssist : undefined}
           blind={s.cardHints === false && supportsCardHints(s.game)}
           canTry={canTryOwnCard(s.game, t, s.me)}
           hintSwitch={hintSwitch}

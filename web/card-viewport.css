@@ -178,11 +178,11 @@
 }
 @media (min-width: 1024px) and (max-height: 790px) {
   .roomStage:not(.immersive) .play[data-game="stud"] .felt .cardCourt {
-    padding-block-start: 116px;
+    padding-block: 111px 2px;
   }
   .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt > .tableBody,
   .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt .studScene {
-    min-height: 112px;
+    min-height: 94px;
   }
   .roomStage:not(.immersive)
     .play[data-game="stud"]
@@ -192,9 +192,45 @@
     width: 130px;
   }
   .roomStage:not(.immersive) .play[data-game="stud"] .cardCourt .hand .cards {
-    --hand-width: 76px;
+    --hand-width: 72px;
+    padding-bottom: 11px;
   }
 }
+/* Native fullscreen also has a short viewport. Keep Stud's enlarged hand
+   and every betting action within it, with air under the exposed cards. */
+@media (min-width: 1024px) and (min-height: 620px) and (max-height: 790px) {
+  .roomStage.immersive
+    .play[data-card-table][data-game="stud"]:not([data-finished="true"])
+    > .felt {
+    height: calc(var(--room-play-height) + 12px);
+    min-height: 0;
+    padding-block-end: 6px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .roomStage.immersive
+    .play[data-card-table][data-game="stud"]
+    .felt
+    .cardCourt {
+    padding-block: 134px 8px;
+    gap: 7px;
+    justify-content: flex-start;
+  }
+  .roomStage.immersive
+    .play[data-card-table][data-game="stud"]
+    .cardCourt
+    > .tableBody {
+    flex: 0 1 auto;
+    min-height: 144px;
+  }
+  .roomStage.immersive
+    .play[data-card-table][data-game="stud"]
+    .cardCourt
+    .hand
+    .cards {
+    --hand-width: clamp(86px, 12.6dvh, 100px);
+  }
+}
+
 @media (min-width: 1024px) {
   .roomStage:not(.immersive)
     .play[data-game="sevens"]
